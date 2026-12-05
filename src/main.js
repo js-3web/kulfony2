@@ -18,7 +18,12 @@ import { Dzwiek } from './dzwiek.js';
 
 export const WERSJA = '2.0.1';   // KULFONY 2, etap 1
 const $ = id => document.getElementById(id);
-const mag = window.localStorage;
+// Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
+// z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
+const mag = (() => {
+  try { const s = window.localStorage; s.setItem('kulfony2_test', '1'); s.removeItem('kulfony2_test'); return s; }
+  catch (e) { const m = new Map(); return { tymczasowa: true, get length() { return m.size; }, key: i => [...m.keys()][i], getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; }
+})();
 let G = null;                 // stan gracza (to, co się zapisuje)
 let tryb = 'tytul';           // 'tytul' | 'gra'
 let zajety = 0;               // > 0: trwa skrypt (rozmowa, walka) – gracz nie chodzi
@@ -250,6 +255,7 @@ function pobierz(nazwa, tekst) { const a = document.createElement('a'); a.href =
 // ---------------------------------------------------------------- ekran tytułowy
 async function ekranTytulowy() {
   tryb = 'tytul'; $('tytul').hidden = false;
+  if (mag.tymczasowa) dymekSystemowy('Ta przeglądarka nie pozwala zapisać gry na stałe – zapis zniknie po zamknięciu karty.');
   scena.ustawMape('kulfonowo', MAPY.kulfonowo.npc); scena.skokKamery(9, 9);
   for (;;) {
     const zapisy = listaZapisow(mag);
