@@ -1,0 +1,68 @@
+// =====================================================================
+// ŚWIAT – zasady poruszania się: kolizje, przejścia, postacie, trenerzy,
+// spotkania w trawie. Czysta logika na danych z src/dane/mapy.js.
+// =====================================================================
+import { MAPY, SOLIDNE, PRZEZ_LADE } from '../dane/mapy.js';
+import { stworzKulfona, rnd, losInt } from './kulfon.js';
+
+export const KIER = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+export const ODWROTNIE = { up: 'down', down: 'up', left: 'right', right: 'left' };
+
+export function kafel(mapa, x, y) {
+  const m = MAPY[mapa];
+  return (y >= 0 && y < m.h && x >= 0 && x < m.w) ? m.kafle[y][x] : null;
+}
+
+// npc.ukryj: 'flaga' – znika, gdy flaga ustawiona; npc.wymaga: 'flaga' – pojawia się dopiero z flagą
+export const npcWidoczny = (n, G) => !(n.ukryj && G.flagi[n.ukryj]) && !(n.wymaga && !G.flagi[n.wymaga]);
+export const npcNa = (mapa, x, y, G) => MAPY[mapa].npc.find(n => n.x === x && n.y === y && npcWidoczny(n, G));
+
+export function moznaWejsc(mapa, x, y, G) {
+  const k = kafel(mapa, x, y);
+  return k !== null && !SOLIDNE.has(k) && !npcNa(mapa, x, y, G);
+}
+
+export function przejscie(mapa, x, y, kier) {
+  return MAPY[mapa].przejscia.find(p => p.x === x && p.y === y && p.kier === kier) || null;
+}
+
+// Co jest przed graczem? Zwraca { typ: 'npc'|'skrzynia'|'tabliczka'|'kafel', ... } albo null
+export function coPrzedGraczem(G) {
+  const [dx, dy] = KIER[G.kier], x = G.x + dx, y = G.y + dy, m = MAPY[G.mapa], k = kafel(G.mapa, x, y);
+  let n = npcNa(G.mapa, x, y, G);
+  if (!n && PRZEZ_LADE.has(k)) n = npcNa(G.mapa, x + dx, y + dy, G);
+  if (n) return { typ: 'npc', npc: n };
+  const klucz = x + ',' + y;
+  if (m.skrzynie[klucz]) return { typ: 'skrzynia', klucz, skrzynia: m.skrzynie[klucz] };
+  if (m.tabliczki[klucz]) return { typ: 'tabliczka', klucz, tekst: m.tabliczki[klucz] };
+  if (k) return { typ: 'kafel', kafel: k, x, y };
+  return null;
+}
+
+// Trener widzi gracza, jeśli stoi w linii jego wzroku, bez przeszkód po drodze.
+export function trenerWidzi(G) {
+  for (const n of MAPY[G.mapa].npc) {
+    if (!n.trener || !npcWidoczny(n, G) || G.flagi['pokonany_' + n.id]) continue;
+    const [dx, dy] = KIER[n.kier];
+    for (let i = 1; i <= n.trener.wzrok; i++) {
+      const x = n.x + dx * i, y = n.y + dy * i;
+      if (x === G.x && y === G.y) return { npc: n, odleglosc: i };
+      if (!moznaWejsc(G.mapa, x, y, G)) break;
+    }
+  }
+  return null;
+}
+
+// Krok w wysokiej trawie: czy wyskoczył dziki Kulfon? Zwraca Kulfona albo null.
+export function losujSpotkanie(G) {
+  const m = MAPY[G.mapa];
+  if (!m.spotkania || kafel(G.mapa, G.x, G.y) !== ',' || !G.druzyna.some(k => k.pz > 0)) return null;
+  if (rnd() >= m.spotkania.szansa) return null;
+  const lista = m.spotkania.lista, suma = lista.reduce((s, e) => s + e[3], 0);
+  let r = rnd() * suma;
+  for (const [id, a, b, w] of lista) { if ((r -= w) < 0) return stworzKulfona(id, losInt(a, b)); }
+  const [id, a, b] = lista[lista.length - 1]; return stworzKulfona(id, losInt(a, b));
+}
+
+// Pierwszy sprawny Kulfon – chodzi za graczem po świecie
+export const prowadzacy = G => G.druzyna.find(k => k.pz > 0) || null;

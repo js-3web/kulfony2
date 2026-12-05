@@ -1,0 +1,1 @@
+{ "name": "kulfony2", "private": true, "type": "module", "scripts": { "test": "node tests/sprawdz.mjs" } }

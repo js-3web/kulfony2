@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KULFONY 2 – Nowa wyprawa</title>
+<meta name="description" content="KULFONY 2 – gra przygodowa w wokselach dla Franka i Tymka.">
+<link rel="stylesheet" href="styl.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23e03030'/%3E%3Crect x='1' y='8' width='14' height='7' fill='%23f8f8f8'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23282828'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="obudowa">
+  <div id="okno-gry">
+    <canvas id="ekran" aria-label="Świat gry KULFONY 2"></canvas>
+    <div id="nazwa-mapy"></div>
+    <div id="fps" hidden></div>
+    <div id="hud-walki" hidden>
+      <div class="hud-ramka" id="hud-e"><div class="hud-gora"><b class="hud-nazwa"></b><span class="hud-lvl"></span></div><div class="pz"><span class="pz-l">PŻ</span><div class="pz-w"></div></div></div>
+      <div class="hud-ramka" id="hud-p"><div class="hud-gora"><b class="hud-nazwa"></b><span class="hud-lvl"></span></div><div class="pz"><span class="pz-l">PŻ</span><div class="pz-w"></div></div><div class="hud-liczby"></div><div class="pd"><div class="pd-w"></div></div></div>
+    </div>
+    <div id="blysk"></div>
+    <div id="zaslona"></div>
+    <div id="tytul" hidden>
+      <h1>KULFONY <span>2</span></h1>
+      <p class="podtytul">Nowa wyprawa · etap 1</p>
+      <p id="wersja"></p>
+    </div>
+    <form id="imie-forma" hidden>
+      <label for="imie">Jak masz na imię?</label>
+      <input id="imie" maxlength="10" autocomplete="off" spellcheck="false">
+      <div class="imiona"><button type="button" data-imie="FRANEK">FRANEK</button><button type="button" data-imie="TYMEK">TYMEK</button></div>
+      <div class="imiona"><button type="submit">GRAMY!</button><button type="button" id="imie-anuluj">WRÓĆ</button></div>
+    </form>
+    <div id="ui"></div>
+    <div id="komunikat" hidden></div>
+    <div id="ladowanie">Ładuję świat…<noscript> Ta gra potrzebuje JavaScriptu.</noscript></div>
+    <div id="dotyk">
+      <div class="krzyzak"><span></span><button data-k="up" aria-label="Góra">▲</button><span></span><button data-k="left" aria-label="Lewo">◀</button><span></span><button data-k="right" aria-label="Prawo">▶</button><span></span><button data-k="down" aria-label="Dół">▼</button><span></span></div>
+      <div class="przyciski"><button data-k="b" class="b" aria-label="B">B</button><button data-k="a" class="a" aria-label="A">A</button></div>
+      <button data-k="start" class="start" aria-label="Menu START">START</button>
+    </div>
+  </div>
+  <p class="pomoc"><kbd>strzałki</kbd> chodzenie · <kbd>spacja</kbd> rozmowa / A · <kbd>X</kbd> wróć / B · <kbd>Enter</kbd> menu START · <kbd>M</kbd> dźwięk · <kbd>F</kbd> licznik klatek · kółko myszy: przybliżenie</p>
+</div>
+<script>
+  // Sprawdzenie, czy przeglądarka umie WebGL (grafika 3D). Jeśli nie – czytelny komunikat zamiast czarnego ekranu.
+  (function () {
+    var c = document.createElement('canvas'), ok = false;
+    try { ok = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) {}
+    if (!ok) document.getElementById('ladowanie').textContent = 'Ta przeglądarka nie obsługuje grafiki 3D (WebGL). Spróbuj w Chrome i włącz „Używaj akceleracji sprzętowej” w ustawieniach.';
+  })();
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

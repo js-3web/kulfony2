@@ -1,0 +1,127 @@
+/* KULFONY 2 – wygląd okien. Bez zewnętrznych czcionek: gra działa też bez internetu po wczytaniu. */
+[hidden] { display: none !important; }
+:root { --tlo: #0f2620; --obudowa: #173a31; --krawedz: #0a1b16; --tekst: #202020; --akcent: #f8c030; --ramka: #282828; --papier: #fffef5;
+  --mono: "Courier New", Courier, monospace; --sans: system-ui, "Segoe UI", Arial, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--tlo); color: #eef6ef; font: 16px/1.45 var(--sans); overflow: hidden; }
+#obudowa { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; gap: 8px; }
+#okno-gry { position: relative; width: min(100%, 1280px, calc((100vh - 60px) * 1.6)); aspect-ratio: 16 / 10; background: #000; border: 6px solid var(--obudowa);
+  border-radius: 14px; box-shadow: 0 0 0 3px var(--krawedz), 0 18px 40px #0008; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+#ekran { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pomoc { margin: 0; font-size: 13px; color: #a9c4b6; text-align: center; }
+kbd { background: var(--krawedz); border: 1px solid #2f5d50; border-radius: 4px; padding: 0 5px; font: 700 12px var(--sans); }
+
+#nazwa-mapy { position: absolute; top: 12px; left: 12px; padding: 6px 14px; background: var(--papier); color: var(--tekst); border: 3px solid var(--ramka); border-radius: 6px;
+  font: 700 15px var(--mono); opacity: 0; pointer-events: none; }
+#nazwa-mapy.pokaz { animation: nazwa 3s ease forwards; }
+@keyframes nazwa { 0% { opacity: 0; transform: translateY(-8px); } 10%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+#fps { position: absolute; top: 10px; right: 10px; font: 700 12px/1.2 var(--sans); background: #000a; color: #d8ffd8; padding: 3px 8px; border-radius: 6px; pointer-events: none; }
+#komunikat { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); max-width: 80%; background: #000c; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 14px; z-index: 30; }
+
+#zaslona { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 220ms; z-index: 20; }
+#zaslona.ciemno { opacity: 1; }
+#blysk { position: absolute; inset: 0; pointer-events: none; z-index: 19; }
+#blysk.bialy { background: #fff; }
+#blysk.leczenie { animation: lecz 1.5s ease; }
+@keyframes lecz { 0%, 100% { background: transparent; } 20%, 60% { background: #fff8; } 40%, 80% { background: #ffc0d080; } }
+#ladowanie { position: absolute; inset: 0; display: grid; place-items: center; background: #10261f; color: var(--akcent); font: 700 18px var(--mono); padding: 20px; text-align: center; z-index: 40; }
+
+/* ekran tytułowy */
+#tytul { position: absolute; left: 0; right: 0; top: 7%; text-align: center; pointer-events: none; z-index: 5; }
+#tytul h1 { margin: 0; font: 900 clamp(36px, 7vw, 84px)/1 var(--mono); color: var(--akcent); letter-spacing: 4px; text-shadow: 4px 4px 0 #a04010, 8px 8px 0 #0006; }
+#tytul h1 span { color: #fff; }
+#tytul .podtytul { margin: 8px 0 0; font: 700 clamp(14px, 2vw, 20px) var(--mono); color: #fff; text-shadow: 2px 2px 0 #000; }
+#tytul #wersja { margin: 4px 0 0; font-size: 12px; color: #fff; text-shadow: 1px 1px 0 #000; }
+#imie-forma { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--papier); color: var(--tekst); border: 4px solid var(--ramka); border-radius: 10px;
+  padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; z-index: 25; min-width: 300px; }
+#imie-forma label { font: 700 18px var(--mono); }
+#imie-forma input { font: 700 24px var(--mono); padding: 6px 10px; border: 3px solid var(--ramka); border-radius: 6px; text-transform: uppercase; }
+.imiona { display: flex; gap: 8px; }
+.imiona button { flex: 1; min-height: 44px; font: 700 16px var(--mono); border: 3px solid var(--ramka); border-radius: 8px; background: #fff; cursor: pointer; }
+.imiona button[type=submit] { background: var(--akcent); }
+
+/* okna gry */
+#ui { position: absolute; inset: 0; pointer-events: none; z-index: 10; font-family: var(--mono); }
+#ui > * { pointer-events: auto; }
+.dymek { position: absolute; left: 2%; right: 2%; bottom: 3%; min-height: 21%; background: var(--papier); color: var(--tekst); border: 4px solid var(--ramka); border-radius: 8px;
+  padding: 12px 18px 14px; font: 700 clamp(14px, 1.9vw, 21px)/1.45 var(--mono); box-shadow: 0 4px 0 #0005, inset 0 0 0 3px #d8d0b8; }
+.dymek-dalej { position: absolute; right: 14px; bottom: 6px; animation: mrug 0.8s steps(2) infinite; }
+.dymek.tytul { z-index: 1; }
+@keyframes mrug { 50% { opacity: 0; } }
+.mrug { animation: mrug 1s steps(2) infinite; }
+.menu { position: absolute; right: 2%; bottom: calc(3% + 21% + 10px); min-width: 30%; max-width: 60%; max-height: 70%; overflow: auto; background: var(--papier); color: var(--tekst);
+  border: 4px solid var(--ramka); border-radius: 8px; padding: 8px 10px; font: 700 clamp(13px, 1.7vw, 19px)/1.3 var(--mono); box-shadow: 0 4px 0 #0005; z-index: 2; }
+.menu.dwie .menu-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.menu.start { top: 3%; bottom: auto; min-width: 24%; }
+.menu.szerokie { min-width: 46%; }
+.menu.w-walce { bottom: 3%; min-height: 21%; max-width: 60%; min-width: 46%; display: flex; flex-direction: column; justify-content: center; }
+.menu.male { min-width: 22%; bottom: 45%; }
+.menu.tytulowe { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(3% + 21% + 10px); min-width: 50%; }
+.menu-poz { padding: 6px 8px 6px 26px; position: relative; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.menu-poz.wybrana::before { content: "▶"; position: absolute; left: 6px; }
+.menu-poz.wybrana { background: #f8e8a0; }
+.menu-info { border-top: 2px dashed #c8c0a8; margin-top: 6px; padding-top: 6px; font-size: 0.8em; color: #504838; white-space: normal; }
+.menu-podglad { display: flex; justify-content: center; margin-bottom: 4px; }
+canvas.piksele { image-rendering: pixelated; display: block; }
+
+/* paski PŻ i PD */
+.pz { display: flex; align-items: center; gap: 6px; height: 14px; background: #404040; border: 2px solid var(--ramka); border-radius: 7px; padding: 0 3px 0 0; overflow: hidden; }
+.pz-l { background: var(--ramka); color: var(--akcent); font: 700 10px var(--sans); padding: 0 5px; height: 100%; display: grid; place-items: center; }
+.pz-w { height: 6px; border-radius: 3px; transition: background 0.2s; }
+.pz-w.zielony { background: #40d060; } .pz-w.zolty { background: #f8c030; } .pz-w.czerwony { background: #f04040; }
+.pd { height: 6px; background: #303848; border-radius: 3px; margin-top: 4px; overflow: hidden; } .pd-w { height: 100%; background: #40a0f0; }
+
+/* HUD walki */
+#hud-walki { position: absolute; inset: 0; pointer-events: none; z-index: 9; font-family: var(--mono); }
+.hud-ramka { position: absolute; width: 34%; background: var(--papier); color: var(--tekst); border: 4px solid var(--ramka); border-radius: 8px; padding: 8px 12px; box-shadow: 0 4px 0 #0005; }
+.hud-gora { display: flex; justify-content: space-between; font: 700 clamp(13px, 1.7vw, 19px) var(--mono); margin-bottom: 6px; }
+#hud-e { top: 5%; left: 4%; } #hud-p { right: 4%; bottom: calc(3% + 21% + 12px); }
+.hud-liczby { text-align: right; font: 700 14px var(--mono); margin-top: 3px; }
+
+/* panele (drużyna, info, KULFODEKS) */
+.panel { position: absolute; inset: 4%; background: var(--papier); color: var(--tekst); border: 4px solid var(--ramka); border-radius: 10px; padding: 12px 16px; overflow: auto; z-index: 3;
+  font: 700 clamp(13px, 1.6vw, 18px)/1.35 var(--mono); }
+.panel-tytul { font-size: 1.15em; margin-bottom: 8px; border-bottom: 3px solid var(--ramka); padding-bottom: 6px; }
+.druzyna-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.druzyna-poz { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border: 3px solid #d8d0b8; border-radius: 8px; cursor: pointer; }
+.druzyna-poz.wybrana { border-color: var(--ramka); background: #f8e8a0; }
+.druzyna-poz.zamiana { border-style: dashed; border-color: #3060c0; }
+.druzyna-poz.zemdlal { opacity: 0.6; }
+.druzyna-opis { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+.druzyna-opis .pz { grid-column: 1 / -1; }
+.pz-liczby { font-size: 0.8em; }
+.info { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; align-content: start; }
+.info h2 { margin: 0; font-size: 1.4em; }
+.info .ruchy, .info .opis { grid-column: 1 / -1; margin: 0; }
+.info .ruch { padding: 4px 8px; border: 2px solid #d8d0b8; border-radius: 6px; margin-bottom: 4px; }
+.info-nr { text-align: center; }
+.staty { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 14px; margin-top: 6px; }
+.typ { display: inline-block; padding: 1px 8px; border-radius: 6px; color: #fff; font-size: 0.85em; margin: 4px 0; background: #888; }
+.typ-OGIEŃ { background: #e06030; } .typ-WODA { background: #3080e0; } .typ-TRAWA { background: #40a040; } .typ-NORMALNY { background: #908870; }
+.typ-LATAJĄCY { background: #7090e0; } .typ-ROBAL { background: #90a020; } .typ-ZIEMNY { background: #b08040; }
+.deks-siatka { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.deks-poz { border: 3px solid #d8d0b8; border-radius: 8px; padding: 4px; display: flex; flex-direction: column; align-items: center; font-size: 0.8em; }
+.deks-poz.wybrana { border-color: var(--ramka); background: #f8e8a0; }
+.deks-poz.zlapany { box-shadow: inset 0 0 0 2px #40d060; }
+.nieznany { width: 48px; height: 48px; display: grid; place-items: center; font-size: 28px; color: #b0a890; }
+.deks-opis { margin-top: 10px; min-height: 2.6em; }
+.pusto { padding: 12px; color: #807860; }
+.plansza { position: absolute; inset: 0; background: radial-gradient(#1f4a3e, #0a1b16); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 6%; z-index: 4; font: 700 clamp(14px, 2vw, 22px)/1.5 var(--mono); }
+.plansza h1 { color: var(--akcent); font-size: 2em; margin: 0 0 10px; text-shadow: 3px 3px 0 #a04010; }
+.plansza p { max-width: 46em; margin: 6px 0; }
+
+/* sterowanie dotykowe – tylko na ekranach dotykowych */
+#dotyk { display: none; }
+@media (pointer: coarse) {
+  #dotyk { display: block; }
+  .krzyzak { position: absolute; left: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); gap: 2px; z-index: 15; opacity: 0.85; }
+  .przyciski { position: absolute; right: 14px; bottom: 20px; display: flex; gap: 12px; z-index: 15; opacity: 0.85; }
+  #dotyk button { background: #0009; color: #fff; border: 2px solid #fff8; border-radius: 12px; font: 700 18px var(--sans); touch-action: none; }
+  .przyciski button { width: 62px; height: 62px; border-radius: 50%; }
+  .przyciski .a { background: #e03838cc; } .przyciski .b { background: #3050a0cc; }
+  #dotyk .start { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 14px; font-size: 13px; z-index: 15; }
+  #dotyk button.wcisniety { background: #fff6; }
+  .pomoc { display: none; }
+}
+@media (max-width: 700px) { .druzyna-lista { grid-template-columns: 1fr; } .hud-ramka { width: 44%; } }
