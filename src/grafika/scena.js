@@ -157,8 +157,12 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     for (const [cx, cz] of [[2.4, -2.2], [-2.5, 0.7]]) for (let a = 0; a < 3; a++) B.add(cx, 0.04 + a * 0.001, cz, 2.6 - a * 0.4, 0.08, 1.8 - a * 0.3, a % 2 ? '#a8d890' : '#6ab858');
     arena.add(B.build());
   }
-  const stanowisko = { e: new THREE.Vector3(2.4, 0.08, -2.2), p: new THREE.Vector3(-2.5, 0.08, 0.7) };
-  const walczacy = { e: null, p: null };
+  const STAN1 = { e: new THREE.Vector3(2.4, 0.08, -2.2), p: new THREE.Vector3(-2.5, 0.08, 0.7) };
+  // walka 2 na 2: dwa Kulfony trenera z tyłu, dwa nasze z przodu
+  const STAN2 = { e: new THREE.Vector3(1.2, 0.08, -2.6), e2: new THREE.Vector3(3.7, 0.08, -1.7), p: new THREE.Vector3(-3.6, 0.08, 0.3), p2: new THREE.Vector3(-1.1, 0.08, 1.2) };
+  let stanowisko = STAN1;
+  const walczacy = { e: null, p: null, e2: null, p2: null };
+  const STRONY = ['e', 'p', 'e2', 'p2'];
   const kula = new THREE.Group();
   { const B = paczka(); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) { const dx = x - 1.5, dy = y - 1.5, dz = z - 1.5; if (dx * dx + dy * dy + dz * dz < 4.6) B.add(dx * 0.07, dy * 0.07, dz * 0.07, 0.07, 0.07, 0.07, y >= 2 ? '#e03030' : (y === 1 && Math.abs(dz) < 1) ? '#202020' : '#f8f8f8'); } kula.add(B.build()); }
   kula.visible = false; arena.add(kula);
@@ -167,11 +171,12 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   function modelWalczacego(m, strona) {
     const g = GATUNKI[m.id], grp = new THREE.Group(), model = modelKulfona(g.szablon, g.paleta, 1.5);
     grp.add(model, cienPod(2.2)); grp.position.copy(stanowisko[strona]);
-    grp.rotation.y = strona === 'e' ? -0.45 : 0.55;   // oba Kulfony lekko zwrócone do siebie, ale twarzą do kamery
+    grp.rotation.y = strona.startsWith('e') ? -0.45 : 0.55;
+    if (W && W.dwa) grp.scale.setScalar(0.85);   // oba Kulfony lekko zwrócone do siebie, ale twarzą do kamery
     return grp;
   }
-  function podmienWalczacego(strona) {
-    const m = strona === 'e' ? W.E : W.P;
+  function podmienWalczacego(strona, mm) {
+    const m = mm || (W.kto ? W.kto(strona) : strona === 'e' ? W.E : W.P);
     if (walczacy[strona]) arena.remove(walczacy[strona]);
     walczacy[strona] = modelWalczacego(m, strona); arena.add(walczacy[strona]);
     return walczacy[strona];
@@ -183,7 +188,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const czekaj = s => animuj(s, () => {});
 
   async function polecenie(typ, d = {}) {
-    if (typ === 'start') { W = d; tryb = 'walka'; for (const s of ['e', 'p']) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
+    if (typ === 'start') { W = d; tryb = 'walka'; stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
     if (typ === 'koniec') { tryb = 'swiat'; W = null; kula.visible = false; return; }
     if (typ === 'wykrzyknik') {   // trener zauważył gracza: „!” nad głową
       const p = postacie.get(d.id); if (!p) return;
@@ -194,17 +199,17 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     }
     if (tryb !== 'walka' && typ !== 'nowyKulfon') return;
     const s = d.strona;
-    if (typ === 'wyslij') { const o = podmienWalczacego(s); o.scale.setScalar(0.01); return animuj(0.35, k => o.scale.setScalar(Math.max(0.01, k * (1 + 0.15 * Math.sin(k * Math.PI))))); }
+    if (typ === 'wyslij') { const o = podmienWalczacego(s, d.m), sk = W.dwa ? 0.85 : 1; o.scale.setScalar(0.01); return animuj(0.35, k => o.scale.setScalar(Math.max(0.01, sk * k * (1 + 0.15 * Math.sin(k * Math.PI))))); }
     if (typ === 'powrot') { const o = walczacy[s]; if (!o) return; return animuj(0.25, k => o.scale.setScalar(Math.max(0.01, 1 - k))); }
     if (typ === 'atak') {
-      const o = walczacy[s]; if (!o) return; const start = stanowisko[s].clone(), cel2 = stanowisko[s === 'p' ? 'e' : 'p'];
+      const o = walczacy[s]; if (!o) return; const start = stanowisko[s].clone(), cel2 = stanowisko[d.cel || (s.startsWith('p') ? 'e' : 'p')];
       return animuj(0.36, k => { const q = Math.sin(k * Math.PI) * 0.45; o.position.lerpVectors(start, cel2, q * 0.6); o.position.y = start.y + Math.sin(k * Math.PI) * 0.4; });
     }
     if (typ === 'trafienie') {
       const o = walczacy[s]; if (!o) return; const x0 = stanowisko[s].x;
       return animuj(0.45, k => { o.visible = Math.floor(k * 8) % 2 === 0; o.position.x = x0 + Math.sin(k * 40) * 0.08 * (1 - k); if (k >= 1) o.visible = true; });
     }
-    if (typ === 'status') { const o = walczacy[s]; if (!o) return; return animuj(0.4, k => o.scale.setScalar(1 + Math.sin(k * Math.PI * 2) * (d.w_gore ? 0.08 : -0.06))); }
+    if (typ === 'status') { const o = walczacy[s]; if (!o) return; const sk = W.dwa ? 0.85 : 1; return animuj(0.4, k => o.scale.setScalar(sk * (1 + Math.sin(k * Math.PI * 2) * (d.w_gore ? 0.08 : -0.06)))); }
     if (typ === 'mdleje') { const o = walczacy[s]; if (!o) return; const y0 = stanowisko[s].y; return animuj(0.5, k => { o.position.y = y0 - k * 1.6; o.scale.y = 1 - k * 0.5; }); }
     if (typ === 'kula') {
       const o = walczacy.e, start = new THREE.Vector3(-3.5, 1.2, 3.5), koniec = stanowisko.e.clone().add(new THREE.Vector3(0, 0.25, 0));
@@ -218,8 +223,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       return;
     }
     if (typ === 'ewolucja') {
-      if (walczacy.e) walczacy.e.visible = false; kula.visible = false;
-      const stary = podmienWalczacego('p'); stary.position.set(0, 0.08, -0.5); stary.rotation.y = 0.2;
+      for (const x of STRONY) if (walczacy[x]) walczacy[x].visible = false; kula.visible = false;
+      const stary = podmienWalczacego('p', d.m); stary.position.set(0, 0.08, -0.5); stary.rotation.y = 0.2;
       const g = GATUNKI[d.doId], nowy = new THREE.Group(); nowy.add(modelKulfona(g.szablon, g.paleta, 1.5), cienPod(2.2)); nowy.position.copy(stary.position); nowy.rotation.y = 0.2; nowy.visible = false; arena.add(nowy);
       await animuj(2.4, k => { const szybko = Math.floor(k * k * 30) % 2 === 0; stary.visible = szybko; nowy.visible = !szybko; });
       stary.visible = false; nowy.visible = true; arena.remove(stary); walczacy.p = nowy;
@@ -266,7 +271,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       }
     }
     if (tryb === 'walka') {
-      for (const s of ['e', 'p']) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + (s === 'e' ? 1 : 0)) * 0.03; }
+      for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + STRONY.indexOf(s)) * 0.03; }
       aKam.position.set(0.2, 4.4, 8.4); aKam.lookAt(0.1, 0.2, -1.0);
       renderer.render(arena, aKam);
       return;

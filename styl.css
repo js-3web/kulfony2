@@ -80,6 +80,11 @@ canvas.piksele { image-rendering: pixelated; display: block; }
 .hud-ramka { position: absolute; width: 34%; background: var(--papier); color: var(--tekst); border: 4px solid var(--ramka); border-radius: 8px; padding: 8px 12px; box-shadow: 0 4px 0 #0005; }
 .hud-gora { display: flex; justify-content: space-between; font: 700 clamp(13px, 1.7vw, 19px) var(--mono); margin-bottom: 6px; }
 #hud-e { top: 5%; left: 4%; } #hud-p { right: 4%; bottom: calc(3% + 21% + 12px); }
+#hud-e2, #hud-p2 { display: none; }
+#hud-walki.dwa .hud-ramka { width: 27%; padding: 5px 9px; }
+#hud-walki.dwa #hud-e2 { display: block; top: 5%; left: 33%; }
+#hud-walki.dwa #hud-p2 { display: block; right: 33%; bottom: calc(3% + 21% + 12px); }
+#hud-walki.dwa #hud-p { right: 2%; }
 .hud-liczby { text-align: right; font: 700 14px var(--mono); margin-top: 3px; }
 
 /* panele (drużyna, info, KULFODEKS) */

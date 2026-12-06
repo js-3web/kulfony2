@@ -16,6 +16,8 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - Ekran tytułowy: **GRA ONLINE – ZALOGUJ SIĘ** (te same konto i hasło co w części 1) albo **GRA BEZ INTERNETU** (zapis tylko na tym komputerze).
 - Bracia grają każdy na swoim komputerze i **widzą się na żywo**: postać z imieniem nad głową, jej Kulfon, ruch po mapie. Pasek na dole: kto jest w grze.
 - Spacja przy bracie: POMACHAJ / PRZYBIJ PIĄTKĘ. Klawisz **Q** – serduszko nad głową. START → GRACZE – kto gdzie jest.
+- **Drużyna braci (etap 3):** Spacja przy bracie → ZAPROŚ DO DRUŻYNY (brat musi się zgodzić). Gdy trener zauważy jednego z was, a drugi jest na tej samej mapie (do 10 pól) i akurat nic nie robi – **walka 2 na 2**: dwa Kulfony trenera naraz, każdy wybiera ruch swojego Kulfona i cel. Obaj dostają **pełne PD i pełne KD** (jak TEAM_RULES w części 1), flaga „pokonany” trafia do obu. Walkę liczy gra tego, kogo zauważył trener; brat widzi ją u siebie na żywo. Brat rozłączony – jego Kulfon walczy sam (najlepszy ruch).
+- **Wymiana Kulfonów:** Spacja przy bracie → WYMIANA KULFONÓW: dajesz jednego, brat wybiera, kogo da w zamian.
 - **Strój** (kolor koszulki): START → OPCJE → STRÓJ – żeby się odróżniać (TYMEK domyślnie zielony).
 - Zapis online jest **w chmurze** (tabela `k2_zapisy`; serwer sam trzyma kopię poprzedniego zapisu) + kopia w przeglądarce, gdyby padł internet.
   Pierwsze logowanie: jeśli na komputerze jest gra bez internetu o tym samym imieniu, gra zaproponuje jej przeniesienie.
@@ -52,6 +54,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
 | `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
+| `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi) – sama logika, testowana w Node |
 | `src/online.js`, `src/siec/` | gra online: konto i zapis w chmurze (`konto.js`), kanał na żywo – Supabase albo lokalny do testów (`kanal.js`), widzenie innych graczy i panel taty (`online.js`) |
 | `supabase/k2_schema.sql` | tabela zapisów i reguły bezpieczeństwa części 2 (do wklejenia w SQL Editor) |
 | `vendor/supabase/` | biblioteka Supabase 2.119 (ta sama co w części 1) |

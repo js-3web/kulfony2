@@ -36,7 +36,7 @@ const obrazekKulfona = (id, px, cien) => obrazek(GATUNKI[id].szablon, GATUNKI[id
 
 // ------------------------------------------------------------------ dymek
 let szybkoscTekstu = 60;   // znaków na sekundę
-export function mow(tekst) {
+export function mow(tekst, o = {}) {
   return new Promise(res => {
     const e = el('div', 'dymek'), t = el('div', 'dymek-tekst'), s = el('div', 'dymek-dalej', '▼');
     e.append(t, s);
@@ -54,7 +54,7 @@ export function mow(tekst) {
       if (gotowe || !e.isConnected) return;
       i = Math.min(tekst.length, Math.floor((performance.now() - start) / 1000 * szybkoscTekstu));
       t.textContent = tekst.slice(0, i);
-      if (i >= tekst.length) { gotowe = true; s.style.visibility = 'visible'; return; }
+      if (i >= tekst.length) { gotowe = true; s.style.visibility = 'visible'; if (o.auto) setTimeout(() => { if (e.isConnected) okno.klawisz('a'); }, o.auto); return; }
       requestAnimationFrame(krok);
     };
     krok();
@@ -251,15 +251,17 @@ export function plansza(html) {
 }
 
 // ------------------------------------------------------------------ HUD walki
+const STRONY_HUD = ['e', 'p', 'e2', 'p2'];
+const ktoW = (W, s) => W.kto ? W.kto(s) : s === 'e' ? W.E : s === 'p' ? W.P : null;
 export const HUD = {
-  W: null, wys: { e: 0, p: 0 }, cel: { e: 0, p: 0 },
-  pokaz(W) { this.W = W; $('hud-walki').hidden = false; for (const s of ['e', 'p']) this.wys[s] = null; this.odswiez(true); },
+  W: null, wys: { e: 0, p: 0, e2: 0, p2: 0 },
+  pokaz(W) { this.W = W; $('hud-walki').hidden = false; $('hud-walki').classList.toggle('dwa', !!W.dwa); for (const s of STRONY_HUD) { this.wys[s] = null; this.ramka(s).dataset.ukryty = '0'; } this.odswiez(true); },
   ukryj() { this.W = null; $('hud-walki').hidden = true; },
   ramka(s) { return $('hud-' + s); },
   odswiez(natychmiast) {
     const W = this.W; if (!W) return;
-    for (const s of ['e', 'p']) {
-      const m = s === 'e' ? W.E : W.P, r = this.ramka(s);
+    for (const s of STRONY_HUD) {
+      const m = ktoW(W, s), r = this.ramka(s);
       if (!m || r.dataset.ukryty === '1') { r.style.visibility = 'hidden'; continue; }
       r.style.visibility = 'visible';
       if (r.dataset.kto !== m.id + m.lvl + m.nazwa) { natychmiast = true; r.dataset.kto = m.id + m.lvl + m.nazwa; }
@@ -268,7 +270,7 @@ export const HUD = {
       r.querySelector('.hud-lvl').textContent = 'Lv ' + m.lvl;
       const proc = Math.max(0, this.wys[s] / m.maxpz), w = r.querySelector('.pz-w');
       w.style.width = (proc * 100) + '%'; w.className = 'pz-w ' + (proc > 0.5 ? 'zielony' : proc > 0.2 ? 'zolty' : 'czerwony');
-      if (s === 'p') {
+      if (r.querySelector('.hud-liczby')) {
         r.querySelector('.hud-liczby').textContent = Math.round(this.wys[s]) + ' / ' + m.maxpz;
         const a = pdNaPoziom(m.lvl), b = pdNaPoziom(m.lvl + 1);
         r.querySelector('.pd-w').style.width = Math.max(0, Math.min(1, (m.pd - a) / (b - a))) * 100 + '%';
@@ -280,7 +282,8 @@ export const HUD = {
   animujPZ(s) {
     return new Promise(res => {
       const W = this.W; if (!W || !s) { this.odswiez(true); return res(); }
-      const m = s === 'e' ? W.E : W.P, start = this.wys[s] ?? m.pz, kon = m.pz, t0 = performance.now(), czas = Math.min(900, 200 + Math.abs(kon - start) * 25);
+      const m = ktoW(W, s); if (!m) { this.odswiez(true); return res(); }
+      const start = this.wys[s] ?? m.pz, kon = m.pz, t0 = performance.now(), czas = Math.min(900, 200 + Math.abs(kon - start) * 25);
       const krok = () => {
         const k = Math.min(1, (performance.now() - t0) / czas); this.wys[s] = start + (kon - start) * k; this.odswiez();
         if (k < 1 && this.W) requestAnimationFrame(krok); else res();

@@ -35,7 +35,7 @@ export async function rozmowa(G, n, port) {
 
 export async function walkaZTrenerem(G, n, port) {
   await mowWszystko(port, n.trener.zaczepka || []);
-  const w = await port.walka({ trener: n.trener });
+  const w = await port.walka({ trener: n.trener, flagi: ['pokonany_' + n.id] });
   if (w === 'wygrana') { G.flagi['pokonany_' + n.id] = 1; port.zapisz(); }
   return w;
 }
