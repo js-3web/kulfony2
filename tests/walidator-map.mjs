@@ -1,0 +1,100 @@
+// =====================================================================
+// WALIDATOR MAP – uruchom:  node tests/walidator-map.mjs
+// Sprawdza, czy mapy są poprawne, zanim ktokolwiek w nie zagra:
+//  • każdy wiersz ma tę samą długość, znane kafle
+//  • budynki pokrywają się z kaflami B/D, drzwi prowadzą do istniejących wnętrz
+//  • każde przejście ląduje na polu, po którym da się chodzić, i ma drogę powrotną
+//  • postacie i skrzynie stoją na mapie, w dobrym miejscu
+//  • z pola startowego da się dojść do każdego przejścia, NPC, skrzyni i tabliczki
+//  • każdy Kulfon z etapu da się zdobyć (starter, dzika trawa albo ewolucja)
+// Kończy się kodem 1 przy pierwszym błędzie listy (żeby test w CI był czerwony).
+// =====================================================================
+import { MAPY, SOLIDNE, START, DOM } from '../src/dane/mapy.js';
+import { GATUNKI, RUCHY } from '../src/dane/kulfony.js';
+import { TPL } from '../src/dane/szablony.js';
+import { STARTERY } from '../src/logika/fabula-dane.js';
+
+const bledy = [], ok = (w, opis) => { if (!w) bledy.push(opis); };
+const ZNANE = new Set('.,=f~mTSBDFKXcg_#Eklstqrhw P'.split('').filter(c => c !== ' '));
+const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+const kafel = (m, x, y) => (y >= 0 && y < m.h && x >= 0 && x < m.w) ? m.kafle[y][x] : null;
+const npcNa = (m, x, y) => m.npc.find(n => n.x === x && n.y === y);
+const chodliwe = (m, x, y) => { const k = kafel(m, x, y); return k !== null && !SOLIDNE.has(k) && !npcNa(m, x, y); };
+
+for (const [id, m] of Object.entries(MAPY)) {
+  m.kafle.forEach((r, y) => {
+    ok(r.length === m.w, `${id}: wiersz ${y} ma ${r.length} znaków zamiast ${m.w}`);
+    [...r].forEach((c, x) => ok(ZNANE.has(c), `${id}: nieznany kafel "${c}" na (${x},${y})`));
+  });
+  // budynki
+  for (const b of m.budynki || []) {
+    for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) {
+      const k = kafel(m, x, y), drzwi = x === b.drzwi[0] && y === b.drzwi[1];
+      ok(k === (drzwi ? 'D' : 'B'), `${id}: budynek ${b.do} – na (${x},${y}) jest "${k}", a powinno być ${drzwi ? 'D' : 'B'}`);
+    }
+    ok(b.drzwi[1] === b.y + b.h - 1, `${id}: drzwi budynku ${b.do} nie są w dolnej ścianie`);
+    ok(MAPY[b.do] && MAPY[b.do].wnetrze, `${id}: drzwi prowadzą do nieistniejącego wnętrza ${b.do}`);
+  }
+  // każdy kafel B/D należy do jakiegoś budynku
+  m.kafle.forEach((r, y) => [...r].forEach((c, x) => {
+    if (c === 'B' || c === 'D') ok((m.budynki || []).some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), `${id}: kafel ${c} na (${x},${y}) bez budynku`);
+  }));
+  // przejścia
+  for (const p of m.przejscia) {
+    const cel = MAPY[p.do];
+    ok(cel, `${id}: przejście do nieistniejącej mapy ${p.do}`); if (!cel) continue;
+    ok(chodliwe(m, p.x, p.y), `${id}: przejście stoi na polu, na które nie da się wejść (${p.x},${p.y})`);
+    ok(chodliwe(cel, p.tx, p.ty), `${id} → ${p.do}: lądowanie na złym polu (${p.tx},${p.ty}) "${kafel(cel, p.tx, p.ty)}"`);
+    const [dx, dy] = DIR[p.kier], nx = p.x + dx, ny = p.y + dy;
+    ok(p.drzwi || kafel(m, nx, ny) === null, `${id}: przejście (${p.x},${p.y}) nie prowadzi poza mapę`);
+    ok(cel.przejscia.some(q => q.do === id && q.x === p.tx && q.y === p.ty), `${id} → ${p.do}: brak drogi powrotnej z (${p.tx},${p.ty})`);
+  }
+  // NPC
+  for (const n of m.npc) {
+    ok(kafel(m, n.x, n.y) !== null && !SOLIDNE.has(kafel(m, n.x, n.y)), `${id}: ${n.id} stoi na złym polu (${n.x},${n.y})`);
+    ok(n.mowi || n.skrypt || n.trener, `${id}: ${n.id} nic nie mówi`);
+    ok(!n.szablon || TPL[n.szablon], `${id}: ${n.id} ma nieznany szablon`);
+    if (n.trener) for (const [g, l] of n.trener.druzyna) ok(GATUNKI[g] && l >= 1 && l <= 100, `${id}: trener ${n.id} ma złego Kulfona ${g}/${l}`);
+    ok(!m.przejscia.some(p => p.tx === n.x && p.ty === n.y), `${id}: ${n.id} stoi na polu lądowania`);
+  }
+  for (const k of Object.keys(m.skrzynie)) { const [x, y] = k.split(',').map(Number); ok(kafel(m, x, y) === 'c', `${id}: skrzynia bez kafla c na ${k}`); }
+  m.kafle.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'c') ok(m.skrzynie[x + ',' + y], `${id}: kafel skrzyni bez zawartości (${x},${y})`); if (c === 'S') ok(m.tabliczki[x + ',' + y], `${id}: tabliczka bez napisu (${x},${y})`); }));
+  if (m.spotkania) for (const [g, a, b] of m.spotkania.lista) { ok(GATUNKI[g] && a <= b, `${id}: złe spotkanie ${g}`); ok(m.kafle.some(r => r.includes(',')), `${id}: spotkania bez wysokiej trawy`); }
+}
+
+// osiągalność całego świata (z drzwiami i przejściami), poczynając od startu
+const odw = new Set([START.mapa + ':' + START.x + ',' + START.y]), kol = [[START.mapa, START.x, START.y]];
+while (kol.length) {
+  const [id, x, y] = kol.pop(), m = MAPY[id];
+  for (const [k, [dx, dy]] of Object.entries(DIR)) {
+    const p = m.przejscia.find(q => q.x === x && q.y === y && q.kier === k);
+    const [nid, nx, ny] = p ? [p.do, p.tx, p.ty] : [id, x + dx, y + dy];
+    const key = nid + ':' + nx + ',' + ny;
+    if (!odw.has(key) && chodliwe(MAPY[nid], nx, ny)) { odw.add(key); kol.push([nid, nx, ny]); }
+  }
+}
+const sasiad = (id, x, y) => Object.values(DIR).some(([dx, dy]) => odw.has(id + ':' + (x + dx) + ',' + (y + dy)) ||
+  (MAPY[id].npc.length && odw.has(id + ':' + (x + 2 * dx) + ',' + (y + 2 * dy))));   // przez ladę
+for (const [id, m] of Object.entries(MAPY)) {
+  ok(m.przejscia.every(p => odw.has(id + ':' + p.x + ',' + p.y)), `${id}: nie da się dojść do któregoś przejścia`);
+  for (const n of m.npc) ok(sasiad(id, n.x, n.y), `${id}: nie da się podejść do ${n.id}`);
+  for (const k of [...Object.keys(m.skrzynie), ...Object.keys(m.tabliczki)]) { const [x, y] = k.split(',').map(Number); ok(sasiad(id, x, y), `${id}: nie da się podejść do ${k}`); }
+}
+ok(odw.has(DOM.mapa + ':' + DOM.x + ',' + DOM.y), 'pole DOM (powrót po przegranej) jest nieosiągalne');
+
+// czy każdy Kulfon da się zdobyć
+const zdobywalne = new Set(STARTERY);
+for (const m of Object.values(MAPY)) if (m.spotkania) for (const [g] of m.spotkania.lista) zdobywalne.add(g);
+let zmiana = true;
+while (zmiana) { zmiana = false; for (const g of [...zdobywalne]) { const e = GATUNKI[g].ewo; if (e && !zdobywalne.has(e[1])) { zdobywalne.add(e[1]); zmiana = true; } } }
+for (const g of Object.keys(GATUNKI)) ok(zdobywalne.has(g), `Kulfona ${g} nie da się zdobyć`);
+for (const [g, d] of Object.entries(GATUNKI)) {
+  ok(TPL[d.szablon], `${g}: brak szablonu ${d.szablon}`);
+  for (const [, r] of d.ucz) ok(RUCHY[r], `${g}: nieznany ruch ${r}`);
+  ok(!d.ewo || GATUNKI[d.ewo[1]], `${g}: ewoluuje w nieistniejącego Kulfona`);
+}
+
+const pola = odw.size;
+if (bledy.length) { console.error('WALIDATOR MAP: ' + bledy.length + ' błędów'); for (const b of bledy) console.error(' ✗ ' + b); process.exit(1); }
+console.log(`WALIDATOR MAP: OK – ${Object.keys(MAPY).length} map, ${pola} osiągalnych pól, ${Object.keys(GATUNKI).length} Kulfonów do zdobycia.`);

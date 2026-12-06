@@ -1,0 +1,15 @@
+# Automatyczne testy przy każdym PR i pushu na main (GitHub Actions – za darmo dla publicznych repo).
+name: testy
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/sprawdz.mjs

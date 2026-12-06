@@ -1,0 +1,15 @@
+// Wszystkie szybkie testy naraz:  node tests/sprawdz.mjs   (z --e2e także test w przeglądarce)
+import { execFileSync } from 'node:child_process';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const pliki = [];
+(function szukaj(k) { for (const f of readdirSync(k)) { const p = join(k, f); if (statSync(p).isDirectory()) szukaj(p); else if (/\.(m?js)$/.test(f)) pliki.push(p); } })('src');
+for (const f of readdirSync('tests')) if (/\.(m?js)$/.test(f)) pliki.push(join('tests', f));
+const uruchom = (opis, args) => { console.log('\n▶ ' + opis); execFileSync(process.execPath, args, { stdio: 'inherit' }); };
+for (const p of pliki) execFileSync(process.execPath, ['--check', p], { stdio: 'inherit' });
+console.log('▶ node --check: ' + pliki.length + ' plików bez błędów składni');
+uruchom('walidator map', ['tests/walidator-map.mjs']);
+uruchom('testy logiki', ['--test', '--test-reporter=spec', 'tests/logika.test.mjs']);
+if (process.argv.includes('--e2e')) uruchom('test w przeglądarce', ['tests/e2e.mjs']);
+console.log('\nWSZYSTKO OK');

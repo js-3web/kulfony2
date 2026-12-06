@@ -1,0 +1,266 @@
+// =====================================================================
+// SILNIK WALKI – sama logika. Nic tu nie rysuje.
+// Walka „rozmawia” z resztą gry przez PORT – obiekt z kilkoma funkcjami:
+//   port.mow(tekst)               – pokaż tekst, czekaj na A
+//   port.wybierz(opcje, o)        – menu, zwraca numer opcji albo -1 (B)
+//   port.druzyna(G, tryb)         – wybór Kulfona z drużyny, zwraca numer albo -1
+//   port.plecak(G, wWalce)        – wybór przedmiotu, zwraca { id, cel } albo null
+//   port.anim(typ, dane)          – animacja w grafice (np. 'atak', 'trafienie')
+// W grze port to prawdziwe okienka i scena 3D; w testach – „udawany” port.
+// Ten sam pomysł co w części 1 (startBattle/battleLoop), tylko oddzielony od rysowania.
+// =====================================================================
+import { GATUNKI, RUCHY, PRZEDMIOTY, skutecznosc } from '../dane/kulfony.js';
+import { stworzKulfona, przelicz, rnd, losInt, pdZaWygrana, dodajPD, ewolucjaGotowa, ewoluuj, wylecz } from './kulfon.js';
+
+const mnoznik = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);   // stopnie wzmocnienia −6…+6
+const NAZWA_STAT = { atk: 'ATAK', obr: 'OBRONA' };
+
+export async function walka(G, opt, port) {
+  if (!G.druzyna.some(m => m.pz > 0)) { await port.mow('Nie masz sprawnych Kulfonów – walka się nie zaczyna.'); return 'brak'; }
+  const wrog = opt.dziki ? [opt.dziki] : opt.trener.druzyna.map(([id, l]) => stworzKulfona(id, l));
+  const pi = G.druzyna.findIndex(m => m.pz > 0);
+  const W = { dziki: !!opt.dziki, trener: opt.trener || null, wrog, wi: 0, E: wrog[0], pi, P: G.druzyna[pi],
+    st: { p: { atk: 0, obr: 0 }, e: { atk: 0, obr: 0 } }, runda: 0, uczestnicy: new Set([pi]) };
+  G.widziane[W.E.id] = 1;
+  await port.anim('start', W);
+  let wynik;
+  try {
+    wynik = await petla(G, W, port);
+    if (wynik === 'wygrana' || wynik === 'zlapany') await sprawdzEwolucje(G, port);
+  } finally { await port.anim('koniec', W); }
+  if (wynik === 'przegrana') { for (const m of G.druzyna) wylecz(m); }
+  return wynik;
+}
+
+const pre = (W, s) => s === 'e' ? (W.dziki ? 'Dziki ' : 'Wrogi ') : '';
+
+async function petla(G, W, port) {
+  if (W.dziki) await port.mow('Dziki ' + W.E.nazwa + ' wyskoczył z trawy!');
+  else {
+    await port.mow(W.trener.imie + ' chce walczyć!');
+    await port.anim('wyslij', { strona: 'e' });
+    await port.mow(W.trener.imie + ' wysyła ' + W.E.nazwa + '!');
+  }
+  await port.anim('wyslij', { strona: 'p' });
+  await port.mow('Naprzód, ' + W.P.nazwa + '!');
+  for (;;) {
+    const akcja = await menuWalki(G, W, port);
+    if (akcja.t === 'ucieczka') {
+      if (!W.dziki) { await port.mow('Z walki z trenerem nie można uciec!'); continue; }
+      if (W.P.szyb >= W.E.szyb || rnd() < 0.6) { await port.mow('Udało się uciec!'); return 'ucieczka'; }
+      await port.mow('Nie udało się uciec!');
+    } else if (akcja.t === 'kula') {
+      G.plecak[akcja.id]--; if (await rzutKula(G, W, port, akcja.id)) return 'zlapany';
+    } else if (akcja.t === 'leczenie') {
+      G.plecak[akcja.id]--; const m = G.druzyna[akcja.cel], ile = Math.min(PRZEDMIOTY[akcja.id].leczy, m.maxpz - m.pz);
+      m.pz += ile; await port.anim('pz', { strona: m === W.P ? 'p' : null });
+      await port.mow(m.nazwa + ' odzyskuje ' + ile + ' PŻ!');
+    } else if (akcja.t === 'zmiana') {
+      await port.mow('Wróć, ' + W.P.nazwa + '!'); await port.anim('powrot', { strona: 'p' });
+      W.pi = akcja.i; W.P = G.druzyna[akcja.i]; W.st.p = { atk: 0, obr: 0 }; W.uczestnicy.add(akcja.i);
+      await port.anim('wyslij', { strona: 'p' }); await port.mow('Naprzód, ' + W.P.nazwa + '!');
+    }
+    if (akcja.t === 'ruch') {
+      const ei = ruchWroga(W);
+      const pPierwszy = W.P.szyb > W.E.szyb || (W.P.szyb === W.E.szyb && rnd() < 0.5);
+      for (const s of pPierwszy ? ['p', 'e'] : ['e', 'p']) {
+        await atak(W, s, s === 'p' ? akcja.i : ei, port);
+        if (W.E.pz <= 0 || W.P.pz <= 0) break;
+      }
+    } else await atak(W, 'e', ruchWroga(W), port);
+    if (W.E.pz <= 0) { const r = await wrogMdleje(G, W, port); if (r) return r; }
+    if (W.P.pz <= 0) { const r = await graczMdleje(G, W, port); if (r) return r; }
+    W.runda++;
+  }
+}
+
+async function menuWalki(G, W, port) {
+  for (;;) {
+    const c = await port.wybierz(['WALCZ', 'PLECAK', 'KULFONY', 'UCIEKAJ'], { tytul: 'Co zrobi ' + W.P.nazwa + '?', kolumny: 2, anuluj: false, zapamietaj: 'walka' });
+    if (c === 0) {
+      if (W.P.ruchy.every(r => r.pp <= 0)) { await port.mow(W.P.nazwa + ' nie ma już siły na ruchy! Atakuje z rozpędu!'); return { t: 'ruch', i: -1 }; }
+      const k = await port.wybierz(W.P.ruchy.map(r => RUCHY[r.id].nazwa + '  ' + r.pp + '/' + RUCHY[r.id].pp), { tytul: 'Który ruch?', kolumny: 2, info: i => opisRuchu(W.P.ruchy[i], W.E) });
+      if (k < 0) continue;
+      if (W.P.ruchy[k].pp <= 0) { await port.mow('Brak PP na ten ruch!'); continue; }
+      return { t: 'ruch', i: k };
+    }
+    if (c === 1) {
+      const r = await port.plecak(G, true);
+      if (!r) continue;
+      if (PRZEDMIOTY[r.id].lapie) {
+        if (!W.dziki) { await port.mow('Nie można łapać Kulfonów innego trenera!'); continue; }
+        return { t: 'kula', id: r.id };
+      }
+      if (PRZEDMIOTY[r.id].leczy) {
+        const m = G.druzyna[r.cel];
+        if (!m || m.pz <= 0) { await port.mow('Ten Kulfon zemdlał – mikstura go nie obudzi.'); continue; }
+        if (m.pz >= m.maxpz) { await port.mow(m.nazwa + ' ma pełne PŻ.'); continue; }
+        return { t: 'leczenie', id: r.id, cel: r.cel };
+      }
+      continue;
+    }
+    if (c === 2) {
+      const i = await port.druzyna(G, 'walka');
+      if (i < 0) continue;
+      if (i === W.pi) { await port.mow(W.P.nazwa + ' już walczy!'); continue; }
+      if (G.druzyna[i].pz <= 0) { await port.mow('Ten Kulfon nie ma sił do walki!'); continue; }
+      return { t: 'zmiana', i };
+    }
+    if (c === 3) return { t: 'ucieczka' };
+  }
+}
+
+export function opisRuchu(slot, cel) {
+  const r = RUCHY[slot.id];
+  if (!r.moc) return r.typ + ' · zmienia ' + NAZWA_STAT[r.efekt[0]];
+  const e = skutecznosc(r.typ, GATUNKI[cel.id].typ);
+  return r.typ + ' · moc ' + r.moc + (e > 1 ? ' · BARDZO SKUTECZNY' : e === 0 ? ' · NIE DZIAŁA' : e < 1 ? ' · słabo skuteczny' : '');
+}
+
+function ruchWroga(W) {
+  const ok = W.E.ruchy.map((r, i) => i).filter(i => W.E.ruchy[i].pp > 0);
+  if (!ok.length) return -1;
+  const sila = ok.filter(i => RUCHY[W.E.ruchy[i].id].moc > 0);
+  if (sila.length && rnd() < 0.75) return sila[losInt(0, sila.length - 1)];
+  return ok[losInt(0, ok.length - 1)];
+}
+
+// Wzór obrażeń jak w części 1: ((2·lvl/5+2)·moc·A/D)/50+2, ×1,5 za zgodny typ, ×skuteczność, ×1,5 krytyk, ×(0,85–1)
+export function obrazenia(A, D, ruch, stA = 0, stD = 0, krytyk = false, losowy = 1) {
+  const e = skutecznosc(ruch.typ, GATUNKI[D.id].typ);
+  let d = Math.floor(((2 * A.lvl / 5 + 2) * ruch.moc * (A.atk * mnoznik(stA)) / (D.obr * mnoznik(stD))) / 50) + 2;
+  if (GATUNKI[A.id].typ === ruch.typ) d *= 1.5;
+  d *= e; if (krytyk) d *= 1.5;
+  return { obr: e === 0 ? 0 : Math.max(1, Math.floor(d * losowy)), e };
+}
+
+async function atak(W, s, idx, port) {
+  const A = s === 'p' ? W.P : W.E, D = s === 'p' ? W.E : W.P, sD = s === 'p' ? 'e' : 'p';
+  const slot = idx >= 0 ? A.ruchy[idx] : null, r = RUCHY[slot ? slot.id : 'szarza'];
+  if (slot) slot.pp--;
+  await port.mow(pre(W, s) + A.nazwa + ' używa: ' + r.nazwa + '!');
+  await port.anim('atak', { strona: s, typ: r.typ });
+  if (rnd() * 100 >= r.cel) { await port.mow('Ale chybił!'); return; }
+  if (!r.moc) {
+    const [stat, zm] = r.efekt, kto = r.naSiebie ? s : sD, st = W.st[kto], ofiara = r.naSiebie ? A : D;
+    if ((zm < 0 && st[stat] <= -6) || (zm > 0 && st[stat] >= 6)) { await port.mow('Nic się nie stało!'); return; }
+    st[stat] = Math.max(-6, Math.min(6, st[stat] + zm));
+    await port.anim('status', { strona: kto, w_gore: zm > 0 });
+    await port.mow(ofiara.nazwa + ': ' + NAZWA_STAT[stat] + (zm > 0 ? ' rośnie!' : ' spada!'));
+    return;
+  }
+  const kryt = rnd() < 1 / 16;
+  const { obr, e } = obrazenia(A, D, r, W.st[s].atk, W.st[sD].obr, kryt, 0.85 + rnd() * 0.15);
+  if (e === 0) { await port.mow('To nie działa na ' + D.nazwa + '...'); return; }
+  await port.anim('trafienie', { strona: sD, e });
+  D.pz = Math.max(0, D.pz - obr);
+  await port.anim('pz', { strona: sD });
+  if (kryt) await port.mow('Trafienie krytyczne!');
+  if (e > 1) await port.mow('To bardzo skuteczne!'); else if (e < 1) await port.mow('To niezbyt skuteczne...');
+}
+
+async function wrogMdleje(G, W, port) {
+  await port.anim('mdleje', { strona: 'e' });
+  await port.mow(pre(W, 'e') + W.E.nazwa + ' mdleje!');
+  // PD dostaje każdy Kulfon, który brał udział w walce z tym przeciwnikiem i nadal stoi (dzielone po równo)
+  const zywi = [...W.uczestnicy].filter(i => G.druzyna[i] && G.druzyna[i].pz > 0);
+  const cale = pdZaWygrana(W.E, !W.dziki), kazdy = Math.max(1, Math.floor(cale / Math.max(1, zywi.length)));
+  for (const i of zywi) await dajPD(G.druzyna[i], kazdy, port, W);
+  W.uczestnicy = new Set([W.pi]);
+  if (!W.dziki) {
+    W.wi++;
+    if (W.wi < W.wrog.length) {
+      W.E = W.wrog[W.wi]; W.st.e = { atk: 0, obr: 0 }; G.widziane[W.E.id] = 1;
+      await port.anim('wyslij', { strona: 'e' });
+      await port.mow(W.trener.imie + ' wysyła ' + W.E.nazwa + '!'); return null;
+    }
+    await port.anim('wygrana', {});
+    await port.mow('Pokonano: ' + W.trener.imie + '!');
+    for (const t of W.trener.przegrana || []) await port.mow(t);
+    if (W.trener.kd) { G.kd += W.trener.kd; await port.mow(G.imie + ' otrzymuje ' + W.trener.kd + ' KD za wygraną!'); }
+  } else await port.anim('wygrana', {});
+  return 'wygrana';
+}
+
+async function dajPD(m, ile, port, W) {
+  await port.mow(m.nazwa + ' zdobywa ' + ile + ' pkt. doświadczenia!');
+  for (const z of dodajPD(m, ile)) {
+    if (z.typ === 'poziom') { if (m === W.P) await port.anim('pz', { strona: 'p' }); await port.anim('poziom', {}); await port.mow(m.nazwa + ' awansuje na poziom ' + z.lvl + '!'); }
+    if (z.typ === 'ruch') await nauczRuchu(m, z.id, port);
+  }
+}
+
+export async function nauczRuchu(m, id, port) {
+  const r = RUCHY[id];
+  if (m.ruchy.length < 4) { m.ruchy.push({ id, pp: r.pp }); await port.mow(m.nazwa + ' uczy się ruchu ' + r.nazwa + '!'); return true; }
+  await port.mow(m.nazwa + ' chce nauczyć się ruchu ' + r.nazwa + ', ale zna już 4 ruchy.');
+  const c = await port.wybierz(['TAK', 'NIE'], { tytul: 'Zapomnieć jeden ze starych ruchów?' });
+  if (c === 0) {
+    const k = await port.wybierz(m.ruchy.map(x => RUCHY[x.id].nazwa), { tytul: 'Który ruch zapomnieć?' });
+    if (k >= 0) {
+      const stary = RUCHY[m.ruchy[k].id].nazwa; m.ruchy[k] = { id, pp: r.pp };
+      await port.mow('Raz, dwa, trzy... ' + m.nazwa + ' zapomina ' + stary + ' i uczy się ' + r.nazwa + '!'); return true;
+    }
+  }
+  await port.mow(m.nazwa + ' nie nauczył się ruchu ' + r.nazwa + '.');
+  return false;
+}
+
+async function graczMdleje(G, W, port) {
+  await port.anim('mdleje', { strona: 'p' });
+  await port.mow(W.P.nazwa + ' mdleje!');
+  if (G.druzyna.some(m => m.pz > 0)) {
+    let i = -1;
+    while (i < 0 || G.druzyna[i].pz <= 0) i = await port.druzyna(G, 'musisz');
+    W.pi = i; W.P = G.druzyna[i]; W.st.p = { atk: 0, obr: 0 }; W.uczestnicy.add(i);
+    await port.anim('wyslij', { strona: 'p' });
+    await port.mow('Naprzód, ' + W.P.nazwa + '!'); return null;
+  }
+  if (W.trener && W.trener.przyjazny) {
+    await port.mow(G.imie + ' nie ma już sprawnych Kulfonów!');
+    for (const t of W.trener.wygrana || ['Dobra walka! Trenuj dalej!']) await port.mow(t);
+    return 'przegrana';
+  }
+  const strata = Math.floor(G.kd / 2); G.kd -= strata;
+  await port.mow(G.imie + ' nie ma już sprawnych Kulfonów!');
+  await port.mow(G.imie + ' w pośpiechu gubi ' + strata + ' KD...');
+  await port.mow('...i biegnie tam, gdzie ostatnio leczył Kulfony!');
+  return 'przegrana';
+}
+
+// Szansa złapania (wzór z części 1): im mniej PŻ, tym łatwiej
+export function szansaZlapania(E, mnoznikKuli = 1) {
+  const p = ((3 * E.maxpz - 2 * E.pz) * GATUNKI[E.id].lap) / (3 * E.maxpz * 255);
+  return Math.min(1, p * 1.4 * mnoznikKuli + 0.05);
+}
+
+async function rzutKula(G, W, port, id) {
+  const P = PRZEDMIOTY[id];
+  await port.mow(G.imie + ' rzuca ' + (P.biernik || P.nazwa) + '!');
+  const p = szansaZlapania(W.E, P.lapie), zlapany = rnd() < p;
+  const potrz = zlapany ? 3 : Math.min(2, Math.floor(rnd() * 3 * p + rnd() * 1.2));
+  await port.anim('kula', { potrzasniecia: potrz, zlapany });
+  if (zlapany) {
+    const E = W.E; G.widziane[E.id] = 1; G.zlapane[E.id] = 1;
+    await port.mow('Hura! ' + E.nazwa + ' został złapany!');
+    if (G.druzyna.length < 6) G.druzyna.push(E);
+    else { G.skrzynka.push(E); await port.mow(E.nazwa + ' trafia do SKRZYNKI. Wyjmiesz go u pielęgniarki w KULFOCENTRUM.'); }
+    return true;
+  }
+  await port.mow(['O nie! Kulfon się wyrwał!', 'Ech! Było blisko!', 'Argh! Prawie się udało!'][potrz]);
+  return false;
+}
+
+export async function sprawdzEwolucje(G, port) {
+  for (const m of G.druzyna) {
+    const doId = ewolucjaGotowa(m);
+    if (!doId) continue;
+    const stara = m.nazwa;
+    await port.mow('Co się dzieje? ' + stara + ' zaczyna świecić!');
+    await port.anim('ewolucja', { m, doId });
+    ewoluuj(m, doId); G.widziane[doId] = 1; G.zlapane[doId] = 1;
+    await port.mow('Gratulacje! ' + stara + ' ewoluował w ' + m.nazwa + '!');
+  }
+}
+
+export { przelicz };

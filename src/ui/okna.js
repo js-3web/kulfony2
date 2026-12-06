@@ -1,0 +1,290 @@
+// =====================================================================
+// OKNA – dymki z tekstem, menu, ekran drużyny, plecak, sklep, KULFODEKS.
+// Zwykły HTML nad sceną 3D (łatwiej o ostry tekst niż w 3D).
+// Każde okno to obietnica (Promise): gra czeka, aż gracz coś wybierze.
+// Otwarte okna leżą na STOSIE – klawisze trafiają do okna na wierzchu.
+// =====================================================================
+import { GATUNKI, RUCHY, PRZEDMIOTY, DEKS } from '../dane/kulfony.js';
+import { TPL } from '../dane/szablony.js';
+import { pdNaPoziom } from '../logika/kulfon.js';
+import { Sterowanie } from './sterowanie.js';
+import { Dzwiek } from '../dzwiek.js';
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const stos = [];
+export const otwarte = () => stos.length > 0;
+
+export function obsluzKlawisze() {
+  for (const k of [...Sterowanie.wcisniete]) {
+    if (!stos.length) return;
+    Sterowanie.wcisniete.delete(k);
+    stos[stos.length - 1].klawisz(k);
+  }
+}
+function otworz(okno) { stos.push(okno); $('ui').appendChild(okno.el); }
+function zamknij(okno) { const i = stos.indexOf(okno); if (i >= 0) stos.splice(i, 1); okno.el.remove(); }
+
+// Rysuje Kulfona/postać z pikseli na zwykłym <canvas> (ikonki w menu)
+export function obrazek(szablon, pal, px = 4, cien = false) {
+  const c = el('canvas', 'piksele'); c.width = c.height = 16 * px; const g = c.getContext('2d');
+  const kol = { k: '#282828', w: '#ffffff', a: pal[0], b: pal[1], c: pal[2], d: pal[3] || '#404060', h: pal[4] || '#583818' };
+  TPL[szablon].forEach((w, y) => [...w].forEach((ch, x) => { if (kol[ch]) { g.fillStyle = cien ? '#303848' : kol[ch]; g.fillRect(x * px, y * px, px, px); } }));
+  return c;
+}
+const obrazekKulfona = (id, px, cien) => obrazek(GATUNKI[id].szablon, GATUNKI[id].paleta, px, cien);
+
+// ------------------------------------------------------------------ dymek
+let szybkoscTekstu = 60;   // znaków na sekundę
+export function mow(tekst) {
+  return new Promise(res => {
+    const e = el('div', 'dymek'), t = el('div', 'dymek-tekst'), s = el('div', 'dymek-dalej', '▼');
+    e.append(t, s);
+    let i = 0, start = performance.now(), gotowe = false;
+    const okno = {
+      el: e,
+      klawisz(k) {
+        if (k !== 'a' && k !== 'b') return;
+        if (!gotowe) { i = tekst.length; t.textContent = tekst; gotowe = true; s.style.visibility = 'visible'; return; }
+        Dzwiek.efekt('klik'); zamknij(okno); res();
+      }
+    };
+    s.style.visibility = 'hidden'; otworz(okno);
+    const krok = () => {
+      if (gotowe || !e.isConnected) return;
+      i = Math.min(tekst.length, Math.floor((performance.now() - start) / 1000 * szybkoscTekstu));
+      t.textContent = tekst.slice(0, i);
+      if (i >= tekst.length) { gotowe = true; s.style.visibility = 'visible'; return; }
+      requestAnimationFrame(krok);
+    };
+    krok();
+    e.addEventListener('pointerdown', ev => { ev.preventDefault(); okno.klawisz('a'); });
+  });
+}
+
+// ------------------------------------------------------------------ menu
+const pamietane = {};
+export function wybierz(opcje, o = {}) {
+  return new Promise(res => {
+    const e = el('div', 'menu' + (o.kolumny === 2 ? ' dwie' : '') + (o.klasa ? ' ' + o.klasa : ''));
+    let tytul = null;
+    if (o.tytul) { tytul = el('div', 'dymek tytul'); tytul.append(el('div', 'dymek-tekst', o.tytul)); }
+    const lista = el('div', 'menu-lista'), info = el('div', 'menu-info'), podglad = el('div', 'menu-podglad');
+    const pozycje = opcje.map((t, i) => { const p = el('div', 'menu-poz', t); p.addEventListener('pointerdown', ev => { ev.preventDefault(); wyb = i; rysuj(); okno.klawisz('a'); }); lista.append(p); return p; });
+    e.append(lista); if (o.info) e.append(info); if (o.podglad) e.prepend(podglad);
+    let wyb = Math.min(pamietane[o.zapamietaj] || 0, opcje.length - 1);
+    const rysuj = () => {
+      pozycje.forEach((p, i) => p.classList.toggle('wybrana', i === wyb));
+      if (o.info) info.textContent = o.info(wyb) || '';
+      if (o.podglad) { podglad.textContent = ''; const id = o.podglad(wyb); if (id) podglad.append(obrazekKulfona(id, 6)); }
+    };
+    const kol = o.kolumny || 1;
+    const okno = {
+      el: e,
+      klawisz(k) {
+        const n = opcje.length;
+        if (k === 'up') wyb = (wyb - kol + n) % n; else if (k === 'down') wyb = (wyb + kol) % n;
+        else if (k === 'left' && kol > 1) wyb = (wyb - 1 + n) % n; else if (k === 'right' && kol > 1) wyb = (wyb + 1) % n;
+        else if (k === 'a') { Dzwiek.efekt('klik'); if (o.zapamietaj) pamietane[o.zapamietaj] = wyb; zamknij(okno); if (tytul) tytul.remove(); res(wyb); return; }
+        else if ((k === 'b' || (k === 'start' && o.startZamyka)) && o.anuluj !== false) { zamknij(okno); if (tytul) tytul.remove(); res(-1); return; }
+        else return;
+        rysuj();
+      }
+    };
+    if (tytul) $('ui').appendChild(tytul);
+    rysuj(); otworz(okno);
+  });
+}
+
+// ------------------------------------------------------------------ pasek PŻ
+export function pasekPZ(pz, max, klasa = '') {
+  const p = el('div', 'pz ' + klasa), w = el('div', 'pz-w'), proc = Math.max(0, pz / max);
+  w.style.width = (proc * 100) + '%'; w.className = 'pz-w ' + (proc > 0.5 ? 'zielony' : proc > 0.2 ? 'zolty' : 'czerwony');
+  p.append(el('span', 'pz-l', 'PŻ'), w); return p;
+}
+
+// ------------------------------------------------------------------ drużyna
+// tryb: 'pole' (ze świata), 'walka', 'musisz' (po omdleniu – bez anulowania), 'cel' (na kogo użyć przedmiotu)
+export function druzyna(G, tryb = 'pole', tytulTekst) {
+  return new Promise(res => {
+    const e = el('div', 'panel druzyna');
+    const naglowek = el('div', 'panel-tytul', tytulTekst || (tryb === 'musisz' ? 'Wybierz kolejnego Kulfona' : tryb === 'cel' ? 'Na którego Kulfona?' : 'KULFONY'));
+    const lista = el('div', 'druzyna-lista'); e.append(naglowek, lista);
+    let wyb = 0, zamiana = -1;
+    const rysuj = () => {
+      lista.textContent = '';
+      G.druzyna.forEach((m, i) => {
+        const r = el('div', 'druzyna-poz' + (i === wyb ? ' wybrana' : '') + (m.pz <= 0 ? ' zemdlal' : '') + (i === zamiana ? ' zamiana' : ''));
+        const opis = el('div', 'druzyna-opis');
+        opis.append(el('b', '', m.nazwa), el('span', 'lvl', ' Lv ' + m.lvl), pasekPZ(m.pz, m.maxpz), el('span', 'pz-liczby', m.pz + '/' + m.maxpz));
+        r.append(obrazekKulfona(m.id, 3), opis);
+        r.addEventListener('pointerdown', ev => { ev.preventDefault(); wyb = i; rysuj(); okno.klawisz('a'); });
+        lista.append(r);
+      });
+      if (!G.druzyna.length) lista.append(el('div', 'pusto', 'Nie masz jeszcze żadnego Kulfona.'));
+    };
+    const koniec = v => { zamknij(okno); res(v); };
+    const okno = {
+      el: e,
+      async klawisz(k) {
+        const n = G.druzyna.length;
+        if (k === 'up' && n) wyb = (wyb - 1 + n) % n; else if (k === 'down' && n) wyb = (wyb + 1) % n;
+        else if (k === 'b' && tryb !== 'musisz') { if (zamiana >= 0) zamiana = -1; else return koniec(-1); }
+        else if (k === 'a' && n) {
+          Dzwiek.efekt('klik');
+          if (tryb !== 'pole') return koniec(wyb);
+          if (zamiana >= 0) { const t = G.druzyna[zamiana]; G.druzyna[zamiana] = G.druzyna[wyb]; G.druzyna[wyb] = t; zamiana = -1; rysuj(); return; }
+          const c = await wybierz(['INFO', 'ZAMIEŃ MIEJSCE', 'WRÓĆ'], { klasa: 'male' });
+          if (c === 0) await infoKulfona(G.druzyna[wyb]);
+          if (c === 1) zamiana = wyb;
+        } else return;
+        rysuj();
+      }
+    };
+    rysuj(); otworz(okno);
+  });
+}
+
+export function infoKulfona(m) {
+  return new Promise(res => {
+    const g = GATUNKI[m.id], e = el('div', 'panel info');
+    const lewa = el('div', 'info-lewa'); lewa.append(obrazekKulfona(m.id, 8), el('div', 'info-nr', 'Nr ' + String(g.nr).padStart(3, '0')));
+    const prawa = el('div', 'info-prawa');
+    prawa.append(el('h2', '', m.nazwa), el('div', 'typ typ-' + g.typ, g.typ), el('div', '', 'Poziom ' + m.lvl));
+    prawa.append(pasekPZ(m.pz, m.maxpz), el('div', 'pz-liczby', m.pz + ' / ' + m.maxpz + ' PŻ'));
+    const st = el('div', 'staty'); for (const [n, v] of [['ATAK', m.atk], ['OBRONA', m.obr], ['SZYBKOŚĆ', m.szyb]]) st.append(el('span', '', n), el('b', '', v));
+    prawa.append(st);
+    if (m.lvl < 100) prawa.append(el('div', 'pd', 'Do poziomu ' + (m.lvl + 1) + ': ' + (pdNaPoziom(m.lvl + 1) - m.pd) + ' PD'));
+    const ruchy = el('div', 'ruchy'); for (const r of m.ruchy) ruchy.append(el('div', 'ruch', RUCHY[r.id].nazwa + '  ·  ' + RUCHY[r.id].typ + '  ·  PP ' + r.pp + '/' + RUCHY[r.id].pp));
+    e.append(lewa, prawa, ruchy, el('p', 'opis', g.opis));
+    const okno = { el: e, klawisz(k) { if (k === 'a' || k === 'b') { zamknij(okno); res(); } } };
+    e.addEventListener('pointerdown', ev => { ev.preventDefault(); okno.klawisz('b'); });
+    otworz(okno);
+  });
+}
+
+// ------------------------------------------------------------------ plecak
+export async function plecak(G, wWalce) {
+  for (;;) {
+    const ids = Object.keys(PRZEDMIOTY).filter(id => G.plecak[id] > 0);
+    if (!ids.length) { await mow('Plecak jest pusty.'); return null; }
+    const c = await wybierz(ids.map(id => PRZEDMIOTY[id].nazwa + '  ×' + G.plecak[id]), { tytul: 'PLECAK  ·  ' + G.kd + ' KD', info: i => PRZEDMIOTY[ids[i]].opis, klasa: 'szerokie' });
+    if (c < 0) return null;
+    const id = ids[c], p = PRZEDMIOTY[id];
+    if (p.lapie) { if (!wWalce) { await mow('KULFOKULĘ rzuca się w walce z dzikim Kulfonem.'); continue; } return { id }; }
+    if (p.leczy) { const cel = await druzyna(G, 'cel'); if (cel < 0) continue; return { id, cel }; }
+  }
+}
+
+// ------------------------------------------------------------------ sklep
+export async function sklep(G) {
+  const towar = ['kula', 'mikstura'];
+  for (;;) {
+    const c = await wybierz([...towar.map(id => PRZEDMIOTY[id].nazwa + '  ' + PRZEDMIOTY[id].cena + ' KD'), 'WYJDŹ'], { tytul: 'Masz ' + G.kd + ' KD. Co kupujesz?', info: i => i < towar.length ? PRZEDMIOTY[towar[i]].opis + ' (w plecaku: ' + (G.plecak[towar[i]] || 0) + ')' : '', klasa: 'szerokie' });
+    if (c < 0 || c >= towar.length) return;
+    const id = towar[c], cena = PRZEDMIOTY[id].cena;
+    const ile = [1, 5, 10][await wybierz(['×1  (' + cena + ' KD)', '×5  (' + cena * 5 + ' KD)', '×10  (' + cena * 10 + ' KD)'], { tytul: 'Ile sztuk?' })];
+    if (!ile) continue;
+    if (G.kd < cena * ile) { await mow('Masz za mało KD. Wygrywaj walki, żeby zarobić!'); continue; }
+    G.kd -= cena * ile; G.plecak[id] = (G.plecak[id] || 0) + ile;
+    Dzwiek.efekt('wyzej'); await mow('Proszę bardzo! ' + PRZEDMIOTY[id].nazwa + ' ×' + ile + '.');
+  }
+}
+
+// ------------------------------------------------------------------ skrzynka
+export async function skrzynka(G) {
+  for (;;) {
+    const c = await wybierz(['WYJMIJ KULFONA', 'ODŁÓŻ KULFONA', 'WYJDŹ'], { tytul: 'SKRZYNKA: ' + G.skrzynka.length + ' Kulfonów' });
+    if (c === 0) {
+      if (!G.skrzynka.length) { await mow('Skrzynka jest pusta.'); continue; }
+      if (G.druzyna.length >= 6) { await mow('W drużynie jest już 6 Kulfonów. Najpierw któregoś odłóż.'); continue; }
+      const i = await wybierz(G.skrzynka.map(m => m.nazwa + '  Lv ' + m.lvl), { tytul: 'Którego wyjąć?', klasa: 'szerokie' });
+      if (i >= 0) { const m = G.skrzynka.splice(i, 1)[0]; G.druzyna.push(m); await mow(m.nazwa + ' dołącza do drużyny!'); }
+    } else if (c === 1) {
+      const i = await druzyna(G, 'cel', 'Którego odłożyć?'); if (i < 0) continue;
+      if (G.druzyna.filter((m, j) => j !== i && m.pz > 0).length === 0) { await mow('Musisz mieć przy sobie przynajmniej jednego sprawnego Kulfona!'); continue; }
+      const m = G.druzyna.splice(i, 1)[0]; G.skrzynka.push(m); await mow(m.nazwa + ' odpoczywa w skrzynce.');
+    } else return;
+  }
+}
+
+// ------------------------------------------------------------------ KULFODEKS
+export function kulfodeks(G) {
+  return new Promise(res => {
+    const e = el('div', 'panel deks'), siatka = el('div', 'deks-siatka');
+    const zl = DEKS.filter(id => G.zlapane[id]).length, wid = DEKS.filter(id => G.widziane[id]).length;
+    e.append(el('div', 'panel-tytul', 'KULFODEKS  ·  widziane ' + wid + '  ·  złapane ' + zl + ' / ' + DEKS.length), siatka);
+    let wyb = 0;
+    const kafle = DEKS.map((id, i) => {
+      const k = el('div', 'deks-poz'), g = GATUNKI[id];
+      if (G.widziane[id]) k.append(obrazekKulfona(id, 3, !G.zlapane[id])); else k.append(el('div', 'nieznany', '?'));
+      k.append(el('div', 'deks-nazwa', String(g.nr).padStart(3, '0') + ' ' + (G.widziane[id] ? g.nazwa : '???')));
+      if (G.zlapane[id]) k.classList.add('zlapany');
+      siatka.append(k); return k;
+    });
+    const opis = el('div', 'deks-opis'); e.append(opis);
+    const rysuj = () => {
+      kafle.forEach((k, i) => k.classList.toggle('wybrana', i === wyb));
+      const id = DEKS[wyb], g = GATUNKI[id];
+      opis.textContent = G.zlapane[id] ? g.nazwa + ' (' + g.typ + '): ' + g.opis : G.widziane[id] ? g.nazwa + ': widziany, jeszcze nie złapany.' : 'Jeszcze nie spotkany.';
+    };
+    const okno = { el: e, klawisz(k) {
+      const n = DEKS.length, kol = 4;
+      if (k === 'left') wyb = (wyb - 1 + n) % n; else if (k === 'right') wyb = (wyb + 1) % n;
+      else if (k === 'up') wyb = (wyb - kol + n) % n; else if (k === 'down') wyb = (wyb + kol) % n;
+      else if (k === 'a' || k === 'b' || k === 'start') { zamknij(okno); res(); return; }
+      rysuj();
+    } };
+    rysuj(); otworz(okno);
+  });
+}
+
+// ------------------------------------------------------------------ plansza (np. koniec etapu)
+export function plansza(html) {
+  return new Promise(res => {
+    const e = el('div', 'plansza'); e.innerHTML = html;
+    const okno = { el: e, klawisz(k) { if (k === 'a' || k === 'start') { zamknij(okno); res(); } } };
+    e.addEventListener('pointerdown', ev => { ev.preventDefault(); okno.klawisz('a'); });
+    otworz(okno);
+  });
+}
+
+// ------------------------------------------------------------------ HUD walki
+export const HUD = {
+  W: null, wys: { e: 0, p: 0 }, cel: { e: 0, p: 0 },
+  pokaz(W) { this.W = W; $('hud-walki').hidden = false; for (const s of ['e', 'p']) this.wys[s] = null; this.odswiez(true); },
+  ukryj() { this.W = null; $('hud-walki').hidden = true; },
+  ramka(s) { return $('hud-' + s); },
+  odswiez(natychmiast) {
+    const W = this.W; if (!W) return;
+    for (const s of ['e', 'p']) {
+      const m = s === 'e' ? W.E : W.P, r = this.ramka(s);
+      if (!m || r.dataset.ukryty === '1') { r.style.visibility = 'hidden'; continue; }
+      r.style.visibility = 'visible';
+      if (r.dataset.kto !== m.id + m.lvl + m.nazwa) { natychmiast = true; r.dataset.kto = m.id + m.lvl + m.nazwa; }
+      if (natychmiast || this.wys[s] === null) this.wys[s] = m.pz;
+      r.querySelector('.hud-nazwa').textContent = m.nazwa;
+      r.querySelector('.hud-lvl').textContent = 'Lv ' + m.lvl;
+      const proc = Math.max(0, this.wys[s] / m.maxpz), w = r.querySelector('.pz-w');
+      w.style.width = (proc * 100) + '%'; w.className = 'pz-w ' + (proc > 0.5 ? 'zielony' : proc > 0.2 ? 'zolty' : 'czerwony');
+      if (s === 'p') {
+        r.querySelector('.hud-liczby').textContent = Math.round(this.wys[s]) + ' / ' + m.maxpz;
+        const a = pdNaPoziom(m.lvl), b = pdNaPoziom(m.lvl + 1);
+        r.querySelector('.pd-w').style.width = Math.max(0, Math.min(1, (m.pd - a) / (b - a))) * 100 + '%';
+      }
+    }
+  },
+  ukryjStrone(s, ukryj) { this.ramka(s).dataset.ukryty = ukryj ? '1' : '0'; this.odswiez(); },
+  // płynne „spadanie” paska PŻ – czekamy, aż dojdzie do prawdziwej wartości
+  animujPZ(s) {
+    return new Promise(res => {
+      const W = this.W; if (!W || !s) { this.odswiez(true); return res(); }
+      const m = s === 'e' ? W.E : W.P, start = this.wys[s] ?? m.pz, kon = m.pz, t0 = performance.now(), czas = Math.min(900, 200 + Math.abs(kon - start) * 25);
+      const krok = () => {
+        const k = Math.min(1, (performance.now() - t0) / czas); this.wys[s] = start + (kon - start) * k; this.odswiez();
+        if (k < 1 && this.W) requestAnimationFrame(krok); else res();
+      };
+      krok();
+    });
+  }
+};

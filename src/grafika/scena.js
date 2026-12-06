@@ -1,0 +1,247 @@
+// =====================================================================
+// SCENA 3D – wszystko, co rysuje Three.js: świat, postacie, arena walki,
+// kamera, światło, jakość grafiki i licznik klatek (FPS).
+// Logika gry tu NIE mieszka: scena dostaje tylko „gdzie kto stoi” i polecenia animacji.
+// =====================================================================
+import * as THREE from '../../vendor/three/three.module.js';
+import { MAPY, WYGLAD } from '../dane/mapy.js';
+import { GATUNKI } from '../dane/kulfony.js';
+import { zbudujMape } from './swiat3d.js';
+import { modelCzlowieka, modelKulfona, cienPod, paczka, szum, odcien } from './woksele.js';
+
+const KAT = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
+export const JAKOSCI = {
+  wysoka: { pr: 2, cien: 2048, typ: THREE.PCFShadowMap, opis: 'WYSOKA' },
+  srednia: { pr: 1, cien: 1024, typ: THREE.PCFShadowMap, opis: 'ŚREDNIA' },
+  niska: { pr: 1, cien: 0, typ: THREE.PCFShadowMap, opis: 'NISKA' }
+};
+const KOLEJNOSC = ['wysoka', 'srednia', 'niska'];
+
+export function stworzScene(canvas, { onJakosc } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const kamera = new THREE.PerspectiveCamera(38, 1.6, 0.1, 140);
+
+  // ---------------- świat ----------------
+  const swiat = new THREE.Scene();
+  swiat.fog = new THREE.Fog('#9fd8f0', 24, 52);
+  const hemi = new THREE.HemisphereLight('#ffffff', '#6a8a58', 1.9);
+  const slonce = new THREE.DirectionalLight('#fff4dd', 2.4);
+  slonce.castShadow = true;
+  Object.assign(slonce.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
+  slonce.shadow.bias = -0.0008; slonce.shadow.normalBias = 0.02;
+  swiat.add(hemi, slonce, slonce.target);
+
+  let mapaGrupa = null, mapa = null, czas = 0, kulfonId = null;
+  const postacie = new Map();   // id → model postaci w świecie
+  const cel = new THREE.Vector3(), kam = { dyst: 15, dystCel: 15, pochylenie: 1.0 };
+
+  function wyczysc(obj) {
+    obj.traverse(o => { if (o.isMesh && o.userData.wlasny !== false && o.material && o.parent === obj) [].concat(o.material).forEach(m => m.dispose && m.dispose()); });
+  }
+
+  function nowaPostac(opis) {
+    const p = { root: new THREE.Group(), cialo: new THREE.Group(), x: 0, y: 0 };
+    p.root.add(p.cialo, cienPod(opis.kulfon ? 0.9 : 1));
+    if (opis.szablon) { p.model = modelKulfona(opis.szablon, opis.paleta, opis.rozmiar || 0.72); p.cialo.add(p.model); p.bokiem = opis.bokiem; }
+    else { const m = modelCzlowieka(opis.paleta); p.przod = m.przod; p.bok = m.bok; p.cialo.add(m.przod, m.bok); }
+    swiat.add(p.root); return p;
+  }
+
+  function ustawMape(id, npcList) {
+    if (mapaGrupa) { swiat.remove(mapaGrupa); wyczysc(mapaGrupa); }
+    for (const p of postacie.values()) swiat.remove(p.root);
+    postacie.clear(); kulfonId = null;
+    mapa = MAPY[id];
+    mapaGrupa = zbudujMape(mapa); swiat.add(mapaGrupa);
+    const niebo = mapa.wnetrze ? '#1a1410' : (mapa.niebo || '#9fd8f0');
+    swiat.background = new THREE.Color(niebo); swiat.fog.color.set(niebo);
+    swiat.fog.near = mapa.wnetrze ? 30 : 24; swiat.fog.far = mapa.wnetrze ? 60 : 52;
+    hemi.intensity = mapa.wnetrze ? 2.2 : 1.9;
+    kam.dystCel = kam.dyst = mapa.wnetrze ? 11.5 : 15;
+    for (const n of npcList) {
+      const p = nowaPostac(n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: 0.8 } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
+      postacie.set('npc:' + n.id, p);
+    }
+    postacie.set('gracz', nowaPostac({ paleta: WYGLAD.gracz }));
+  }
+
+  // Kulfon, który chodzi za graczem (zmienia się, gdy zmienia się pierwszy Kulfon w drużynie)
+  function ustawKulfona(id) {
+    if (id === kulfonId) return;
+    const stary = postacie.get('kulfon'); if (stary) swiat.remove(stary.root);
+    postacie.delete('kulfon'); kulfonId = id;
+    if (id) { const g = GATUNKI[id]; postacie.set('kulfon', nowaPostac({ szablon: g.szablon, paleta: g.paleta, kulfon: true, bokiem: g.szablon === 'caterpillar' })); }
+  }
+
+  // stan = { id: { fx, fy, kier, idzie, widoczny } }
+  function ustawPostacie(stan) {
+    for (const [id, s] of Object.entries(stan)) {
+      const p = postacie.get(id); if (!p) continue;
+      p.root.visible = s.widoczny !== false;
+      p.root.position.set(s.fx, 0, s.fy);
+      p.cialo.position.y = s.idzie ? Math.abs(Math.sin(czas * 14)) * 0.06 : Math.sin(czas * 2 + s.fx) * 0.01;
+      const bokiem = s.kier === 'left' || s.kier === 'right';
+      if (p.przod) { p.przod.visible = !bokiem; p.bok.visible = bokiem; p.cialo.rotation.y = KAT[s.kier] + (bokiem ? Math.PI / 2 : 0); }
+      else p.cialo.rotation.y = KAT[s.kier] + (p.bokiem ? Math.PI / 2 : 0);
+      if (id === 'gracz') { p.root.updateMatrixWorld(); }
+    }
+    const g = stan.gracz; if (g) { cel.x += (g.fx - cel.x) * 0.12; cel.z += (g.fy - cel.z) * 0.12; if (!cel.ok) { cel.set(g.fx, 0, g.fy); cel.ok = true; } }
+  }
+  function skokKamery(x, y) { cel.set(x, 0, y); cel.ok = true; }
+
+  // ---------------- arena walki ----------------
+  const arena = new THREE.Scene();
+  arena.background = new THREE.Color('#bfe6f8'); arena.fog = new THREE.Fog('#bfe6f8', 18, 40);
+  const aHemi = new THREE.HemisphereLight('#ffffff', '#6a8a58', 2.0), aSlonce = new THREE.DirectionalLight('#fff4dd', 2.2);
+  aSlonce.position.set(-4, 10, 6); aSlonce.castShadow = true; aSlonce.shadow.mapSize.set(1024, 1024);
+  Object.assign(aSlonce.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
+  arena.add(aHemi, aSlonce);
+  const aKam = new THREE.PerspectiveCamera(34, 1.6, 0.1, 80);
+  {
+    const B = paczka();
+    for (let z = -14; z <= 8; z++) for (let x = -14; x <= 14; x++) {
+      const r = szum(x, z);
+      B.add(x, -0.5, z, 1, 1, 1, odcien('#80c868', r, 0.12));
+      if (z < -7 && r > 0.55) { const s = 0.9 + r * 0.4; B.add(x, 0.35, z, 0.28, 0.7, 0.28, '#7a4a2a'); B.add(x, 1.0, z, s, 0.7, s, odcien('#2f7a3a', r, 0.1)); B.add(x, 1.5, z, 0.7 * s, 0.4, 0.7 * s, '#3a8a42'); }
+    }
+    for (const [cx, cz] of [[2.4, -2.2], [-2.5, 0.7]]) for (let a = 0; a < 3; a++) B.add(cx, 0.04 + a * 0.001, cz, 2.6 - a * 0.4, 0.08, 1.8 - a * 0.3, a % 2 ? '#a8d890' : '#6ab858');
+    arena.add(B.build());
+  }
+  const stanowisko = { e: new THREE.Vector3(2.4, 0.08, -2.2), p: new THREE.Vector3(-2.5, 0.08, 0.7) };
+  const walczacy = { e: null, p: null };
+  const kula = new THREE.Group();
+  { const B = paczka(); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) { const dx = x - 1.5, dy = y - 1.5, dz = z - 1.5; if (dx * dx + dy * dy + dz * dz < 4.6) B.add(dx * 0.07, dy * 0.07, dz * 0.07, 0.07, 0.07, 0.07, y >= 2 ? '#e03030' : (y === 1 && Math.abs(dz) < 1) ? '#202020' : '#f8f8f8'); } kula.add(B.build()); }
+  kula.visible = false; arena.add(kula);
+  let tryb = 'swiat', W = null;
+
+  function modelWalczacego(m, strona) {
+    const g = GATUNKI[m.id], grp = new THREE.Group(), model = modelKulfona(g.szablon, g.paleta, 1.5);
+    grp.add(model, cienPod(2.2)); grp.position.copy(stanowisko[strona]);
+    grp.rotation.y = strona === 'e' ? -0.45 : 0.55;   // oba Kulfony lekko zwrócone do siebie, ale twarzą do kamery
+    return grp;
+  }
+  function podmienWalczacego(strona) {
+    const m = strona === 'e' ? W.E : W.P;
+    if (walczacy[strona]) arena.remove(walczacy[strona]);
+    walczacy[strona] = modelWalczacego(m, strona); arena.add(walczacy[strona]);
+    return walczacy[strona];
+  }
+
+  // ---------------- animacje (proste „tweeny”) ----------------
+  const anim = [];
+  function animuj(czasTrwania, fn) { return new Promise(res => anim.push({ t: 0, czas: czasTrwania, fn, res })); }
+  const czekaj = s => animuj(s, () => {});
+
+  async function polecenie(typ, d = {}) {
+    if (typ === 'start') { W = d; tryb = 'walka'; for (const s of ['e', 'p']) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
+    if (typ === 'koniec') { tryb = 'swiat'; W = null; kula.visible = false; return; }
+    if (typ === 'wykrzyknik') {   // trener zauważył gracza: „!” nad głową
+      const p = postacie.get(d.id); if (!p) return;
+      const B = paczka(); B.add(0, 0.25, 0, 0.12, 0.34, 0.12, '#e03030'); B.add(0, 0, 0, 0.12, 0.1, 0.12, '#e03030');
+      const w = B.build({ cien: false }); w.position.y = 1.45; p.root.add(w);
+      await animuj(0.8, k => { w.scale.setScalar(Math.min(1, k * 4)); });
+      p.root.remove(w); w.material.dispose(); return;
+    }
+    if (tryb !== 'walka' && typ !== 'nowyKulfon') return;
+    const s = d.strona;
+    if (typ === 'wyslij') { const o = podmienWalczacego(s); o.scale.setScalar(0.01); return animuj(0.35, k => o.scale.setScalar(Math.max(0.01, k * (1 + 0.15 * Math.sin(k * Math.PI))))); }
+    if (typ === 'powrot') { const o = walczacy[s]; if (!o) return; return animuj(0.25, k => o.scale.setScalar(Math.max(0.01, 1 - k))); }
+    if (typ === 'atak') {
+      const o = walczacy[s]; if (!o) return; const start = stanowisko[s].clone(), cel2 = stanowisko[s === 'p' ? 'e' : 'p'];
+      return animuj(0.36, k => { const q = Math.sin(k * Math.PI) * 0.45; o.position.lerpVectors(start, cel2, q * 0.6); o.position.y = start.y + Math.sin(k * Math.PI) * 0.4; });
+    }
+    if (typ === 'trafienie') {
+      const o = walczacy[s]; if (!o) return; const x0 = stanowisko[s].x;
+      return animuj(0.45, k => { o.visible = Math.floor(k * 8) % 2 === 0; o.position.x = x0 + Math.sin(k * 40) * 0.08 * (1 - k); if (k >= 1) o.visible = true; });
+    }
+    if (typ === 'status') { const o = walczacy[s]; if (!o) return; return animuj(0.4, k => o.scale.setScalar(1 + Math.sin(k * Math.PI * 2) * (d.w_gore ? 0.08 : -0.06))); }
+    if (typ === 'mdleje') { const o = walczacy[s]; if (!o) return; const y0 = stanowisko[s].y; return animuj(0.5, k => { o.position.y = y0 - k * 1.6; o.scale.y = 1 - k * 0.5; }); }
+    if (typ === 'kula') {
+      const o = walczacy.e, start = new THREE.Vector3(-3.5, 1.2, 3.5), koniec = stanowisko.e.clone().add(new THREE.Vector3(0, 0.25, 0));
+      kula.visible = true; kula.position.copy(start);
+      await animuj(0.55, k => { kula.position.lerpVectors(start, koniec, k); kula.position.y += Math.sin(k * Math.PI) * 2.2; kula.rotation.z = -k * 10; });
+      await animuj(0.25, k => o && o.scale.setScalar(Math.max(0.01, 1 - k)));
+      for (let i = 0; i < d.potrzasniecia; i++) { await czekaj(0.25); await animuj(0.35, k => { kula.rotation.z = Math.sin(k * Math.PI * 2) * 0.5; }); }
+      await czekaj(0.3);
+      if (!d.zlapany) { kula.visible = false; await animuj(0.25, k => o && o.scale.setScalar(Math.max(0.01, k))); }
+      else await animuj(0.5, k => { kula.position.y = koniec.y + Math.abs(Math.sin(k * Math.PI * 2)) * 0.15; });
+      return;
+    }
+    if (typ === 'ewolucja') {
+      if (walczacy.e) walczacy.e.visible = false; kula.visible = false;
+      const stary = podmienWalczacego('p'); stary.position.set(0, 0.08, -0.5); stary.rotation.y = 0.2;
+      const g = GATUNKI[d.doId], nowy = new THREE.Group(); nowy.add(modelKulfona(g.szablon, g.paleta, 1.5), cienPod(2.2)); nowy.position.copy(stary.position); nowy.rotation.y = 0.2; nowy.visible = false; arena.add(nowy);
+      await animuj(2.4, k => { const szybko = Math.floor(k * k * 30) % 2 === 0; stary.visible = szybko; nowy.visible = !szybko; });
+      stary.visible = false; nowy.visible = true; arena.remove(stary); walczacy.p = nowy;
+      return animuj(0.5, k => nowy.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.2));
+    }
+    if (typ === 'wygrana' || typ === 'poziom' || typ === 'pz') return;
+  }
+
+  // ---------------- jakość i FPS ----------------
+  let jakosc = 'wysoka', reczna = false;
+  const fps = { klatki: 0, okno: 0, wartosc: 0, niskie: 0 };
+  function ustawJakosc(j, recznie) {
+    jakosc = j; if (recznie) reczna = true;
+    const q = JAKOSCI[j];
+    renderer.shadowMap.enabled = q.cien > 0; renderer.shadowMap.type = q.typ;
+    if (q.cien) { slonce.shadow.mapSize.set(q.cien, q.cien); if (slonce.shadow.map) { slonce.shadow.map.dispose(); slonce.shadow.map = null; } }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr));
+    swiat.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
+    arena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
+    rozmiar();
+  }
+  function rozmiar() {
+    const w = canvas.clientWidth || 640, h = canvas.clientHeight || 400;
+    renderer.setSize(w, h, false);
+    for (const k of [kamera, aKam]) { k.aspect = w / h; k.updateProjectionMatrix(); }
+  }
+  new ResizeObserver(rozmiar).observe(canvas);
+
+  function klatka(dt) {
+    czas += dt;
+    for (let i = anim.length - 1; i >= 0; i--) {
+      const a = anim[i]; a.t += dt; const k = Math.min(1, a.t / a.czas);
+      try { a.fn(k); } catch (e) { console.error(e); }
+      if (k >= 1) { anim.splice(i, 1); a.res(); }
+    }
+    // FPS: liczymy co 2 s; jeśli 3 razy z rzędu < 35, sami zmniejszamy jakość (chyba że gracz wybrał ręcznie)
+    fps.klatki++; fps.okno += dt;
+    if (fps.okno >= 2) {
+      fps.wartosc = Math.round(fps.klatki / fps.okno); fps.klatki = 0; fps.okno = 0;
+      fps.niskie = fps.wartosc < 35 && !document.hidden ? fps.niskie + 1 : 0;
+      if (fps.niskie >= 3 && !reczna) {
+        const i = KOLEJNOSC.indexOf(jakosc);
+        if (i < KOLEJNOSC.length - 1) { ustawJakosc(KOLEJNOSC[i + 1]); fps.niskie = 0; onJakosc && onJakosc(jakosc, true); }
+      }
+    }
+    if (tryb === 'walka') {
+      for (const s of ['e', 'p']) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + (s === 'e' ? 1 : 0)) * 0.03; }
+      aKam.position.set(0.2, 4.4, 8.4); aKam.lookAt(0.1, 0.2, -1.0);
+      renderer.render(arena, aKam);
+      return;
+    }
+    kam.dyst += (kam.dystCel - kam.dyst) * Math.min(1, dt * 8);
+    kamera.position.set(cel.x, Math.sin(kam.pochylenie) * kam.dyst, cel.z + Math.cos(kam.pochylenie) * kam.dyst);
+    kamera.lookAt(cel.x, 0.4, cel.z);
+    slonce.position.set(cel.x - 8, 16, cel.z + 10); slonce.target.position.copy(cel);
+    if (mapaGrupa && mapaGrupa.userData.woda) mapaGrupa.userData.woda.position.y = Math.sin(czas * 1.6) * 0.015;
+    renderer.render(swiat, kamera);
+  }
+
+  function info() {
+    const i = renderer.info.render;
+    let gpu = 'nieznana';
+    try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); if (e) gpu = gl.getParameter(e.UNMASKED_RENDERER_WEBGL); } catch (e) {}
+    return { fps: fps.wartosc, wywolania: i.calls, trojkaty: i.triangles, jakosc, gpu };
+  }
+
+  ustawJakosc('wysoka');
+  return {
+    ustawMape, ustawPostacie, ustawKulfona, skokKamery, polecenie, klatka, info,
+    ustawJakosc, get jakosc() { return jakosc; }, get reczna() { return reczna; },
+    przybliz(z) { kam.dystCel = Math.min(24, Math.max(8, kam.dystCel * (z > 0 ? 1.1 : 0.9))); },
+    get tryb() { return tryb; }
+  };
+}
