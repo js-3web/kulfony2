@@ -194,3 +194,23 @@ test('Balans: każdy starter ma realną szansę z trenerami etapu 1', async () =
     assert.ok(wynik[s].jacek_lv11 >= 35, s + ': wujek Jacek za trudny dla samego startera Lv 11');
   }
 });
+
+// ------------------------------------------------------------------ online (etap 2)
+import { przyjmijPrezent } from '../src/online.js';
+test('Online: prezenty od taty trafiają do plecaka i drużyny, nieznane są odrzucane', () => {
+  const G = nowyStan('FRANEK');
+  assert.equal(przyjmijPrezent(G, { co: 'kule' }), '5 KULFOKUL'); assert.equal(G.plecak.kula, 5);
+  przyjmijPrezent(G, { co: 'kd' }); assert.equal(G.kd, 1000);
+  for (let i = 0; i < 7; i++) przyjmijPrezent(G, { co: 'kulfon', id: 'kicajek', lvl: 10 });
+  assert.equal(G.druzyna.length, 6); assert.equal(G.skrzynka.length, 1); assert.equal(G.druzyna[0].lvl, 10);
+  assert.ok(G.zlapane.kicajek);
+  assert.equal(przyjmijPrezent(G, { co: 'kulfon', id: 'nie_ma_takiego' }), null);
+  assert.equal(przyjmijPrezent(G, { co: 'hack' }), null);
+  G.druzyna[0].pz = 1; przyjmijPrezent(G, { co: 'lecz' }); assert.equal(G.druzyna[0].pz, G.druzyna[0].maxpz);
+});
+test('Online: strój gracza jest zapisywany i naprawiany', () => {
+  const G = nowyStan('TYMEK'); G.stroj = 1;
+  assert.equal(napraw(JSON.parse(JSON.stringify(G))).G.stroj, 1);
+  assert.equal(napraw({ ...G, stroj: 99 }).G.stroj, 5);
+  assert.equal(napraw({ ...G, stroj: 'x' }).G.stroj, 0);
+});

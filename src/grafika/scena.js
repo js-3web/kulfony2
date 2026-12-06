@@ -52,6 +52,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (mapaGrupa) { swiat.remove(mapaGrupa); wyczysc(mapaGrupa); }
     for (const p of postacie.values()) swiat.remove(p.root);
     postacie.clear(); kulfonId = null;
+    for (const o of inni.values()) { swiat.remove(o.p.root); if (o.k) swiat.remove(o.k.root); }
+    inni.clear();
     mapa = MAPY[id];
     mapaGrupa = zbudujMape(mapa); swiat.add(mapaGrupa);
     const niebo = mapa.wnetrze ? '#1a1410' : (mapa.niebo || '#9fd8f0');
@@ -78,16 +80,63 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   function ustawPostacie(stan) {
     for (const [id, s] of Object.entries(stan)) {
       const p = postacie.get(id); if (!p) continue;
-      p.root.visible = s.widoczny !== false;
-      p.root.position.set(s.fx, 0, s.fy);
-      p.cialo.position.y = s.idzie ? Math.abs(Math.sin(czas * 14)) * 0.06 : Math.sin(czas * 2 + s.fx) * 0.01;
-      const bokiem = s.kier === 'left' || s.kier === 'right';
-      if (p.przod) { p.przod.visible = !bokiem; p.bok.visible = bokiem; p.cialo.rotation.y = KAT[s.kier] + (bokiem ? Math.PI / 2 : 0); }
-      else p.cialo.rotation.y = KAT[s.kier] + (p.bokiem ? Math.PI / 2 : 0);
-      if (id === 'gracz') { p.root.updateMatrixWorld(); }
+      ustawJedna(p, s);
+      if (id === 'gracz' && s.paleta && p.paletaKlucz !== s.paleta.join()) {   // wygląd gracza (kolor stroju, tata)
+        swiat.remove(p.root); const n = nowaPostac({ paleta: s.paleta }); n.paletaKlucz = s.paleta.join(); postacie.set('gracz', n); ustawJedna(n, s);
+      }
     }
     const g = stan.gracz; if (g) { cel.x += (g.fx - cel.x) * 0.12; cel.z += (g.fy - cel.z) * 0.12; if (!cel.ok) { cel.set(g.fx, 0, g.fy); cel.ok = true; } }
   }
+  // ---------------- inni gracze (online) ----------------
+  // lista = [{ id, imie, paleta, fx, fy, kier, idzie, kulfon: { id, fx, fy, kier, idzie, widoczny } | null }]
+  const inni = new Map();
+  function etykieta(tekst, kolor = '#ffffff') {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const x = c.getContext('2d'); x.font = 'bold 34px "Courier New",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const w = Math.min(250, x.measureText(tekst).width + 24);
+    x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(128 - w / 2, 10, w, 44);
+    x.fillStyle = kolor; x.fillText(tekst, 128, 33);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+    s.scale.set(1.6, 0.4, 1); s.position.y = 1.55; s.renderOrder = 10; return s;
+  }
+  function ustawInnych(lista) {
+    const sa = new Set();
+    for (const o of lista) {
+      sa.add(o.id);
+      let w = inni.get(o.id);
+      if (!w || w.klucz !== o.paleta.join() + o.imie) {
+        if (w) { swiat.remove(w.p.root); if (w.k) swiat.remove(w.k.root); }
+        w = { klucz: o.paleta.join() + o.imie, p: nowaPostac({ paleta: o.paleta }), k: null, kId: null };
+        w.p.root.add(etykieta(o.imie, o.kolorImienia)); inni.set(o.id, w);
+      }
+      const kid = o.kulfon ? o.kulfon.id : null;
+      if (kid !== w.kId) {
+        if (w.k) swiat.remove(w.k.root);
+        w.k = null; w.kId = kid;
+        if (kid && GATUNKI[kid]) { const g = GATUNKI[kid]; w.k = nowaPostac({ szablon: g.szablon, paleta: g.paleta, kulfon: true, bokiem: g.szablon === 'caterpillar' }); }
+      }
+      ustawJedna(w.p, o);
+      if (w.k) ustawJedna(w.k, o.kulfon);
+    }
+    for (const [id, w] of inni) if (!sa.has(id)) { swiat.remove(w.p.root); if (w.k) swiat.remove(w.k.root); inni.delete(id); }
+  }
+  function ustawJedna(p, s) {
+    p.root.visible = s.widoczny !== false;
+    p.root.position.set(s.fx, 0, s.fy);
+    p.cialo.position.y = s.idzie ? Math.abs(Math.sin(czas * 14)) * 0.06 : Math.sin(czas * 2 + s.fx) * 0.01;
+    const bokiem = s.kier === 'left' || s.kier === 'right';
+    if (p.przod) { p.przod.visible = !bokiem; p.bok.visible = bokiem; p.cialo.rotation.y = KAT[s.kier] + (bokiem ? Math.PI / 2 : 0); }
+    else p.cialo.rotation.y = KAT[s.kier] + (p.bokiem ? Math.PI / 2 : 0);
+  }
+  // Emotka (serduszko, machanie…) nad głową postaci: id = 'gracz' albo id innego gracza
+  async function emotka(id, znak) {
+    const p = id === 'gracz' ? postacie.get('gracz') : (inni.get(id) || {}).p; if (!p) return;
+    const e = etykieta(znak, '#ffe040'); e.position.y = 2.0; e.scale.set(1.2, 0.3, 1); p.root.add(e);
+    await animuj(1.6, k => { e.position.y = 2.0 + k * 0.3; e.material.opacity = k < 0.8 ? 1 : (1 - k) * 5; });
+    p.root.remove(e); e.material.map.dispose(); e.material.dispose();
+  }
+
   function skokKamery(x, y) { cel.set(x, 0, y); cel.ok = true; }
 
   // ---------------- arena walki ----------------
@@ -239,7 +288,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
 
   ustawJakosc('wysoka');
   return {
-    ustawMape, ustawPostacie, ustawKulfona, skokKamery, polecenie, klatka, info,
+    ustawMape, ustawPostacie, ustawKulfona, skokKamery, ustawInnych, emotka, polecenie, klatka, info,
     ustawJakosc, get jakosc() { return jakosc; }, get reczna() { return reczna; },
     przybliz(z) { kam.dystCel = Math.min(24, Math.max(8, kam.dystCel * (z > 0 ? 1.1 : 0.9))); },
     get tryb() { return tryb; }

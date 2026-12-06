@@ -66,8 +66,8 @@ await strona.goto(URL_GRY);
 await strona.waitForFunction(() => window.KULFONY2 && window.KULFONY2.okna, null, { timeout: 30000 });
 await zrzut('01-tytul');
 
-// --- nowa gra ---
-await klawisz('Space'); await strona.waitForSelector('#imie-forma:not([hidden])');
+// --- nowa gra (bez internetu) ---
+await klawisz('ArrowDown'); await klawisz('Space', 1, 300); await klawisz('Space'); await strona.waitForSelector('#imie-forma:not([hidden])');
 await strona.fill('#imie', 'TESTER'); await strona.click('#imie-forma button[type=submit]');
 await strona.waitForFunction(() => window.KULFONY2.G);
 await strona.evaluate(() => window.KULFONY2.ustawLosowanie(() => 0.99));   // bez dzikich Kulfonów po drodze, zawsze trafiamy
@@ -138,7 +138,7 @@ await zrzut('12-most'); await klikajA();
 // --- zapis i wczytanie ---
 await strona.reload(); await strona.waitForFunction(() => window.KULFONY2 && window.KULFONY2.okna, null, { timeout: 30000 });
 await zrzut('13-tytul-z-zapisem');
-await klawisz('Space'); await czekaj(500); await klikajA();
+await klawisz('ArrowDown'); await klawisz('Space', 1, 300); await klawisz('Space'); await czekaj(500); await klikajA();
 s = await K(); ok(s && s.mapa === 'radzyniowo' && s.flagi.jacek_pokonany && s.druzyna.length === 1, 'po odświeżeniu zapis się wczytuje');
 
 // --- wydajność na mapach (programowa karta graficzna w chmurze – liczby orientacyjne) ---

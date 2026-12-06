@@ -33,6 +33,16 @@ export const WYGLAD = {
   bartus: ['#f8c8a0', '#e08030', '#e03030', '#404060', '#583818']
 };
 
+// Stroje graczy do wyboru (kolor koszulki i czapki) – żeby bracia online się odróżniali.
+export const STROJE = [
+  { nazwa: 'NIEBIESKI', paleta: ['#f8c8a0', '#3060c0', '#e03838', '#304070', '#583818'] },
+  { nazwa: 'ZIELONY', paleta: ['#f8c8a0', '#2f9a48', '#f0c020', '#3a3a50', '#583818'] },
+  { nazwa: 'CZERWONY', paleta: ['#f8c8a0', '#d03030', '#202020', '#303848', '#402818'] },
+  { nazwa: 'POMARAŃCZOWY', paleta: ['#f8c8a0', '#f08020', '#3070d0', '#404040', '#583818'] },
+  { nazwa: 'FIOLETOWY', paleta: ['#f8c8a0', '#8040b0', '#f0f0f0', '#303048', '#583818'] },
+  { nazwa: 'ŻÓŁTY', paleta: ['#f8c8a0', '#f0d030', '#30a040', '#303070', '#402818'] }
+];
+
 export const MAPY = {
   // ------------------------------------------------------------------
   kulfonowo: {
