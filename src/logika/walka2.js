@@ -11,7 +11,7 @@
 // =====================================================================
 import { GATUNKI, RUCHY, PRZEDMIOTY, skutecznosc } from '../dane/kulfony.js';
 import { stworzKulfona, rnd, losInt, pdZaWygrana, dodajPD, wylecz } from './kulfon.js';
-import { obrazenia, nauczRuchu, sprawdzEwolucje } from './walka.js';
+import { obrazenia, nauczRuchu, sprawdzEwolucje, czyKryt, przytulas, przytulony } from './walka.js';
 
 export const STRONY_P = ['p', 'p2'], STRONY_E = ['e', 'e2'];
 const PRZECIW = { p: 'e', p2: 'e2', e: 'p', e2: 'p2' };
@@ -47,13 +47,13 @@ export async function walka2(opt, port) {
 
 async function wyslijWroga(W, s, port) {
   if (W.nast >= W.wrog.length) { W.sloty[s] = null; return; }
-  W.sloty[s] = W.wrog[W.nast++]; W.st[s] = zero();
+  W.sloty[s] = W.wrog[W.nast++]; W.st[s] = zero(); if (W.trzyma) W.trzyma[s] = 0;
   await port.anim('wyslij', { strona: s, m: W.sloty[s] });
   await port.mow(W.trener.imie + ' wysyła ' + W.sloty[s].nazwa + '!');
 }
 async function wyslijGracza(W, s, i, port) {
   const g = W.gracz[s];
-  W.idx[s] = i; W.sloty[s] = g.G.druzyna[i]; W.st[s] = zero(); W.uczestnicy[s].add(i);
+  W.idx[s] = i; W.sloty[s] = g.G.druzyna[i]; W.st[s] = zero(); if (W.trzyma) W.trzyma[s] = 0; W.uczestnicy[s].add(i);
   await port.anim('wyslij', { strona: s, m: W.sloty[s] });
   await port.mow(g.imie + ': Naprzód, ' + W.sloty[s].nazwa + '!');
 }
@@ -115,10 +115,12 @@ const pre = s => s.startsWith('e') ? 'Wrogi ' : '';
 async function atak(W, s, sD, idx, port) {
   const A = W.sloty[s], D = W.sloty[sD];
   const slot = idx >= 0 ? A.ruchy[idx] : null, r = RUCHY[slot ? slot.id : 'szarza'];
+  if (await przytulony(W, s, A, port)) return;
   if (slot) { if (slot.pp <= 0) return atak(W, s, sD, -1, port); slot.pp--; }
   await port.mow(pre(s) + A.nazwa + ' używa: ' + r.nazwa + (r.moc ? ' na ' + D.nazwa : '') + '!');
   await port.anim('atak', { strona: s, cel: sD, typ: r.typ });
   if (rnd() * 100 >= r.cel) { await port.mow('Ale chybił!'); return; }
+  if (r.przytul) return przytulas(W, s, sD, D, port);
   if (!r.moc) {
     const [stat, zm] = r.efekt, kto = r.naSiebie ? s : sD, st = W.st[kto], ofiara = r.naSiebie ? A : D;
     if ((zm < 0 && st[stat] <= -6) || (zm > 0 && st[stat] >= 6)) { await port.mow('Nic się nie stało!'); return; }
@@ -127,7 +129,8 @@ async function atak(W, s, sD, idx, port) {
     await port.mow(ofiara.nazwa + ': ' + NAZWA_STAT[stat] + (zm > 0 ? ' rośnie!' : ' spada!'));
     return;
   }
-  const kryt = rnd() < 1 / 16;
+  const kryt = czyKryt(r);
+  if (r.wariat && A.pz * 3 < A.maxpz) await port.mow(A.nazwa + ' jest mały, ale WARIAT! Bije podwójnie!');
   const { obr, e } = obrazenia(A, D, r, W.st[s].atk, W.st[sD].obr, kryt, 0.85 + rnd() * 0.15);
   if (e === 0) { await port.mow('To nie działa na ' + D.nazwa + '...'); return; }
   await port.anim('trafienie', { strona: sD, e });
@@ -203,12 +206,12 @@ export async function menuWalki2(G, m, cele, port, imie = '') {
     if (c === 0) {
       if (m.ruchy.every(r => r.pp <= 0)) { await port.mow(m.nazwa + ' nie ma już siły na ruchy! Atakuje z rozpędu!'); return { t: 'ruch', i: -1, cel: cele[0] && cele[0].s }; }
       const k = await port.wybierz(m.ruchy.map(r => RUCHY[r.id].nazwa + '  ' + r.pp + '/' + RUCHY[r.id].pp), { tytul: 'Który ruch?', kolumny: 2,
-        info: i => { const r = RUCHY[m.ruchy[i].id]; if (!r.moc) return r.typ + ' · zmienia ' + NAZWA_STAT[r.efekt[0]]; return r.typ + ' · moc ' + r.moc; } });
+        info: i => { const r = RUCHY[m.ruchy[i].id]; if (r.przytul) return r.typ + ' · przeciwnik nie może się ruszyć 1–2 tury'; if (!r.moc) return r.typ + ' · zmienia ' + NAZWA_STAT[r.efekt[0]]; return r.typ + ' · moc ' + r.moc; } });
       if (k < 0) continue;
       if (m.ruchy[k].pp <= 0) { await port.mow('Brak PP na ten ruch!'); continue; }
       const r = RUCHY[m.ruchy[k].id];
       let cel = cele[0] && cele[0].s;
-      if (r.moc && cele.length > 1) {
+      if ((r.moc || r.przytul) && cele.length > 1) {
         const j = await port.wybierz(cele.map(x => x.nazwa + opisSkutecznosci(r.typ, x.id)), { tytul: 'W kogo?' });
         if (j < 0) continue; cel = cele[j].s;
       }

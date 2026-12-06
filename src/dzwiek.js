@@ -100,6 +100,7 @@ export const Dzwiek = {
     else if (typ === 'cios') { this.nuta({ typ: 'szum', vol: 0.7 }, 'K', t, 0.1); this.nuta({ typ: 'szum', vol: 0.5 }, 'S', t + 0.04, 0.1); }
     else if (typ === 'kula') { this.nuta({ typ: 'sq', duty: 0.25, vol: 0.3 }, 660, t, 0.06); this.nuta({ typ: 'sq', duty: 0.25, vol: 0.3 }, 990, t + 0.07, 0.08); }
     else if (typ === 'wyzej') [523, 659, 784, 1047].forEach((f, i) => this.nuta({ typ: 'sq', duty: 0.25, vol: 0.3 }, f, t + i * 0.07, 0.07));
+    else if (typeof typ === 'number') this.nuta({ typ: 'tri', vol: 0.5 }, [262, 294, 330, 349, 392][typ] || 262, t, 0.4);   // PIEŚŃ FAL: DO RE MI FA SOL
     else if (typ === 'drzwi') { this.nuta(sq(0.2), 392, t, 0.06); this.nuta(sq(0.2), 523, t + 0.07, 0.08); }
   },
   przelacz() {

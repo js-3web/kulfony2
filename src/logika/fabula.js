@@ -18,17 +18,20 @@ import { MAPY } from '../dane/mapy.js';
 import { stworzKulfona, wylecz } from './kulfon.js';
 import { npcWidoczny, ODWROTNIE } from './swiat.js';
 import { STARTERY, POZIOM_STARTERA } from './fabula-dane.js';
+import { SKRYPTY_ZARZECZA } from './fabula-zarzecze.js';
 
 const dodaj = (G, id, ile) => { G.plecak[id] = (G.plecak[id] || 0) + ile; };
 async function mowWszystko(port, linie) { for (const t of linie) await port.mow(t); }
 
-export function wyleczDruzyne(G) { for (const m of G.druzyna) wylecz(m); }
+// leczenie budzi też „śpiące” legendy (po nieudanej walce wracają na swoje miejsce)
+export function wyleczDruzyne(G) { for (const m of G.druzyna) wylecz(m); for (const f of Object.keys(G.flagi)) if (f.startsWith('spi_')) delete G.flagi[f]; }
 
 // --- rozmowa z postacią (A przed postacią) ---------------------------
 export async function rozmowa(G, n, port) {
   n.kierTeraz = ODWROTNIE[G.kier];   // postać odwraca się do gracza (tylko wygląd)
   if (n.trener && !G.flagi['pokonany_' + n.id]) return walkaZTrenerem(G, n, port);
   if (n.trener) return mowWszystko(port, n.poWalce || ['...']);
+  if (n.legenda) return SKRYPTY.legenda(G, port, n);
   if (n.skrypt) return SKRYPTY[n.skrypt](G, port, n);
   return mowWszystko(port, n.mowi);
 }
@@ -48,7 +51,7 @@ export async function otworzSkrzynie(G, s, port) {
 }
 
 export async function tabliczka(G, t, port) {
-  if (t === 'most') return SKRYPTY.most(G, port);
+  if (typeof t === 'string') return SKRYPTY[t](G, port);   // tabliczka ze skryptem (most, zatoka…)
   return mowWszystko(port, t);
 }
 
@@ -68,7 +71,7 @@ export const SKRYPTY = {
     if (G.flagi.starter) {
       const zl = Object.keys(G.zlapane).length;
       return mowWszystko(port, ['PROF. GAŁĄZKA: Jak tam twój KULFODEKS? Masz już ' + zl + ' z ' + Object.keys(GATUNKI).length + ' Kulfonów z tej okolicy.',
-        G.flagi.jacek_pokonany ? 'Wujek Jacek pisał, że most już prawie gotowy. Za rzeką czeka nowa kraina!' : 'Idź do RADZYNIOWA. Wujek Jacek buduje tam nowy most przez rzekę.']);
+        G.flagi.tratwa ? 'Za rzeką leży ZARZECZE! Zapisuj w KULFODEKSIE każdego nowego Kulfona!' : G.flagi.jacek_pokonany ? 'Wujek Jacek buduje tratwę. Pomóż mu – za rzeką czeka nowa kraina!' : 'Idź do RADZYNIOWA. Wujek Jacek buduje tam nowy most przez rzekę.']);
     }
     await mowWszystko(port, ['PROF. GAŁĄZKA: Jesteś! Wspaniale.', 'Słyszałeś o wielkiej burzy? Zabrała stary most za RADZYNIOWEM.',
       'A za rzeką... leży kraina, której nikt nie badał od stu lat.', 'Wierzę, że żyją tam Kulfony, których nie ma w żadnej księdze!',
@@ -120,16 +123,17 @@ export const SKRYPTY = {
       await port.leczenie(); await port.mow('Twoje Kulfony zjadły po pierogu i są w pełni sił!');
       await port.mow('(Gdy przegrasz walkę, wrócisz tutaj – do babci.)');
     }
+    if (G.flagi.jacek_pokonany && !G.flagi.deska_babcia && !G.flagi.tratwa) {
+      G.flagi.deska_babcia = 1;
+      await mowWszystko(port, ['BABCIA DANUSIA: Jacek potrzebuje desek na tratwę? Weź tę z komórki – stara, ale mocna.', G.imie + ' otrzymuje DESKĘ! (zanieś ją wujkowi Jackowi)']);
+    }
     if (!G.flagi.jacek_rozmowa) await port.mow('BABCIA DANUSIA: Wujek Jacek dłubie w warsztacie obok. Buduje nowy most przez rzekę!');
     else if (!G.flagi.jacek_pokonany) await port.mow('BABCIA DANUSIA: Jacek cię sprawdza w walce? Najedz się i pokaż mu, co potrafisz!');
     port.zapisz();
   },
 
   async jacek(G, port, n) {
-    if (G.flagi.jacek_pokonany) {
-      await mowWszystko(port, ['WUJEK JACEK: Most rośnie! Jeszcze kilka desek i barierki.', 'Jak skończę, ruszamy razem na drugą stronę rzeki. Trenuj Kulfony!']);
-      return;
-    }
+    if (G.flagi.jacek_pokonany) return SKRYPTY.tratwa(G, port);
     if (!G.flagi.jacek_rozmowa) {
       G.flagi.jacek_rozmowa = 1;
       await mowWszystko(port, ['WUJEK JACEK: O, cześć ' + G.imie + '! Uważaj, tu wszędzie leżą gwoździe.', 'Buduję nowy most przez WIELKĄ RZEKĘ. Stary zabrała burza.',
@@ -144,16 +148,33 @@ export const SKRYPTY = {
       await mowWszystko(port, ['WUJEK JACEK: No, no! Masz rękę do Kulfonów!', 'Zasłużyłeś na nagrodę. Weź to.']);
       dodaj(G, 'kula', 5); dodaj(G, 'mikstura', 3);
       await port.mow(G.imie + ' otrzymuje KULFOKULA ×5 i MIKSTURA ×3!');
-      await mowWszystko(port, ['WUJEK JACEK: Most będzie gotowy... już niedługo.', 'Wtedy razem przejdziemy na drugą stronę. Obiecuję!']);
+      await mowWszystko(port, ['WUJEK JACEK: Most poszedł z wodą, a nowy będzie gotowy dopiero za rok…', 'Ale TRATWĘ to ja ci zbuduję choćby dziś! Brakuje mi tylko desek.', 'Jedną mam. Przynieś mi jeszcze dwie: jedną od BABCI DANUSI, drugą ze SKLEPIKU.']);
       port.zapisz();
-      await port.koniecEtapu();
     } else if (w === 'przegrana') {
       await port.mow('WUJEK JACEK: Nie martw się, trenuj dalej. Babcia ma pierogi, a ja mam czas!');
     }
   },
 
+  async tratwa(G, port) {
+    if (G.flagi.tratwa) return mowWszystko(port, ['WUJEK JACEK: Tratwa czeka przy starym moście. Płyń śmiało do ZARZECZA!', 'I pozdrów ode mnie… eee… nieważne. Kiedyś ci opowiem.']);
+    const brak = [!G.flagi.deska_babcia && 'od BABCI DANUSI', !G.flagi.deska_sklep && 'ze SKLEPIKU'].filter(Boolean);
+    if (brak.length) return port.mow('WUJEK JACEK: Do tratwy brakuje mi jeszcze desek: ' + brak.join(' i ') + '.');
+    G.flagi.tratwa = 1;
+    await mowWszystko(port, ['WUJEK JACEK: Są obie deski! Dawaj je tu…', 'Stuk, puk, stuk! Gotowe!', 'TRATWA stoi przy połamanym moście. Przepłyniesz nią WIELKĄ RZEKĘ.', 'Po drugiej stronie leży ZARZECZE. Uważaj na siebie – i na ludzi w szarych kombinezonach. Coś mi się nie podobają.']);
+    port.zapisz();
+  },
+
+  async sklepikarz(G, port) {
+    if (G.flagi.jacek_pokonany && !G.flagi.deska_sklep && !G.flagi.tratwa) {
+      G.flagi.deska_sklep = 1;
+      await mowWszystko(port, ['SKLEPIKARZ: Deska dla Jacka? Proszę bardzo, za darmo – na tratwę nie żałuję!', G.imie + ' otrzymuje DESKĘ! (zanieś ją wujkowi Jackowi)']);
+    }
+    return SKRYPTY.sklep(G, port);
+  },
+
   async most(G, port) {
-    if (G.flagi.jacek_pokonany) return mowWszystko(port, ['Nowy most jest w połowie zbudowany. Deski pachną świeżym drewnem.', 'Wujek Jacek mówi, że niedługo będzie gotowy. (Ciąg dalszy w następnym etapie gry!)']);
+    if (G.flagi.tratwa) return mowWszystko(port, ['Tratwa wujka Jacka kołysze się przy połamanym moście.', 'Wejdź na pomost i płyń w prawo – do ZARZECZA!']);
+    if (G.flagi.jacek_pokonany) return mowWszystko(port, ['Stąd prowadził most przez WIELKĄ RZEKĘ. Zostały tylko połamane pale.', 'Wujek Jacek zbuduje TRATWĘ, jeśli przyniesiesz mu deski: od babci i ze sklepiku.']);
     return mowWszystko(port, ['Stąd prowadził most przez WIELKĄ RZEKĘ. Zostały tylko połamane pale.', 'Wujek Jacek buduje nowy – warsztat z szarym dachem.']);
   }
 };
@@ -165,4 +186,5 @@ export const TRENER_JACEK = {
   wygrana: ['WUJEK JACEK: Dobra walka! Wróć, jak twoje Kulfony urosną.']
 };
 
+Object.assign(SKRYPTY, SKRYPTY_ZARZECZA);
 export { npcWidoczny };

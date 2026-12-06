@@ -9,7 +9,7 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - **Kulfonowo** (miasto startowe jak w prototypie): dom z mamą Anią, laboratorium profesora Gałązki, Kulfocentrum ze sklepem, tata Jarek na ulicy.
 - **Droga do Radzyniowa**: wysoka trawa z dzikimi Kulfonami, strumień z mostkiem, dwóch trenerów (Marek, Zosia), skrzynia z miksturami.
 - **Radzyniowo**: dom **babci Danusi** (leczy pierogami, daje PIERÓG BABCI ×3, jest punktem powrotu po przegranej), **warsztat wujka Jacka**, sklepik, pies Pysiulec, trener Bartuś.
-- **Zamknięte przejście dalej**: most przez WIELKĄ RZEKĘ na wschodzie Radzyniowa zabrała burza. Wujek Jacek buduje nowy – po wygranej walce z nim gra pokazuje „KONIEC ETAPU 1”. Tu zacznie się etap 2.
+- **Przeprawa**: most przez WIELKĄ RZEKĘ zabrała burza. Po wygranej z wujkiem Jackiem trzeba mu przynieść 2 deski (od babci i ze sklepiku) – buduje TRATWĘ do Zarzecza (etap 4).
 - **Nowa historia od zera**: start na poziomie 5, trzech nowych starterów (ŻARUŚ – ogień, WYDRUŚ – woda, MCHUŚ – trawa), 12 Kulfonów w KULFODEKSIE. Kulfonów z części 1 się nie przenosi.
 
 ## Etap 2 – gra online
@@ -27,6 +27,14 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
   - Klawisze: **G** tryb boga (przez ściany, bez walk) · **U** niewidzialny · **P** panel taty: idź do gracza, prezenty (kule, mikstury, KD, leczenie, dowolny Kulfon na dowolnym poziomie), dodaj sobie Kulfona.
 - **Oszczędzanie limitu Supabase** (darmowy plan: 2 mln wiadomości „na żywo” miesięcznie, liczy się każdy odbiorca): pozycja idzie tylko, gdy ktoś jeszcze jest online, w paczkach co 0,7 s; stojąc – raz na 20 s. Zużycie: panel Supabase → Usage.
 - **Jednorazowo w bazie:** Supabase → SQL Editor → wklej `supabase/k2_schema.sql` → Run (tabela zapisów + reguły kanału `kulfony2:swiat`).
+
+## Etap 4 – Zarzecze, rozdziały 1–4
+- **Rozdział 1 – Trzcinowy Szlak i Zbożyce**: bagna z kładkami, pierwszy AGENT NOWOKULF, wieś z wiatrakiem. Liderka **Gospodyni Halina** (trawa) → ODZNAKA KŁOSA – pozwala przejść przez wysokie zboże na północ.
+- **Rozdział 2 – Kamienny Wąwóz i Skałkowo**: skały, KAMIENNE i MROCZNE Kulfony. **Kopalnia z zawałem** 👬: dwie dźwignie trzeba przełączyć naraz – brat online staje przy drugiej, a grając samemu pomaga własny Kulfon. **Sztygar Kazimierz** → ODZNAKA KAMIENIA i KILOF (rozbija pęknięte skały).
+- **Rozdział 3 – Szlak Nadmorski i Portowo**: plaża i morze. **Regaty** z Bosmanem Rysiem (25 s łódką slalomem do czerwonej boi), potem walka → ODZNAKA FALI i kuter „Radzynianka”.
+- **Rozdział 4 – rejs i Wyspa Mgieł**: pływanie łódką z dzikimi Kulfonami z fal, mgła, **stacja NOWOKULF** (wyłącz fałszywe światła), **Latarniczka Wanda** → ODZNAKA WIATRU i PIEŚŃ FAL (DO–MI–SOL–DO) – woła legendarnego **WIELOKULFONOSA** w Zatoce Wielorybów. Z legendą nie da się uciec, a po nieudanej walce wraca po wizycie w Kulfocentrum.
+- **Nowe zasady**: 5 nowych typów (KAMIEŃ, LÓD, MROK, WRÓŻKA, SMOK), 63 Kulfony w KULFODEKSIE (część pojawi się w rozdziałach 5–8), trzecie formy starterów na poziomie 36, ruchy specjalne (PRZYTULAS – przeciwnik 1–2 tury stoi, nie da się go użyć dwa razy pod rząd; MAŁY, ALE WARIAT – podwójna moc przy < 1/3 PŻ; KĄSANIE KOSTEK – częste krytyki), SUPERKULA, SUPERMIKSTURA, OŻYWIACZ (w sklepie po odpowiednich odznakach). START → ODZNAKI.
+- Walka z liderem też może być 2 na 2 z bratem – odznaka trafia wtedy do obu.
 
 ## Sterowanie
 Strzałki/WASD – chodzenie · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · kółko myszy – przybliżenie.
@@ -49,7 +57,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 |---|---|
 | `index.html`, `styl.css` | strona gry i wygląd okienek |
 | `src/main.js` | „klej”: pętla gry, chodzenie, menu START, ekran tytułowy |
-| `src/dane/` | **same dane**: Kulfony i ruchy (`kulfony.js`), mapy i postacie (`mapy.js`), obrazki pikseli (`szablony.js`) |
+| `src/dane/` | **same dane**: Kulfony i ruchy (`kulfony.js`, Zarzecze: `kulfony-kraina.js`), mapy i postacie (`mapy.js`, Zarzecze: `mapy-zarzecze.js`), obrazki pikseli (`szablony.js`) |
 | `src/logika/` | **zasady gry bez rysowania**: walka, statystyki, zapis, świat (kolizje, trenerzy, trawa), fabuła |
 | `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
@@ -67,12 +75,14 @@ bez przeglądarki – i łatwo kiedyś zmienić grafikę bez psucia zasad. Walka
 
 ## Testy
 ```
-node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 16 testów logiki (≈2 s)
-node tests/sprawdz.mjs --e2e    # + przejście całego etapu w przeglądarce i test online w 3 kartach (Playwright, ≈6 min)
+node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 28 testów logiki (≈3 s)
+node tests/sprawdz.mjs --e2e    # + przejście etapu 1, wycieczka po Zarzeczu i test online w 3 kartach (Playwright, ≈9 min)
 ```
 - `tests/walidator-map.mjs` – wymiary map, znane kafle, budynki i drzwi, przejścia z drogą powrotną, osiągalność wszystkiego od startu, czy każdy Kulfon da się zdobyć.
 - `tests/logika.test.mjs` – walka, łapanie, przegrana, zapis i naprawa zepsutych zapisów, trenerzy, fabuła od profesora do wujka Jacka, **symulacja balansu** (czy każdy starter ma szansę z trenerami).
-- `tests/e2e.mjs` – gra przechodzi etap 1 jak gracz i mierzy FPS na każdej mapie.
+- `tests/e2e.mjs` – gra przechodzi etap 1 jak gracz (aż do tratwy) i mierzy FPS na każdej mapie.
+- `tests/e2e-zarzecze.mjs` – rozdziały 1–4: zrzuty i FPS z każdej mapy, zboże, dźwignie w kopalni, regaty, PIEŚŃ FAL.
+- Balans liderów: test symuluje po 150 walk „rozsądnego dziecka” (starter + 2 Kulfony z okolicy, 3 mikstury) z każdym liderem – każdy starter musi mieć ≥ 25% szans, a lider nie może być za łatwy (średnio ≤ 95%).
 - `tests/e2e-online.mjs` – trzy karty (FRANEK, TYMEK, TATA) na kanale lokalnym: widzą się, ruch brata, NPC taty znika, prezenty, niewidzialność, zapis „w chmurze”, podgląd taty. Prawdziwego Supabase test nie dotyka (adres `?siec=lokalna&konto=franek`).
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 

@@ -108,7 +108,7 @@ canvas.piksele { image-rendering: pixelated; display: block; }
 .typ { display: inline-block; padding: 1px 8px; border-radius: 6px; color: #fff; font-size: 0.85em; margin: 4px 0; background: #888; }
 .typ-OGIEŃ { background: #e06030; } .typ-WODA { background: #3080e0; } .typ-TRAWA { background: #40a040; } .typ-NORMALNY { background: #908870; }
 .typ-LATAJĄCY { background: #7090e0; } .typ-ROBAL { background: #90a020; } .typ-ZIEMNY { background: #b08040; }
-.deks-siatka { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.deks-siatka { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 52vh; overflow-y: auto; padding-right: 4px; }
 .deks-poz { border: 3px solid #d8d0b8; border-radius: 8px; padding: 4px; display: flex; flex-direction: column; align-items: center; font-size: 0.8em; }
 .deks-poz.wybrana { border-color: var(--ramka); background: #f8e8a0; }
 .deks-poz.zlapany { box-shadow: inset 0 0 0 2px #40d060; }
@@ -134,3 +134,8 @@ canvas.piksele { image-rendering: pixelated; display: block; }
   .pomoc { display: none; }
 }
 @media (max-width: 700px) { .druzyna-lista { grid-template-columns: 1fr; } .hud-ramka { width: 44%; } }
+/* lista odznak (menu START → ODZNAKI) */
+.odznaki { list-style: none; padding: 0; text-align: left; margin: 0 auto; max-width: 30em; }
+.odznaki li { padding: 0.25em 0; opacity: 0.55; }
+.odznaki li.ma { opacity: 1; color: #f8d040; }
+.odznaki small { opacity: 0.7; margin-left: 0.6em; }

@@ -8,13 +8,16 @@ import { paczka, odcien, szum } from './woksele.js';
 
 const OBRZEZE = 4, WYS_SCIANY = 1.5;
 
-function kafelZ(m, x, y) {   // poza mapą: drogi/woda ciągną się dalej, reszta to las
+function kafelZ(m, x, y) {   // poza mapą: drogi/woda/piasek ciągną się dalej, reszta to las (albo skały)
   if (y >= 0 && y < m.h && x >= 0 && x < m.w) return m.kafle[y][x];
   const k = m.kafle[Math.max(0, Math.min(m.h - 1, y))][Math.max(0, Math.min(m.w - 1, x))];
-  return '=~'.includes(k) ? k : 'T';
+  return '=~p'.includes(k) ? k : (m.obrzeze || 'T');
 }
 
-export function zbudujMape(m) {
+// flagi gracza: zmieniają wygląd kilku kafli (rozbita skała, odgruzowana kopalnia)
+let F = {};
+export function zbudujMape(m, flagi = {}) {
+  F = flagi;
   const g = new THREE.Group(), B = paczka(), D = paczka(), W = paczka();
   if (m.wnetrze) wnetrze(m, B, D); else dwor(m, B, D, W);
   g.add(B.build({ cien: true }), D.build({ cien: false }));
@@ -45,7 +48,27 @@ function dwor(m, B, D, W) {
       for (const dz of [-0.25, 0.25]) { D.add(x, 0.03, y + dz, 0.9, 0.06, 0.14, '#5a3a22'); D.add(x - 0.2, 0.12, y + dz, 0.12, 0.16, 0.12, '#58b048'); D.add(x + 0.2, 0.12, y + dz, 0.12, 0.16, 0.12, '#58b048'); }
       continue;
     }
-    B.add(x, -0.5, y, 1, 1, 1, odcien('#80c868', r, 0.12));   // trawa
+    if (ch === 'd' || ch === 'b') {   // pomost (deski na palach) / boja na wodzie
+      B.add(x, -0.8, y, 1, 0.5, 1, '#c8b078'); W.add(x, -0.32, y, 1, 0.36, 1, odcien('#3a86d8', r, 0.05));
+      if (ch === 'd') { for (let i = 0; i < 4; i++) B.add(x - 0.375 + i * 0.25, -0.02, y, 0.22, 0.1, 1, odcien('#9a6a3a', szum(x, y + i), 0.12)); B.add(x - 0.45, -0.3, y - 0.45, 0.1, 0.6, 0.1, '#6a4a2a'); B.add(x + 0.45, -0.3, y + 0.45, 0.1, 0.6, 0.1, '#6a4a2a'); }
+      else { B.add(x, 0.05, y, 0.5, 0.3, 0.5, '#e03030'); B.add(x, 0.3, y, 0.4, 0.2, 0.4, '#ffffff'); B.add(x, 0.5, y, 0.1, 0.3, 0.1, '#e03030'); D.add(x, 0.7, y, 0.14, 0.14, 0.14, '#f8e040'); }
+      continue;
+    }
+    if (ch === 'R') {   // skała: nierówne bloki szarego kamienia
+      const h = 0.9 + r * 0.7; B.add(x, h / 2 - 0.5, y, 1, h + 0.5, 1, odcien('#8a8078', r2, 0.12)); B.add(x + (r - 0.5) * 0.3, h, y, 0.6, 0.3, 0.6, odcien('#a09890', r, 0.1));
+      continue;
+    }
+    const grunt = ch === 'p' ? odcien('#e8d8a0', r, 0.06) : odcien('#80c868', r, 0.12);
+    B.add(x, -0.5, y, 1, 1, 1, grunt);   // trawa albo piasek
+    if (ch === 'p' && r > 0.85) D.add(x - 0.2, 0.02, y + 0.1, 0.16, 0.05, 0.12, '#f8f0e0');   // muszelka
+    if (ch === 'Y') {   // wysokie zboże: złote kłosy (z ODZNAKĄ KŁOSA da się przez nie przejść)
+      for (let i = 0; i < 8; i++) { const a = szum(x * 5 + i, y), b = szum(y * 5 + i, x); D.add(x - 0.38 + a * 0.76, 0.42, y - 0.38 + b * 0.76, 0.08, 0.84, 0.08, '#c8a030'); D.add(x - 0.38 + a * 0.76, 0.9, y - 0.38 + b * 0.76, 0.12, 0.2, 0.12, '#f0c840'); }
+      B.add(x, 0.15, y, 0.94, 0.3, 0.94, odcien('#d8b048', r, 0.1));
+    }
+    if (ch === 'C') {   // pęknięta skała – po użyciu KILOFA zostaje tylko gruz
+      if (F.kilof) for (let i = 0; i < 4; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.06, y - 0.3 + szum(y, x + i) * 0.6, 0.18, 0.12, 0.16, '#8a8078');
+      else { B.add(x, 0.45, y, 0.9, 0.9, 0.85, odcien('#9a9088', r, 0.1)); D.add(x, 0.5, y + 0.44, 0.06, 0.7, 0.02, '#403830'); D.add(x - 0.15, 0.6, y + 0.44, 0.3, 0.05, 0.02, '#403830'); D.add(x + 0.15, 0.35, y + 0.44, 0.25, 0.05, 0.02, '#403830'); }
+    }
     if (ch === '.' && r > 0.62) for (let i = 0; i < 3; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.07, y - 0.3 + szum(y, x + i) * 0.6, 0.06, 0.14 + r2 * 0.08, 0.06, '#5aa848');
     if (ch === ',') {   // wysoka trawa: gęste źdźbła
       for (let i = 0; i < 9; i++) { const a = szum(x * 3 + i, y), b = szum(y * 3 + i, x); D.add(x - 0.4 + a * 0.8, 0.2, y - 0.4 + b * 0.8, 0.1, 0.4 + a * 0.2, 0.1, i % 2 ? '#3f9a3a' : '#2f8030'); }
@@ -81,11 +104,12 @@ function dwor(m, B, D, W) {
 
 function budynek(b, B, D) {
   const cx = b.x + (b.w - 1) / 2, cz = b.y + (b.h - 1) / 2, fz = b.y + b.h - 0.5, kolor = b.dach;
-  const sciana = b.rodzaj === 'warsztat' ? '#d8d0c0' : '#f0e8d0';
+  const sciana = { warsztat: '#d8d0c0', stodola: '#a83a2a', kopalnia: '#7a6a58', stacja: '#b8c0c8', latarnia: '#f4f0e8', przystan: '#e0e8f0' }[b.rodzaj] || '#f0e8d0';
   B.add(cx, WYS_SCIANY / 2, cz, b.w, WYS_SCIANY, b.h, sciana);
   B.add(cx, 0.08, cz, b.w + 0.06, 0.16, b.h + 0.06, '#b0a890');
+  if (b.rodzaj === 'wiatrak') return wiatrak(b, B, D, cx, cz);
   for (let x = b.x; x < b.x + b.w; x++) {
-    if (x === b.drzwi[0]) {
+    if (b.drzwi && x === b.drzwi[0]) {
       if (b.rodzaj === 'warsztat') { D.add(x, 0.55, fz + 0.02, 0.8, 1.1, 0.06, '#707880'); for (let i = 0; i < 5; i++) D.add(x, 0.15 + i * 0.2, fz + 0.06, 0.78, 0.03, 0.02, '#505860'); }
       else { D.add(x, 0.45, fz + 0.02, 0.52, 0.9, 0.06, '#8a5a30'); D.add(x + 0.15, 0.45, fz + 0.06, 0.06, 0.06, 0.04, '#f8d040'); }
     } else { D.add(x, 0.9, fz + 0.01, 0.56, 0.5, 0.04, '#305070'); D.add(x, 0.9, fz + 0.03, 0.46, 0.4, 0.04, '#6090c0'); }
@@ -97,7 +121,21 @@ function budynek(b, B, D) {
   if (b.rodzaj === 'centrum') { D.add(dx, 1.2, fz + 0.03, 0.5, 0.5, 0.04, '#ffffff'); D.add(dx, 1.2, fz + 0.06, 0.14, 0.4, 0.04, '#e03040'); D.add(dx, 1.2, fz + 0.06, 0.4, 0.14, 0.04, '#e03040'); }
   if (b.rodzaj === 'lab') { B.add(cx - b.w / 2 + 0.5, WYS_SCIANY + 0.8, cz, 0.12, 0.9, 0.12, '#909098'); B.add(cx - b.w / 2 + 0.5, WYS_SCIANY + 1.3, cz, 0.25, 0.25, 0.25, '#f0d040'); }
   if (b.rodzaj === 'sklep') { D.add(dx + 1, 1.25, fz + 0.04, 1.2, 0.3, 0.04, '#40a060'); D.add(dx + 1, 1.25, fz + 0.07, 1.0, 0.08, 0.02, '#ffffff'); }
+  if (b.rodzaj === 'stodola') { for (let i = 0; i < b.w; i++) D.add(b.x + i, 0.75, fz + 0.015, 0.06, 1.4, 0.03, '#f0e0d0'); }
+  if (b.rodzaj === 'kopalnia') { D.add(dx, 0.6, fz + 0.05, 1.1, 0.12, 0.1, '#5a3a20'); D.add(dx - 0.5, 0.3, fz + 0.05, 0.12, 0.6, 0.1, '#5a3a20'); D.add(dx + 0.5, 0.3, fz + 0.05, 0.12, 0.6, 0.1, '#5a3a20'); for (let i = 0; i < 3; i++) D.add(dx + 1.2, 0.08, fz + 0.4 + i * 0.3, 0.6, 0.05, 0.08, '#606060'); D.add(dx + 1.2, 0.3, fz + 0.7, 0.5, 0.35, 0.4, '#7a5a3a'); }
+  if (b.rodzaj === 'latarnia') { B.add(cx, WYS_SCIANY + 1.6, cz, 1.4, 3.0, 1.4, '#f4f0e8'); for (let i = 0; i < 3; i++) B.add(cx, WYS_SCIANY + 0.4 + i * 1.0, cz, 1.46, 0.3, 1.46, '#e03030'); B.add(cx, WYS_SCIANY + 3.35, cz, 1.0, 0.5, 1.0, '#f8e870'); B.add(cx, WYS_SCIANY + 3.75, cz, 1.2, 0.3, 1.2, '#303030'); }
+  if (b.rodzaj === 'stacja') { B.add(cx + 1, WYS_SCIANY + 1.4, cz, 0.15, 1.6, 0.15, '#606870'); B.add(cx + 1, WYS_SCIANY + 2.25, cz, 0.6, 0.3, 0.6, '#f040a0'); D.add(dx, 1.25, fz + 0.04, 1.6, 0.25, 0.04, '#303840'); D.add(dx, 1.25, fz + 0.07, 1.3, 0.08, 0.02, '#40e0a0'); }
+  if (b.rodzaj === 'przystan') { D.add(dx, 1.25, fz + 0.04, 1.2, 0.3, 0.04, '#2a6a9a'); D.add(dx + 1.5, 0.6, fz + 0.1, 0.4, 0.4, 0.06, '#f0f0f0'); D.add(dx + 1.5, 0.6, fz + 0.14, 0.2, 0.2, 0.04, '#e03030'); }
   if (b.rodzaj === 'warsztat') { D.add(dx - 1.5, 0.3, fz + 0.3, 0.5, 0.6, 0.5, '#a0642a'); D.add(dx - 1.5, 0.62, fz + 0.3, 0.55, 0.06, 0.55, '#7a4a1a'); D.add(dx + 2, 0.2, fz + 0.35, 0.9, 0.12, 0.3, '#c8a070'); D.add(dx + 2, 0.32, fz + 0.35, 0.9, 0.12, 0.3, '#b89060'); }
+}
+
+function wiatrak(b, B, D, cx, cz) {   // okrągła wieża z czterema skrzydłami (bez drzwi)
+  for (let i = 0; i < 5; i++) { const s = 2.4 - i * 0.3; B.add(cx, 0.4 + i * 0.6, cz, s, 0.6, s, i % 2 ? '#e8dcc0' : '#f0e8d0'); }
+  B.add(cx, 3.3, cz, 1.0, 0.5, 1.0, '#8a6a4a');
+  const z = cz + 0.75;
+  B.add(cx, 3.0, z, 0.3, 0.3, 0.3, '#5a3a20');
+  B.add(cx, 3.0, z + 0.15, 0.25, 3.6, 0.06, '#c8b090'); B.add(cx, 3.0, z + 0.15, 3.6, 0.25, 0.06, '#c8b090');
+  for (const [a, c] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) D.add(cx + a * 1.1, 3.0 + c * 1.1, z + 0.2, a ? 1.2 : 0.5, c ? 1.2 : 0.5, 0.03, '#f0e8e0');
 }
 
 function wnetrze(m, B, D) {
@@ -121,6 +159,9 @@ function wnetrze(m, B, D) {
       r: () => { B.add(x, 0.9, y, 0.95, 1.8, 0.5, '#8a5a30'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) D.add(x - 0.33 + j * 0.22, 0.3 + i * 0.42, y + 0.2, 0.14, 0.3, 0.12, ['#d04040', '#4060c0', '#40a060', '#e0b040'][(i + j + x) % 4]); },
       h: () => { B.add(x, 0.5, y, 0.8, 1.0, 0.7, '#f0f0f0'); D.add(x, 1.05, y, 0.6, 0.1, 0.5, '#e03040'); for (let j = 0; j < 3; j++) D.add(x - 0.2 + j * 0.2, 1.15, y, 0.14, 0.14, 0.14, '#ffffff'); },
       w: () => { B.add(x, 0.45, y, 0.98, 0.9, 0.8, '#9a7048'); B.add(x, 0.93, y, 1, 0.06, 0.82, '#6a4a30'); D.add(x - 0.2, 1.0, y, 0.3, 0.08, 0.1, '#c0c0c0'); D.add(x + 0.25, 1.0, y + 0.1, 0.1, 0.1, 0.25, '#e03030'); },
+      R: () => { const h = 1.4 + r * 0.6; B.add(x, h / 2 - 0.02, y, 1, h, 1, odcien('#6a5a4a', r, 0.15)); if (r > 0.6) D.add(x, h * 0.6, y + 0.51, 0.2, 0.15, 0.02, '#f0d040'); },
+      Z: () => { if (!F.zawal_usuniety) for (let i = 0; i < 5; i++) B.add(x - 0.3 + szum(x + i, y) * 0.6, 0.2 + i * 0.12, y - 0.2 + szum(y + i, x) * 0.4, 0.5, 0.4, 0.5, odcien('#7a6a58', szum(i, x), 0.15)); else D.add(x, 0.04, y, 0.8, 0.08, 0.6, '#5a4a38'); },
+      v: () => { const wl = m.id === 'stacja' ? F.stacja_wylaczona : F.zawal_usuniety; B.add(x, 0.4, y, 0.5, 0.8, 0.4, '#707070'); B.add(x, 0.95, y + (wl ? -0.1 : 0.1), 0.08, 0.6, 0.08, '#c0c0c0'); D.add(x, 1.25, y + (wl ? -0.2 : 0.2), 0.16, 0.16, 0.16, wl ? '#40c040' : '#e03030'); },
       P: () => { B.add(x, 0.2, y, 0.4, 0.4, 0.4, '#c06030'); B.add(x, 0.6, y, 0.6, 0.5, 0.6, '#3a9a42'); B.add(x, 0.95, y, 0.35, 0.3, 0.35, '#4aaa4a'); }
     }[ch];
     if (mebel) mebel();
