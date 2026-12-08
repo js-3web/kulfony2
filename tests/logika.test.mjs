@@ -4,7 +4,7 @@
 // =====================================================================
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { GATUNKI } from '../src/dane/kulfony.js';
+import { GATUNKI, RUCHY } from '../src/dane/kulfony.js';
 import { MAPY, DOM } from '../src/dane/mapy.js';
 import { stworzKulfona, dodajPD, ustawLosowanie, pdNaPoziom, wylecz } from '../src/logika/kulfon.js';
 import { walka, obrazenia, szansaZlapania } from '../src/logika/walka.js';
@@ -213,4 +213,41 @@ test('Online: strój gracza jest zapisywany i naprawiany', () => {
   assert.equal(napraw(JSON.parse(JSON.stringify(G))).G.stroj, 1);
   assert.equal(napraw({ ...G, stroj: 99 }).G.stroj, 5);
   assert.equal(napraw({ ...G, stroj: 'x' }).G.stroj, 0);
+});
+
+// ------------------------------------------------------------------ drużyna braci: walka 2 na 2 (etap 3)
+import { walka2, menuWalki2, celeDla, automat } from '../src/logika/walka2.js';
+function graczAuto(G, imie) {
+  return { G, imie, akcja: async (W, s) => automat(W, s), zmiana: async (W, s) => G.druzyna.findIndex(m => m.pz > 0 && !Object.values(W.sloty).includes(m)) };
+}
+test('Walka 2 na 2: bracia pokonują trenera, obaj dostają PD, KD i walczą oba Kulfony', async () => {
+  ustawLosowanie(staly(0.3));
+  const A = nowyStan('FRANEK'), B = nowyStan('TYMEK');
+  A.druzyna.push(stworzKulfona('zarus', 12)); B.druzyna.push(stworzKulfona('wydrus', 12));
+  const kdA = A.kd, kdB = B.kd, pdA = A.druzyna[0].pd, pdB = B.druzyna[0].pd;
+  const p = port();
+  const w = await walka2({ gracze: [graczAuto(A, 'FRANEK'), graczAuto(B, 'TYMEK')], trener: { imie: 'TRENER TEST', druzyna: [['kicajek', 8], ['pelzak', 8], ['cwirka', 8]], kd: 100 } }, p);
+  assert.equal(w, 'wygrana');
+  assert.equal(A.kd, kdA + 100); assert.equal(B.kd, kdB + 100);
+  assert.ok(A.druzyna[0].pd > pdA && B.druzyna[0].pd > pdB, 'obaj bracia zdobywają PD');
+  assert.ok(p.teksty.some(t => /walczy z drużyną FRANEK i TYMEK/.test(t)));
+  assert.ok(p.teksty.filter(t => /wysyła/.test(t)).length === 3, 'trener wysyła 3 Kulfony (2 naraz, potem trzeci)');
+});
+test('Walka 2 na 2: przegrana leczy obie drużyny i zabiera połowę KD', async () => {
+  ustawLosowanie(staly(0.3));
+  const A = nowyStan('FRANEK'), B = nowyStan('TYMEK');
+  A.druzyna.push(stworzKulfona('zarus', 3)); B.druzyna.push(stworzKulfona('wydrus', 3));
+  const w = await walka2({ gracze: [graczAuto(A, 'FRANEK'), graczAuto(B, 'TYMEK')], trener: { imie: 'SILNY', druzyna: [['ryjek', 30], ['ryjek', 30]], kd: 100 } }, port());
+  assert.equal(w, 'przegrana');
+  assert.equal(A.kd, 250); assert.equal(B.kd, 250);
+  assert.equal(A.druzyna[0].pz, A.druzyna[0].maxpz);
+});
+test('Walka 2 na 2: menu – ruch z wyborem celu i zmiana Kulfona', async () => {
+  const G = nowyStan('X'); G.druzyna.push(stworzKulfona('zarus', 12), stworzKulfona('kicajek', 5));
+  const cele = [{ s: 'e', nazwa: 'A', id: 'mchus' }, { s: 'e2', nazwa: 'B', id: 'wydrus' }];
+  const k = G.druzyna[0].ruchy.findIndex(r => RUCHY[r.id].moc > 0);
+  let a = await menuWalki2(G, G.druzyna[0], cele, { ...port([0, k, 1]), druzyna: async () => -1 });
+  assert.deepEqual(a, { t: 'ruch', i: k, cel: 'e2' });
+  a = await menuWalki2(G, G.druzyna[0], cele, { ...port([2]), druzyna: async () => 1 });
+  assert.deepEqual(a, { t: 'zmiana', i: 1 });
 });

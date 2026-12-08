@@ -40,6 +40,10 @@ function gracz(strona) {
     strona, czekaj, K,
     async klikajA(maks = 200) { await strona.bringToFront(); for (let i = 0; i < maks; i++) { const s = await K(); if (s && !s.zajety && !s.okna && !s.idzie) return true; await strona.keyboard.press('Space'); await czekaj(100); } return false; },
     async krok(kier, ile = 1) { await strona.bringToFront(); const KL = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[kier]; for (let i = 0; i < ile; i++) { await strona.keyboard.down(KL); await czekaj(60); await strona.keyboard.up(KL); for (let j = 0; j < 50; j++) { const s = await K(); if (!s.idzie) break; await czekaj(30); } await czekaj(60); } },
+    async opcja(tekst) {   // przewija menu do opcji z tym tekstem i wybiera ją
+      for (let i = 0; i < 12; i++) { const t = await strona.evaluate(() => (document.querySelector('.menu-poz.wybrana') || {}).textContent || ''); if (t.includes(tekst)) break; await strona.keyboard.press('ArrowDown'); await czekaj(120); }
+      await strona.keyboard.press('Space'); await czekaj(500);
+    },
     teleport: (m, x, y) => strona.evaluate(([m, x, y]) => window.KULFONY2.teleport(m, x, y), [m, x, y]),
     inni: async () => (await strona.bringToFront(), await strona.waitForTimeout(1200), strona.evaluate(() => window.KULFONY2.Online.lista().map(o => ({ id: o.id, imie: o.imie, rola: o.rola, mapa: o.mapa, x: o.x, y: o.y })))),
     async start(konto, ktora = 0) {
@@ -122,6 +126,61 @@ await T.teleport('droga', 10, 7); await J.czekaj(2500);
 s = await J.K(); ok(s && s.mapa === 'droga', 'tata w PODGLĄDZIE jedzie kamerą za TYMKIEM na DROGĘ');
 const widzaTate = await T.inni();
 ok(!widzaTate.some(o => o.rola === 'tata'), 'tata w podglądzie jest niewidoczny dla chłopców');
+
+// ---- drużyna braci i walka 2 na 2 z trenerem MARKIEM ----
+await J.strona.evaluate(() => { window.KULFONY2.Online.sledzony = null; });
+for (const g of [F, T]) await g.strona.evaluate(() => { const K = window.KULFONY2; K.G.druzyna = []; K.dodajKulfona('zarus', 10); K.dodajKulfona('kicajek', 6); K.ustawLosowanie(() => 0.5); delete K.G.flagi.pokonany_marek; });
+await F.teleport('droga', 4, 7); await T.teleport('droga', 5, 7); await F.czekaj(2500);
+await F.strona.evaluate(() => { window.KULFONY2.G.kier = 'right'; });
+await F.strona.bringToFront(); await F.strona.keyboard.press('Space'); await F.czekaj(500);
+await F.opcja('ZAPROŚ'); await F.czekaj(1000);
+await T.strona.bringToFront(); await T.czekaj(800);
+const pyt = await T.strona.evaluate(() => [...document.querySelectorAll('.dymek-tekst')].map(e => e.textContent).join(' '));
+ok(/zaprasza cię do drużyny/.test(pyt), 'TYMEK dostaje zaproszenie do drużyny');
+await T.strona.keyboard.press('Space'); await T.czekaj(1500);   // TAK
+await F.klikajA(); await T.klikajA();
+const partnerzy = [await F.strona.evaluate(() => window.KULFONY2.Online.partner), await T.strona.evaluate(() => window.KULFONY2.Online.partner)];
+ok(partnerzy[0] && partnerzy[1], 'FRANEK i TYMEK są w drużynie');
+// MAREK (12,5) patrzy w dół: FRANEK wchodzi na (12,7), TYMEK stoi blisko
+for (let proba = 0; proba < 3 && !(await F.strona.evaluate(() => window.KULFONY2.scena === 'walka')); proba++) {
+  await F.klikajA(); await T.klikajA();
+  await T.teleport('droga', 10, 7); await F.teleport('droga', 11, 7); await F.czekaj(2500);
+  await F.krok('right', 1); await F.czekaj(1500);
+  for (let i = 0; i < 15 && !(await F.strona.evaluate(() => window.KULFONY2.scena === 'walka')); i++) { await F.strona.keyboard.press('Space'); await F.czekaj(400); }
+}
+await F.czekaj(2500); await T.strona.bringToFront(); await T.czekaj(1500);
+const w2 = await F.strona.evaluate(() => window.KULFONY2.scena);
+const w2T = await T.strona.evaluate(() => window.KULFONY2.scena);
+ok(w2 === 'walka' && w2T === 'walka', 'walka 2 na 2: obaj bracia są na arenie (' + w2 + ', ' + w2T + ')');
+await F.strona.screenshot({ path: path.join(ZRZUTY, '23-walka-2na2-franek.png') });
+await T.strona.screenshot({ path: path.join(ZRZUTY, '24-walka-2na2-tymek.png') });
+const pdPrzed = await T.strona.evaluate(() => window.KULFONY2.G.druzyna[0].pd);
+for (let i = 0; i < 300; i++) {
+  const a = await F.K(), b = await T.K();
+  if (!a.zajety && !a.okna && !b.zajety && !b.okna) break;
+  if (i === 14) { await F.strona.screenshot({ path: path.join(ZRZUTY, '25-walka-2na2-w-trakcie.png') }); }
+  const g = i % 2 ? F : T;
+  await g.strona.bringToFront(); await g.strona.keyboard.press('Space'); await g.czekaj(150);
+}
+const fK = await F.K(), tK = await T.K();
+ok(fK.flagi.pokonany_marek && tK.flagi.pokonany_marek, 'MAREK pokonany 2 na 2 – flaga u obu braci');
+const pdPo = await T.strona.evaluate(() => window.KULFONY2.G.druzyna.map(m => m.pd));
+ok(pdPo[0] > pdPrzed, 'Kulfon TYMKA dostał PD (' + pdPrzed + ' → ' + pdPo[0] + ')');
+ok(await T.strona.evaluate(() => window.KULFONY2.scena === 'swiat') && await F.strona.evaluate(() => window.KULFONY2.scena === 'swiat'), 'po walce obaj wracają do świata');
+
+// ---- wymiana Kulfonów: FRANEK daje KICAJKA, TYMEK daje ZARUSIA ----
+await T.teleport('droga', 6, 7); await F.teleport('droga', 5, 7); await F.czekaj(2500);
+await F.strona.evaluate(() => { window.KULFONY2.G.kier = 'right'; });
+await F.strona.bringToFront(); await F.strona.keyboard.press('Space'); await F.czekaj(500);
+await F.opcja('WYMIANA');
+await F.strona.keyboard.press('ArrowDown'); await F.czekaj(150); await F.strona.keyboard.press('Space'); await F.czekaj(1500);   // drugi Kulfon (KICAJEK)
+await T.strona.bringToFront(); await T.czekaj(800);
+await T.strona.keyboard.press('Space'); await T.czekaj(500);   // WYBIERZ, KOGO DASZ
+await T.strona.keyboard.press('Space'); await T.czekaj(1500);  // pierwszy (ZARUŚ)
+await F.klikajA(); await T.klikajA();
+const dF = await F.strona.evaluate(() => window.KULFONY2.G.druzyna.map(m => m.id)), dT = await T.strona.evaluate(() => window.KULFONY2.G.druzyna.map(m => m.id));
+ok(dF.filter(x => x === 'zarus').length === 2 && !dF.includes('kicajek'), 'FRANEK po wymianie: ' + dF.join(', '));
+ok(dT.filter(x => x === 'kicajek').length === 2 && !dT.includes('zarus'), 'TYMEK po wymianie: ' + dT.join(', '));
 
 ok(bledyStrony.length === 0, 'brak błędów JavaScript' + (bledyStrony.length ? ': ' + bledyStrony.slice(0, 3).join(' | ') : ''));
 await przegladarka.close(); serwer.close();

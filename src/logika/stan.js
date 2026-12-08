@@ -30,7 +30,7 @@ const poleOk = (mapa, x, y) => {
   return !!m && Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < m.w && y < m.h && !SOLIDNE.has(m.kafle[y][x]) && !m.npc.some(n => n.x === x && n.y === y);
 };
 
-function naprawKulfona(m) {
+export function naprawKulfona(m) {
   if (!m || typeof m !== 'object' || !GATUNKI[m.id]) return null;
   const lvl = Math.max(1, Math.min(100, Math.floor(+m.lvl) || 1));
   const k = { id: m.id, nazwa: GATUNKI[m.id].nazwa, lvl, pd: Math.max(pdNaPoziom(lvl), Math.floor(+m.pd) || 0), ruchy: [] };

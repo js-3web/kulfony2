@@ -25,6 +25,10 @@ export const Online = {
   ukryty: false, bog: false, sledzony: null,
   inni: new Map(),          // uid → { imie, rola, stroj, mapa, x, y, fx, fy, kier, kolejka, kul, emo }
   kroki: [], ostatnio: 0, ostatniaPoz: 0, d: null,
+  partner: null,            // uid brata (albo taty) w drużynie – tylko na czas gry
+  oczekujace: new Map(), licznik: 0,
+  obslugi: {},              // pytania od innych: typ → async (dane, odKogo) => odpowiedź
+  na: {},                   // zdarzenia skierowane do mnie: typ → (dane, odKogo) => …
 
   // d = { G(), scena, mow(t), dymek(t), dzwiek(nazwa), poPrezencie() }
   async start(konto, tryb, d) {
@@ -62,6 +66,8 @@ export const Online = {
   odszedl(k) {
     const o = this.inni.get(k); if (!o) return;
     this.inni.delete(k); this.d.dymek(o.imie + ' wyszedł z gry.');
+    for (const [id, p] of this.oczekujace) if (p.od === k) { clearTimeout(p.zegar); this.oczekujace.delete(id); p.rej(new Error('rozłączony')); }
+    if (this.partner === k) { this.partner = null; this.d.dymek('Drużyna rozwiązana – ' + o.imie + ' wyszedł.'); }
     if (this.sledzony === k) this.sledzony = null;
     this.odswiezNpc();
   },
@@ -135,7 +141,28 @@ export const Online = {
       return;
     }
     if (t === 'prezent' && d.do === this.konto.uid && o && o.rola === 'tata') return this.d.prezent(d, o.imie);
+    if (d.do !== this.konto.uid) return;
+    if (t === 'pyt') {   // ktoś o coś pyta – odpowiadamy (np. „walczysz ze mną?”, „który ruch?”)
+      const h = this.obslugi[d.typ];
+      Promise.resolve(h ? h(d.dane, d.u) : null)
+        .then(w => this.kanal.wyslij('odp', { u: this.konto.uid, do: d.u, id: d.id, w }))
+        .catch(() => this.kanal.wyslij('odp', { u: this.konto.uid, do: d.u, id: d.id, blad: 1 }));
+      return;
+    }
+    if (t === 'odp') { const p = this.oczekujace.get(d.id); if (!p) return; clearTimeout(p.zegar); this.oczekujace.delete(d.id); return d.blad ? p.rej(new Error('błąd u gracza')) : p.res(d.w); }
+    if (t === 'do' && this.na[d.typ]) this.na[d.typ](d.dane, d.u);
   },
+  // Pytanie do innego gracza i czekanie na odpowiedź (z limitem czasu)
+  zapytaj(doUid, typ, dane, ms = 30000) {
+    const id = this.konto.uid + ':' + (++this.licznik);
+    return new Promise((res, rej) => {
+      if (!this.aktywny || !this.inni.has(doUid)) return rej(new Error('gracza nie ma'));
+      const zegar = setTimeout(() => { this.oczekujace.delete(id); rej(new Error('brak odpowiedzi')); }, ms);
+      this.oczekujace.set(id, { res, rej, od: doUid, zegar });
+      this.kanal.wyslij('pyt', { u: this.konto.uid, do: doUid, id, typ, dane });
+    });
+  },
+  wyslijDo(doUid, typ, dane) { if (this.aktywny) this.kanal.wyslij('do', { u: this.konto.uid, do: doUid, typ, dane }); },
 
   // ------------------------------------------------ dla rysowania
   doRysowania(G) {
