@@ -5,7 +5,8 @@
 import { Dzwiek } from '../dzwiek.js';
 
 const MAPA = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  Space: 'a', KeyZ: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', Enter: 'start', KeyM: 'cisza', KeyF: 'fps' };
+  Space: 'a', KeyZ: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', Enter: 'start', KeyM: 'cisza', KeyF: 'fps',
+  KeyQ: 'emo', KeyG: 'bog', KeyU: 'ukryj', KeyP: 'panel' };   // Q – pomachaj; G, U, P – tylko tata
 const KIERUNKI = ['up', 'down', 'left', 'right'];
 
 export const Sterowanie = {

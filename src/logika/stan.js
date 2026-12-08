@@ -9,7 +9,7 @@
 //  • zapis można pobrać do pliku i wczytać z pliku (kopia bezpieczeństwa)
 // =====================================================================
 import { GATUNKI, RUCHY, PRZEDMIOTY } from '../dane/kulfony.js';
-import { MAPY, SOLIDNE, START, DOM } from '../dane/mapy.js';
+import { MAPY, SOLIDNE, START, DOM, STROJE } from '../dane/mapy.js';
 import { przelicz, pdNaPoziom } from './kulfon.js';
 
 export const WERSJA_ZAPISU = 1;
@@ -20,7 +20,7 @@ export function nowyStan(imie) {
     wersja: WERSJA_ZAPISU, imie: (imie || 'GRACZ').toUpperCase().slice(0, 10),
     mapa: START.mapa, x: START.x, y: START.y, kier: START.kier,
     druzyna: [], skrzynka: [], plecak: { kula: 0, mikstura: 0, pierog: 0 }, kd: 500,
-    flagi: {}, leczenie: { mapa: DOM.mapa, x: DOM.x, y: DOM.y }, widziane: {}, zlapane: {},
+    stroj: 0, flagi: {}, leczenie: { mapa: DOM.mapa, x: DOM.x, y: DOM.y }, widziane: {}, zlapane: {},
     czasGry: 0, utworzono: Date.now(), zapisano: 0
   };
 }
@@ -53,6 +53,7 @@ export function napraw(dane) {
   G.imie = String(dane.imie || 'GRACZ').toUpperCase().slice(0, 10);
   for (const k of ['czasGry', 'utworzono', 'zapisano']) G[k] = Math.max(0, +dane[k] || 0);
   G.kd = Math.max(0, Math.min(999999, Math.floor(+dane.kd) || 0));
+  G.stroj = Math.max(0, Math.min(STROJE.length - 1, Math.floor(+dane.stroj) || 0));
   G.flagi = dane.flagi && typeof dane.flagi === 'object' ? { ...dane.flagi } : {};
   G.widziane = { ...(dane.widziane || {}) }; G.zlapane = { ...(dane.zlapane || {}) };
   for (const s of [G.widziane, G.zlapane]) for (const k of Object.keys(s)) if (!GATUNKI[k]) delete s[k];

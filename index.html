@@ -31,6 +31,15 @@
       <div class="imiona"><button type="button" data-imie="FRANEK">FRANEK</button><button type="button" data-imie="TYMEK">TYMEK</button></div>
       <div class="imiona"><button type="submit">GRAMY!</button><button type="button" id="imie-anuluj">WRÓĆ</button></div>
     </form>
+    <form id="logowanie" hidden>
+      <label>Kto gra online?</label>
+      <div class="imiona"><button type="button" data-login="franek">FRANEK</button><button type="button" data-login="tymek">TYMEK</button><button type="button" data-login="tata">TATA</button></div>
+      <input id="login" maxlength="20" autocomplete="username" spellcheck="false" placeholder="imię (konto)">
+      <input id="haslo" type="password" maxlength="60" autocomplete="current-password" placeholder="hasło">
+      <p id="logowanie-blad"></p>
+      <div class="imiona"><button type="submit">ZALOGUJ</button><button type="button" id="logowanie-anuluj">WRÓĆ</button></div>
+    </form>
+    <div id="online-pasek" hidden></div>
     <div id="ui"></div>
     <div id="komunikat" hidden></div>
     <div id="ladowanie">Ładuję świat…<noscript> Ta gra potrzebuje JavaScriptu.</noscript></div>
@@ -40,7 +49,7 @@
       <button data-k="start" class="start" aria-label="Menu START">START</button>
     </div>
   </div>
-  <p class="pomoc"><kbd>strzałki</kbd> chodzenie · <kbd>spacja</kbd> rozmowa / A · <kbd>X</kbd> wróć / B · <kbd>Enter</kbd> menu START · <kbd>M</kbd> dźwięk · <kbd>F</kbd> licznik klatek · kółko myszy: przybliżenie</p>
+  <p class="pomoc"><kbd>strzałki</kbd> chodzenie · <kbd>spacja</kbd> rozmowa / A · <kbd>X</kbd> wróć / B · <kbd>Enter</kbd> menu START · <kbd>M</kbd> dźwięk · <kbd>F</kbd> licznik klatek · <kbd>Q</kbd> pomachaj (online) · kółko myszy: przybliżenie</p>
 </div>
 <script>
   // Sprawdzenie, czy przeglądarka umie WebGL (grafika 3D). Jeśli nie – czytelny komunikat zamiast czarnego ekranu.
@@ -50,6 +59,8 @@
     if (!ok) document.getElementById('ladowanie').textContent = 'Ta przeglądarka nie obsługuje grafiki 3D (WebGL). Spróbuj w Chrome i włącz „Używaj akceleracji sprzętowej” w ustawieniach.';
   })();
 </script>
+<!-- Biblioteka Supabase (gra online). Gdy się nie wczyta (brak internetu), gra działa bez internetu. -->
+<script src="vendor/supabase/supabase.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

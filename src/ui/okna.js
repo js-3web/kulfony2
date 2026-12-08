@@ -75,6 +75,7 @@ export function wybierz(opcje, o = {}) {
     let wyb = Math.min(pamietane[o.zapamietaj] || 0, opcje.length - 1);
     const rysuj = () => {
       pozycje.forEach((p, i) => p.classList.toggle('wybrana', i === wyb));
+      if (pozycje[wyb] && pozycje[wyb].scrollIntoView) pozycje[wyb].scrollIntoView({ block: 'nearest' });
       if (o.info) info.textContent = o.info(wyb) || '';
       if (o.podglad) { podglad.textContent = ''; const id = o.podglad(wyb); if (id) podglad.append(obrazekKulfona(id, 6)); }
     };

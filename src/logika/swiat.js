@@ -14,7 +14,9 @@ export function kafel(mapa, x, y) {
 }
 
 // npc.ukryj: 'flaga' – znika, gdy flaga ustawiona; npc.wymaga: 'flaga' – pojawia się dopiero z flagą
-export const npcWidoczny = (n, G) => !(n.ukryj && G.flagi[n.ukryj]) && !(n.wymaga && !G.flagi[n.wymaga]);
+// ukryteNpc: postacie schowane „z zewnątrz” – np. NPC taty znika, gdy prawdziwy tata gra online
+export const ukryteNpc = new Set();
+export const npcWidoczny = (n, G) => !ukryteNpc.has(n.id) && !(n.ukryj && G.flagi[n.ukryj]) && !(n.wymaga && !G.flagi[n.wymaga]);
 export const npcNa = (mapa, x, y, G) => MAPY[mapa].npc.find(n => n.x === x && n.y === y && npcWidoczny(n, G));
 
 export function moznaWejsc(mapa, x, y, G) {
