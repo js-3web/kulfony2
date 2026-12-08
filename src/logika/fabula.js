@@ -45,7 +45,9 @@ export async function walkaZTrenerem(G, n, port) {
 
 export async function otworzSkrzynie(G, s, port) {
   if (G.flagi[s.flaga]) return port.mow('Skrzynia jest pusta.');
-  G.flagi[s.flaga] = 1; dodaj(G, s.przedmiot, s.ile);
+  G.flagi[s.flaga] = 1;
+  if (s.tekst) { await mowWszystko(port, s.tekst); port.zapisz(); return; }   // skrzynia z rzeczą do fabuły (np. miotła)
+  dodaj(G, s.przedmiot, s.ile);
   await port.mow(G.imie + ' znajduje: ' + PRZEDMIOTY[s.przedmiot].nazwa + (s.ile > 1 ? ' ×' + s.ile : '') + '!');
   port.zapisz();
 }

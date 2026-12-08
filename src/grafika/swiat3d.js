@@ -43,6 +43,11 @@ function dwor(m, B, D, W) {
       continue;
     }
     if (ch === '=') { B.add(x, -0.53, y, 1, 1, 1, odcien('#e8d098', r, 0.05)); continue; }
+    if (ch === 'a') {   // miejski chodnik: szare płyty z fugą
+      B.add(x, -0.52, y, 1, 1, 1, odcien('#b8b8b0', r, 0.05)); D.add(x, -0.015, y + 0.49, 1, 0.01, 0.03, '#909088'); D.add(x + 0.49, -0.015, y, 0.03, 0.01, 1, '#909088');
+      if (x % 4 === 1 && kafelZ(m, x, y + 1) === '=') { B.add(x - 0.4, 0.6, y + 0.4, 0.08, 1.2, 0.08, '#404850'); D.add(x - 0.4, 1.25, y + 0.4, 0.22, 0.12, 0.22, '#f8f0a0'); }   // latarnia przy jezdni, w rogu płyty
+      continue;
+    }
     if (ch === 'g') {   // grządki z warzywami
       B.add(x, -0.5, y, 1, 1, 1, '#7a5a3a');
       for (const dz of [-0.25, 0.25]) { D.add(x, 0.03, y + dz, 0.9, 0.06, 0.14, '#5a3a22'); D.add(x - 0.2, 0.12, y + dz, 0.12, 0.16, 0.12, '#58b048'); D.add(x + 0.2, 0.12, y + dz, 0.12, 0.16, 0.12, '#58b048'); }
@@ -104,7 +109,9 @@ function dwor(m, B, D, W) {
 
 function budynek(b, B, D) {
   const cx = b.x + (b.w - 1) / 2, cz = b.y + (b.h - 1) / 2, fz = b.y + b.h - 0.5, kolor = b.dach;
-  const sciana = { warsztat: '#d8d0c0', stodola: '#a83a2a', kopalnia: '#7a6a58', stacja: '#b8c0c8', latarnia: '#f4f0e8', przystan: '#e0e8f0' }[b.rodzaj] || '#f0e8d0';
+  const sciana = { warsztat: '#d8d0c0', stodola: '#a83a2a', kopalnia: '#7a6a58', stacja: '#b8c0c8', latarnia: '#f4f0e8', przystan: '#e0e8f0',
+    nowokulf: '#58606c', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
+  if (MIASTO.includes(b.rodzaj)) return miejski(b, B, D, cx, cz, fz, sciana);
   B.add(cx, WYS_SCIANY / 2, cz, b.w, WYS_SCIANY, b.h, sciana);
   B.add(cx, 0.08, cz, b.w + 0.06, 0.16, b.h + 0.06, '#b0a890');
   if (b.rodzaj === 'wiatrak') return wiatrak(b, B, D, cx, cz);
@@ -129,6 +136,33 @@ function budynek(b, B, D) {
   if (b.rodzaj === 'warsztat') { D.add(dx - 1.5, 0.3, fz + 0.3, 0.5, 0.6, 0.5, '#a0642a'); D.add(dx - 1.5, 0.62, fz + 0.3, 0.55, 0.06, 0.55, '#7a4a1a'); D.add(dx + 2, 0.2, fz + 0.35, 0.9, 0.12, 0.3, '#c8a070'); D.add(dx + 2, 0.32, fz + 0.35, 0.9, 0.12, 0.3, '#b89060'); }
 }
 
+// Budynki miejskie (Hrubieszawa): wysokie bryły o płaskim dachu, rzędy okien na każdym piętrze.
+// Okna to cienkie płytki w paczce D (bez cieni), więc wieżowiec kosztuje tylko kilkadziesiąt pudełek.
+const MIASTO = ['nowokulf', 'galeria', 'wiezowiec', 'fabryka', 'magazyn'];
+function miejski(b, B, D, cx, cz, fz, sciana) {
+  const H = b.wys || WYS_SCIANY + 0.5, pieter = Math.max(1, Math.floor(H / 1.1));
+  B.add(cx, H / 2, cz, b.w, H, b.h, sciana);
+  B.add(cx, H + 0.08, cz, b.w + 0.12, 0.16, b.h + 0.12, b.dach);   // gzyms / płaski dach
+  const dx = b.drzwi ? b.drzwi[0] : null, szyba = b.rodzaj === 'nowokulf' ? '#7040c0' : b.rodzaj === 'fabryka' ? '#d0c080' : '#80b0d8';
+  for (let p = 0; p < pieter; p++) for (let x = b.x; x < b.x + b.w; x++) {
+    if (p === 0 && x === dx) continue;
+    D.add(x, 0.75 + p * 1.1, fz + 0.02, 0.6, 0.55, 0.04, szyba);
+  }
+  if (dx !== null) {
+    if (b.rodzaj === 'galeria' || b.rodzaj === 'nowokulf') { D.add(dx, 0.5, fz + 0.03, 0.9, 1.0, 0.04, '#a0d0f0'); D.add(dx, 0.5, fz + 0.05, 0.04, 1.0, 0.03, '#606870'); }
+    else if (b.rodzaj === 'magazyn') { D.add(dx, 0.6, fz + 0.02, 0.9, 1.2, 0.06, '#707880'); for (let i = 0; i < 6; i++) D.add(dx, 0.1 + i * 0.2, fz + 0.06, 0.88, 0.03, 0.02, '#505860'); D.add(dx + 0.7, 0.8, fz + 0.06, 0.2, 0.3, 0.03, F.kod_lab ? '#40c040' : '#e03030'); }
+    else D.add(dx, 0.45, fz + 0.02, 0.52, 0.9, 0.06, '#505860');
+  }
+  if (b.rodzaj === 'nowokulf') {   // fioletowy szyld z literą N i antena na dachu
+    D.add(cx, H - 0.45, fz + 0.04, 2.4, 0.6, 0.04, '#2a1a40'); D.add(cx - 0.4, H - 0.45, fz + 0.07, 0.12, 0.45, 0.03, '#c080ff'); D.add(cx + 0.4, H - 0.45, fz + 0.07, 0.12, 0.45, 0.03, '#c080ff'); D.add(cx, H - 0.45, fz + 0.07, 0.75, 0.1, 0.03, '#c080ff');
+    B.add(cx + b.w / 2 - 1, H + 0.9, cz, 0.12, 1.6, 0.12, '#909098'); D.add(cx + b.w / 2 - 1, H + 1.75, cz, 0.2, 0.2, 0.2, '#ff4060');
+  }
+  if (b.rodzaj === 'galeria') { D.add(cx, 1.55, fz + 0.05, b.w - 1, 0.35, 0.04, '#e0a030'); for (let i = 0; i < b.w; i++) D.add(b.x + i, 1.25, fz + 0.3, 0.98, 0.06, 0.6, i % 2 ? '#f0f0f0' : '#e04060'); }
+  if (b.rodzaj === 'fabryka') { B.add(cx + b.w / 2 - 1, H + 1.2, cz - 0.5, 0.6, 2.2, 0.6, '#8a5040'); B.add(cx + b.w / 2 - 1, H + 2.35, cz - 0.5, 0.7, 0.15, 0.7, '#5a3028'); for (let i = 0; i < b.w; i += 2) B.add(b.x + i + 0.5, H + 0.4, cz, 0.15, 0.5, b.h, '#7a4a3a'); }
+  if (b.rodzaj === 'magazyn') D.add(cx, H - 0.35, fz + 0.04, 2, 0.35, 0.04, '#e0c040');
+  if (b.rodzaj === 'wiezowiec') B.add(cx, H + 0.4, cz, 1.0, 0.6, 1.0, '#909aa4');   // maszynownia windy
+}
+
 function wiatrak(b, B, D, cx, cz) {   // okrągła wieża z czterema skrzydłami (bez drzwi)
   for (let i = 0; i < 5; i++) { const s = 2.4 - i * 0.3; B.add(cx, 0.4 + i * 0.6, cz, s, 0.6, s, i % 2 ? '#e8dcc0' : '#f0e8d0'); }
   B.add(cx, 3.3, cz, 1.0, 0.5, 1.0, '#8a6a4a');
@@ -138,6 +172,7 @@ function wiatrak(b, B, D, cx, cz) {   // okrągła wieża z czterema skrzydłami
   for (const [a, c] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) D.add(cx + a * 1.1, 3.0 + c * 1.1, z + 0.2, a ? 1.2 : 0.5, c ? 1.2 : 0.5, 0.03, '#f0e8e0');
 }
 
+const DZWIGNIA_FLAGA = { stacja: 'stacja_wylaczona', lab1: 'lab_drzwi' };   // które zadanie przełącza dźwignię na danej mapie
 function wnetrze(m, B, D) {
   const sc = m.sciany || '#e8d8b8', pd = m.podloga || '#c89868';
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
@@ -146,6 +181,12 @@ function wnetrze(m, B, D) {
       const h = dol ? 0.25 : 2.0;   // przednia ściana niska, żeby kamera widziała środek pokoju
       B.add(x, h / 2 - 0.02, y, 1, h, 1, odcien(sc, r, 0.04));
       if (!dol && y === 0) D.add(x, 1.1, y + 0.51, 1, 0.08, 0.02, odcien(sc, 0.1, 0.3));
+      continue;
+    }
+    if (ch === 'u') {   // schody w dół: zamiast podłogi stopnie schodzące w ciemność
+      B.add(x, -1.2, y, 1, 0.4, 1, '#30343a');
+      for (let i = 0; i < 4; i++) B.add(x, -0.1 - i * 0.22, y - 0.375 + i * 0.25, 0.9, 0.2, 0.25, odcien('#808890', i / 4, 0.2));
+      for (const a of [-0.47, 0.47]) B.add(x + a, 0.3, y, 0.06, 0.6, 1, '#505860');
       continue;
     }
     B.add(x, -0.5, y, 1, 1, 1, x % 2 ? odcien(pd, r, 0.06) : odcien(pd, 0.3 + r * 0.3, 0.1));
@@ -160,8 +201,15 @@ function wnetrze(m, B, D) {
       h: () => { B.add(x, 0.5, y, 0.8, 1.0, 0.7, '#f0f0f0'); D.add(x, 1.05, y, 0.6, 0.1, 0.5, '#e03040'); for (let j = 0; j < 3; j++) D.add(x - 0.2 + j * 0.2, 1.15, y, 0.14, 0.14, 0.14, '#ffffff'); },
       w: () => { B.add(x, 0.45, y, 0.98, 0.9, 0.8, '#9a7048'); B.add(x, 0.93, y, 1, 0.06, 0.82, '#6a4a30'); D.add(x - 0.2, 1.0, y, 0.3, 0.08, 0.1, '#c0c0c0'); D.add(x + 0.25, 1.0, y + 0.1, 0.1, 0.1, 0.25, '#e03030'); },
       R: () => { const h = 1.4 + r * 0.6; B.add(x, h / 2 - 0.02, y, 1, h, 1, odcien('#6a5a4a', r, 0.15)); if (r > 0.6) D.add(x, h * 0.6, y + 0.51, 0.2, 0.15, 0.02, '#f0d040'); },
-      Z: () => { if (!F.zawal_usuniety) for (let i = 0; i < 5; i++) B.add(x - 0.3 + szum(x + i, y) * 0.6, 0.2 + i * 0.12, y - 0.2 + szum(y + i, x) * 0.4, 0.5, 0.4, 0.5, odcien('#7a6a58', szum(i, x), 0.15)); else D.add(x, 0.04, y, 0.8, 0.08, 0.6, '#5a4a38'); },
-      v: () => { const wl = m.id === 'stacja' ? F.stacja_wylaczona : F.zawal_usuniety; B.add(x, 0.4, y, 0.5, 0.8, 0.4, '#707070'); B.add(x, 0.95, y + (wl ? -0.1 : 0.1), 0.08, 0.6, 0.08, '#c0c0c0'); D.add(x, 1.25, y + (wl ? -0.2 : 0.2), 0.16, 0.16, 0.16, wl ? '#40c040' : '#e03030'); },
+      Z: () => { const war = (m.warunki || {}).Z;
+        if (war) {   // laserowa bariera (laboratorium): po wyłączeniu zostają tylko słupki
+          for (const a of [-0.45, 0.45]) B.add(x + a, 0.5, y, 0.1, 1.0, 0.1, '#505860');
+          if (!F[war]) for (let i = 0; i < 3; i++) D.add(x, 0.25 + i * 0.3, y, 0.9, 0.05, 0.05, '#ff3050');
+          return;
+        }
+        if (!F.zawal_usuniety) for (let i = 0; i < 5; i++) B.add(x - 0.3 + szum(x + i, y) * 0.6, 0.2 + i * 0.12, y - 0.2 + szum(y + i, x) * 0.4, 0.5, 0.4, 0.5, odcien('#7a6a58', szum(i, x), 0.15)); else D.add(x, 0.04, y, 0.8, 0.08, 0.6, '#5a4a38'); },
+      v: () => { const wl = F[DZWIGNIA_FLAGA[m.id] || 'zawal_usuniety']; B.add(x, 0.4, y, 0.5, 0.8, 0.4, '#707070'); B.add(x, 0.95, y + (wl ? -0.1 : 0.1), 0.08, 0.6, 0.08, '#c0c0c0'); D.add(x, 1.25, y + (wl ? -0.2 : 0.2), 0.16, 0.16, 0.16, wl ? '#40c040' : '#e03030'); },
+      o: () => { B.add(x, 0.1, y, 0.8, 0.2, 0.8, '#606870'); B.add(x, 0.75, y, 0.6, 1.1, 0.6, '#a0e0f0'); B.add(x, 1.35, y, 0.8, 0.15, 0.8, '#606870'); D.add(x, 0.75, y, 0.3, 0.3, 0.3, ['#c080ff', '#80e080', '#f0a040'][(x + y) % 3]); },
       P: () => { B.add(x, 0.2, y, 0.4, 0.4, 0.4, '#c06030'); B.add(x, 0.6, y, 0.6, 0.5, 0.6, '#3a9a42'); B.add(x, 0.95, y, 0.35, 0.3, 0.35, '#4aaa4a'); }
     }[ch];
     if (mebel) mebel();

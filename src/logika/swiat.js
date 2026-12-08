@@ -25,7 +25,8 @@ export function moznaWejsc(mapa, x, y, G) {
   const k = kafel(mapa, x, y);
   if (k === null || npcNa(mapa, x, y, G)) return false;
   if (k === '~') return !!MAPY[mapa].morze;              // po morzu pływa się łódką
-  if (WARUNKOWE[k]) return !!G.flagi[WARUNKOWE[k]];      // zboże, pęknięta skała, zawał
+  const war = (MAPY[mapa].warunki || {})[k] || WARUNKOWE[k];
+  if (war) return !!G.flagi[war];                         // zboże, pęknięta skała, zawał, drzwi laboratorium
   return !SOLIDNE.has(k);
 }
 
