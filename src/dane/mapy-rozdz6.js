@@ -66,7 +66,7 @@ export const MAPY_R6 = {
       'R...S......=......S....R',
       'R..........=...........R',
       'R..LL......=......LL...R',
-      'R..LL......=......LL...R',
+      'R..LL......=......LL....',
       'R..........=...........R',
       'R..BBBB....=....,,,,...R',
       'R..BBBB....=....,,,,...R',
@@ -81,6 +81,8 @@ export const MAPY_R6 = {
       { x: 3, y: 11, w: 4, h: 3, dach: '#a05030', drzwi: [4, 13], do: 'dom_wulkanowo', komin: true }],
     przejscia: [
       { x: 11, y: 17, kier: 'down', do: 'pustkowia', tx: 9, ty: 0 },
+      { x: 23, y: 9, kier: 'right', do: 'przelecz', tx: 0, ty: 8, wymaga: 'smok_obudzony',
+        bez: ['Droga na wschód, na MROŹNĄ PRZEŁĘCZ, jest zasypana gorącym popiołem.', 'Ziemia drży od wiercenia pod Kalderą… Najpierw trzeba to zatrzymać.'] },
       { x: 11, y: 0, kier: 'up', do: 'kaldera', tx: 11, ty: 19, wymaga: 'odznaka_ognia',
         bez: ['STRAŻNIK WULKANU: Stój! Ścieżka do SMOCZEJ KALDERY jest niebezpieczna.', 'Przepuszczam tylko trenerów z ODZNAKĄ OGNIA od kowala Bogdana.'] }],
     tabliczki: {

@@ -32,7 +32,7 @@ export function zbudujMape(m, flagi = {}) {
   }
   // duża płaszczyzna pod spodem (horyzont)
   if (!m.wnetrze) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: m.teren === 'popiol' ? '#5a504a' : '#4a8a3e' }));
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: m.teren === 'popiol' ? '#5a504a' : m.teren === 'snieg' ? '#d8e4ec' : '#4a8a3e' }));
     p.rotation.x = -Math.PI / 2; p.position.set(m.w / 2, -1.05, m.h / 2); p.receiveShadow = true; g.add(p);
   }
   return g;
@@ -73,8 +73,13 @@ function dwor(m, B, D, W) {
       if (r > 0.9) LW.add(x + (r2 - 0.5) * 0.5, -0.1, y + (r - 0.9) * 4 - 0.2, 0.25, 0.12, 0.25, '#fff080');   // bąbel
       continue;
     }
-    const popiol = m.teren === 'popiol';
-    const grunt = ch === 'p' ? odcien('#e8d8a0', r, 0.06) : popiol ? odcien('#9a9088', r, 0.1) : odcien('#80c868', r, 0.12);
+    if (ch === 'i') {   // lód: gładka, jasnoniebieska tafla z białymi rysami
+      B.add(x, -0.5, y, 1, 1, 1, odcien('#a8d8f0', r, 0.05));
+      if (r > 0.5) D.add(x - 0.1, 0.005, y + (r2 - 0.5) * 0.6, 0.6, 0.01, 0.04, '#f0faff');
+      continue;
+    }
+    const popiol = m.teren === 'popiol', snieg = m.teren === 'snieg';
+    const grunt = ch === 'p' ? odcien('#e8d8a0', r, 0.06) : popiol ? odcien('#9a9088', r, 0.1) : snieg ? odcien('#eef4f8', r, 0.04) : odcien('#80c868', r, 0.12);
     B.add(x, -0.5, y, 1, 1, 1, grunt);   // trawa albo piasek
     if (ch === 'p' && r > 0.85) D.add(x - 0.2, 0.02, y + 0.1, 0.16, 0.05, 0.12, '#f8f0e0');   // muszelka
     if (ch === 'Y') {   // wysokie zboże: złote kłosy (z ODZNAKĄ KŁOSA da się przez nie przejść)
@@ -85,9 +90,9 @@ function dwor(m, B, D, W) {
       if (F.kilof) for (let i = 0; i < 4; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.06, y - 0.3 + szum(y, x + i) * 0.6, 0.18, 0.12, 0.16, '#8a8078');
       else { B.add(x, 0.45, y, 0.9, 0.9, 0.85, odcien('#9a9088', r, 0.1)); D.add(x, 0.5, y + 0.44, 0.06, 0.7, 0.02, '#403830'); D.add(x - 0.15, 0.6, y + 0.44, 0.3, 0.05, 0.02, '#403830'); D.add(x + 0.15, 0.35, y + 0.44, 0.25, 0.05, 0.02, '#403830'); }
     }
-    if (ch === '.' && r > 0.62) for (let i = 0; i < 3; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.07, y - 0.3 + szum(y, x + i) * 0.6, 0.06, 0.14 + r2 * 0.08, 0.06, popiol ? '#6a605a' : '#5aa848');
+    if (ch === '.' && r > 0.62) for (let i = 0; i < 3; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.07, y - 0.3 + szum(y, x + i) * 0.6, 0.06, 0.14 + r2 * 0.08, 0.06, popiol ? '#6a605a' : snieg ? '#c8d8e4' : '#5aa848');
     if (ch === ',') {   // wysoka trawa: gęste źdźbła
-      const k1 = popiol ? '#7a6a60' : '#3f9a3a', k2 = popiol ? '#5a4c44' : '#2f8030';   // na popiele: suche, szare krzaki
+      const k1 = popiol ? '#7a6a60' : snieg ? '#a8c0b8' : '#3f9a3a', k2 = popiol ? '#5a4c44' : snieg ? '#e8f0f4' : '#2f8030';   // na popiele: suche, szare krzaki
       for (let i = 0; i < 9; i++) { const a = szum(x * 3 + i, y), b = szum(y * 3 + i, x); D.add(x - 0.4 + a * 0.8, 0.2, y - 0.4 + b * 0.8, 0.1, 0.4 + a * 0.2, 0.1, i % 2 ? k1 : k2); }
       B.add(x, 0.1, y, 0.92, 0.2, 0.92, odcien(k1, r, 0.1));
     }
@@ -97,7 +102,8 @@ function dwor(m, B, D, W) {
       if (r > 0.5) D.add(x - 0.2, 0.66, y + 0.3, 0.1, 0.1, 0.1, '#e04040');
     } else if (ch === 'T') {
       const s = 0.9 + r * 0.25; B.add(x, 0.35, y, 0.28, 0.7, 0.28, '#7a4a2a');
-      B.add(x, 0.95, y, 0.98 * s, 0.55, 0.98 * s, odcien('#2f7a3a', r2, 0.1)); B.add(x, 1.4, y, 0.72 * s, 0.42, 0.72 * s, odcien('#3a8a42', r)); B.add(x, 1.74, y, 0.4 * s, 0.3, 0.4 * s, '#4a9a4a');
+      B.add(x, 0.95, y, 0.98 * s, 0.55, 0.98 * s, odcien('#2f7a3a', r2, 0.1)); B.add(x, 1.4, y, 0.72 * s, 0.42, 0.72 * s, odcien('#3a8a42', r)); B.add(x, 1.74, y, 0.4 * s, 0.3, 0.4 * s, snieg ? '#f4f8fc' : '#4a9a4a');
+      if (snieg) { D.add(x, 1.2, y, 0.9 * s, 0.06, 0.9 * s, '#f4f8fc'); D.add(x, 1.62, y, 0.66 * s, 0.06, 0.66 * s, '#f4f8fc'); }
     }
     if (ch === 'j') {   // kamienna pochodnia; po zapaleniu – płomień (żółty środek w świecącej siatce)
       B.add(x, 0.15, y, 0.6, 0.3, 0.6, '#5a524c'); B.add(x, 0.7, y, 0.3, 0.9, 0.3, '#6a625a'); B.add(x, 1.2, y, 0.5, 0.15, 0.5, '#3a3430');
@@ -126,8 +132,9 @@ function dwor(m, B, D, W) {
 function budynek(b, B, D) {
   const cx = b.x + (b.w - 1) / 2, cz = b.y + (b.h - 1) / 2, fz = b.y + b.h - 0.5, kolor = b.dach;
   const sciana = { warsztat: '#d8d0c0', stodola: '#a83a2a', kopalnia: '#7a6a58', stacja: '#b8c0c8', latarnia: '#f4f0e8', przystan: '#e0e8f0',
-    nowokulf: '#58606c', kuznia: '#5a4c44', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
+    nowokulf: '#58606c', kuznia: '#5a4c44', lodowisko: '#d8e8f4', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
   if (MIASTO.includes(b.rodzaj)) return miejski(b, B, D, cx, cz, fz, sciana);
+  if (b.rodzaj === 'jaskinia') return jaskinia(b, B, D, cx, cz, fz);
   B.add(cx, WYS_SCIANY / 2, cz, b.w, WYS_SCIANY, b.h, sciana);
   B.add(cx, 0.08, cz, b.w + 0.06, 0.16, b.h + 0.06, '#b0a890');
   if (b.rodzaj === 'wiatrak') return wiatrak(b, B, D, cx, cz);
@@ -149,6 +156,10 @@ function budynek(b, B, D) {
   if (b.rodzaj === 'latarnia') { B.add(cx, WYS_SCIANY + 1.6, cz, 1.4, 3.0, 1.4, '#f4f0e8'); for (let i = 0; i < 3; i++) B.add(cx, WYS_SCIANY + 0.4 + i * 1.0, cz, 1.46, 0.3, 1.46, '#e03030'); B.add(cx, WYS_SCIANY + 3.35, cz, 1.0, 0.5, 1.0, '#f8e870'); B.add(cx, WYS_SCIANY + 3.75, cz, 1.2, 0.3, 1.2, '#303030'); }
   if (b.rodzaj === 'stacja') { B.add(cx + 1, WYS_SCIANY + 1.4, cz, 0.15, 1.6, 0.15, '#606870'); B.add(cx + 1, WYS_SCIANY + 2.25, cz, 0.6, 0.3, 0.6, '#f040a0'); D.add(dx, 1.25, fz + 0.04, 1.6, 0.25, 0.04, '#303840'); D.add(dx, 1.25, fz + 0.07, 1.3, 0.08, 0.02, '#40e0a0'); }
   if (b.rodzaj === 'przystan') { D.add(dx, 1.25, fz + 0.04, 1.2, 0.3, 0.04, '#2a6a9a'); D.add(dx + 1.5, 0.6, fz + 0.1, 0.4, 0.4, 0.06, '#f0f0f0'); D.add(dx + 1.5, 0.6, fz + 0.14, 0.2, 0.2, 0.04, '#e03030'); }
+  if (b.rodzaj === 'lodowisko') {   // szyld z płatkiem śniegu i sople pod dachem
+    D.add(dx, 1.25, fz + 0.04, 1.4, 0.3, 0.04, '#2a5a9a'); D.add(dx, 1.25, fz + 0.07, 0.24, 0.06, 0.02, '#ffffff'); D.add(dx, 1.25, fz + 0.07, 0.06, 0.24, 0.02, '#ffffff');
+    for (let x = b.x; x < b.x + b.w; x++) D.add(x + 0.2, WYS_SCIANY - 0.1, fz + 0.12, 0.08, 0.2 + szum(x, 3) * 0.2, 0.08, '#c8e8ff');
+  }
   if (b.rodzaj === 'kuznia') {   // kowadło przed wejściem, szyld z młotem i żarzące się okienko pieca
     D.add(dx + 1.6, 0.2, fz + 0.55, 0.3, 0.4, 0.3, '#303030'); D.add(dx + 1.6, 0.45, fz + 0.55, 0.6, 0.15, 0.3, '#404040');
     D.add(dx, 1.25, fz + 0.04, 1.2, 0.3, 0.04, '#2a2020'); D.add(dx - 0.2, 1.25, fz + 0.07, 0.5, 0.1, 0.02, '#c0c0c0'); D.add(dx + 0.1, 1.25, fz + 0.07, 0.08, 0.25, 0.02, '#a07040');
@@ -184,6 +195,12 @@ function miejski(b, B, D, cx, cz, fz, sciana) {
   if (b.rodzaj === 'wiezowiec') B.add(cx, H + 0.4, cz, 1.0, 0.6, 1.0, '#909aa4');   // maszynownia windy
 }
 
+function jaskinia(b, B, D, cx, cz, fz) {   // skalny pagórek z czarnym otworem i czapą śniegu (bez ścian domu)
+  for (let i = 0; i < 4; i++) { const s = 1 - i * 0.2; B.add(cx, 0.4 + i * 0.6, cz - i * 0.15, b.w * s, 0.7, b.h * s, odcien('#8a8a94', i / 4, 0.15)); }
+  B.add(cx, 2.55, cz - 0.5, b.w * 0.35, 0.25, b.h * 0.35, '#f4f8fc');
+  const dx = b.drzwi[0]; D.add(dx, 0.5, fz + 0.03, 0.9, 1.0, 0.04, '#101418'); D.add(dx, 1.05, fz + 0.04, 1.1, 0.12, 0.04, '#c8e8ff');
+}
+
 function wiatrak(b, B, D, cx, cz) {   // okrągła wieża z czterema skrzydłami (bez drzwi)
   for (let i = 0; i < 5; i++) { const s = 2.4 - i * 0.3; B.add(cx, 0.4 + i * 0.6, cz, s, 0.6, s, i % 2 ? '#e8dcc0' : '#f0e8d0'); }
   B.add(cx, 3.3, cz, 1.0, 0.5, 1.0, '#8a6a4a');
@@ -210,7 +227,7 @@ function wnetrze(m, B, D) {
       for (const a of [-0.47, 0.47]) B.add(x + a, 0.3, y, 0.06, 0.6, 1, '#505860');
       continue;
     }
-    B.add(x, -0.5, y, 1, 1, 1, x % 2 ? odcien(pd, r, 0.06) : odcien(pd, 0.3 + r * 0.3, 0.1));
+    if (ch !== 'i') B.add(x, -0.5, y, 1, 1, 1, x % 2 ? odcien(pd, r, 0.06) : odcien(pd, 0.3 + r * 0.3, 0.1));
     if (ch === 'E') { D.add(x, 0.02, y - 0.2, 0.8, 0.04, 0.5, '#c03030'); continue; }
     const mebel = {
       k: () => { B.add(x, 0.45, y, 1, 0.9, 0.8, '#c88850'); B.add(x, 0.92, y, 1.02, 0.06, 0.86, '#f0e0c0'); },
@@ -221,7 +238,8 @@ function wnetrze(m, B, D) {
       r: () => { B.add(x, 0.9, y, 0.95, 1.8, 0.5, '#8a5a30'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) D.add(x - 0.33 + j * 0.22, 0.3 + i * 0.42, y + 0.2, 0.14, 0.3, 0.12, ['#d04040', '#4060c0', '#40a060', '#e0b040'][(i + j + x) % 4]); },
       h: () => { B.add(x, 0.5, y, 0.8, 1.0, 0.7, '#f0f0f0'); D.add(x, 1.05, y, 0.6, 0.1, 0.5, '#e03040'); for (let j = 0; j < 3; j++) D.add(x - 0.2 + j * 0.2, 1.15, y, 0.14, 0.14, 0.14, '#ffffff'); },
       w: () => { B.add(x, 0.45, y, 0.98, 0.9, 0.8, '#9a7048'); B.add(x, 0.93, y, 1, 0.06, 0.82, '#6a4a30'); D.add(x - 0.2, 1.0, y, 0.3, 0.08, 0.1, '#c0c0c0'); D.add(x + 0.25, 1.0, y + 0.1, 0.1, 0.1, 0.25, '#e03030'); },
-      R: () => { const h = 1.4 + r * 0.6; B.add(x, h / 2 - 0.02, y, 1, h, 1, odcien('#6a5a4a', r, 0.15)); if (r > 0.6) D.add(x, h * 0.6, y + 0.51, 0.2, 0.15, 0.02, '#f0d040'); },
+      R: () => { if (m.teren === 'lod') { B.add(x, 0.3, y, 0.9, 0.6, 0.9, odcien('#90a8bc', r, 0.12)); B.add(x, 0.65, y, 0.7, 0.12, 0.7, '#f4f8fc'); return; }   // na lodzie: niski, ośnieżony głaz (nie zasłania)
+        const h = 1.4 + r * 0.6; B.add(x, h / 2 - 0.02, y, 1, h, 1, odcien('#6a5a4a', r, 0.15)); if (r > 0.6) D.add(x, h * 0.6, y + 0.51, 0.2, 0.15, 0.02, '#f0d040'); },
       Z: () => { const war = (m.warunki || {}).Z;
         if (war) {   // laserowa bariera (laboratorium): po wyłączeniu zostają tylko słupki
           for (const a of [-0.45, 0.45]) B.add(x + a, 0.5, y, 0.1, 1.0, 0.1, '#505860');
@@ -230,6 +248,7 @@ function wnetrze(m, B, D) {
         }
         if (!F.zawal_usuniety) for (let i = 0; i < 5; i++) B.add(x - 0.3 + szum(x + i, y) * 0.6, 0.2 + i * 0.12, y - 0.2 + szum(y + i, x) * 0.4, 0.5, 0.4, 0.5, odcien('#7a6a58', szum(i, x), 0.15)); else D.add(x, 0.04, y, 0.8, 0.08, 0.6, '#5a4a38'); },
       v: () => { const wl = F[DZWIGNIA_FLAGA[m.id] || 'zawal_usuniety']; B.add(x, 0.4, y, 0.5, 0.8, 0.4, '#707070'); B.add(x, 0.95, y + (wl ? -0.1 : 0.1), 0.08, 0.6, 0.08, '#c0c0c0'); D.add(x, 1.25, y + (wl ? -0.2 : 0.2), 0.16, 0.16, 0.16, wl ? '#40c040' : '#e03030'); },
+      i: () => { B.add(x, -0.5, y, 1, 1.02, 1, odcien('#b8e0f4', r, 0.05)); if (r > 0.6) D.add(x, 0.02, y, 0.7, 0.01, 0.04, '#f4fcff'); },
       L: () => { B.add(x, -0.6, y, 1, 0.2, 1, '#2a2020'); LW.add(x, -0.25, y, 0.9, 0.3, 0.9, odcien('#f06018', r, 0.15)); },
       o: () => { B.add(x, 0.1, y, 0.8, 0.2, 0.8, '#606870'); B.add(x, 0.75, y, 0.6, 1.1, 0.6, '#a0e0f0'); B.add(x, 1.35, y, 0.8, 0.15, 0.8, '#606870'); D.add(x, 0.75, y, 0.3, 0.3, 0.3, ['#c080ff', '#80e080', '#f0a040'][(x + y) % 3]); },
       P: () => { B.add(x, 0.2, y, 0.4, 0.4, 0.4, '#c06030'); B.add(x, 0.6, y, 0.6, 0.5, 0.6, '#3a9a42'); B.add(x, 0.95, y, 0.35, 0.3, 0.35, '#4aaa4a'); }

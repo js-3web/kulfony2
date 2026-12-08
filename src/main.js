@@ -11,7 +11,7 @@ import { walka, nauczRuchu } from './logika/walka.js';
 import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow } from './logika/walka2.js';
 import { RUCHY } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
-import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy } from './logika/swiat.js';
+import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { ustawLosowanie, wylecz } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
@@ -22,7 +22,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.6.0';   // KULFONY 2, etap 6: Wulkanowo (rozdział 6)
+export const WERSJA = '2.7.0';   // KULFONY 2, etap 7: Mroźnica (rozdział 7)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -235,6 +235,7 @@ function interakcja() {
   if (co.kafel === 'v') return skrypt(() => SKRYPTY.dzwignia(G, port, co.x, co.y));
   if (co.kafel === 'j') return skrypt(() => SKRYPTY.pochodnia(G, port, co.x, co.y));
   const opisy = { C: 'Pęknięta skała. Gdyby tak mieć KILOF…', Y: 'Zboże jest wyższe od ciebie! Bez ODZNAKI KŁOSA nie przejdziesz.', Z: G.mapa === 'lab1' ? 'Laserowa bariera! Brzęczy groźnie. Może te przyciski pod ścianami coś zmienią?' : 'Zawał! Gruz zasypał korytarz. Może te dźwignie coś pomogą?',
+    i: 'Gładki jak szkło LÓD. Kto na niego wejdzie, ten jedzie, aż się w coś nie stuknie!',
     L: 'LAWA! Bulgocze i syczy. Lepiej nie podchodzić bliżej.',
     o: 'Szklana kapsuła. W środku śpi sklonowany Kulfon… Brrr.', R: 'Lita skała.', b: 'Czerwona boja.', '~': 'Woda jest czyściutka. Coś w niej pluska...', r: 'Półka pełna książek o Kulfonach.', s: 'Szafa. Same ubrania.', l: 'Łóżko. Ale jeszcze nie pora spać!',
     q: G.mapa === 'dom_babci' ? 'Garnek pełen pierogów. Pachnie jagodami!' : 'Kuchenka. Ktoś tu gotował zupę.', w: 'Stół z narzędziami. Młotki, śrubki, gwoździe…', h: 'Maszyna lecząca. Tylko pielęgniarka umie ją obsługiwać.',
@@ -247,7 +248,11 @@ function aktualizujGre(dt) {
   if (R.bum) R.bum = Math.max(0, R.bum - dt);
   if (R.idzie) {
     const k = R.kulfon; if (k) k.idzie = !przesun(k, k.x, k.y, dt) && k.idzie;
-    if (przesun(R, G.x, G.y, dt)) { R.idzie = false; if (k) { k.fx = k.x; k.fy = k.y; k.idzie = false; } poKroku(); }
+    if (przesun(R, G.x, G.y, dt)) {
+      R.idzie = false; if (k) { k.fx = k.x; k.fy = k.y; k.idzie = false; }
+      if (!Online.bog && slizgaSie(G)) sprobujIsc(G.kier);   // lód: jedziemy dalej bez zatrzymania
+      else poKroku();
+    }
   }
   if (wyscig) pilnujWyscigu();
   if (Online.tryb === 'podglad' && Online.sledzony) sledzKamera();
