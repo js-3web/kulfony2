@@ -9,6 +9,7 @@ import { paczka, odcien, szum } from './woksele.js';
 const OBRZEZE = 4, WYS_SCIANY = 1.5;
 
 function kafelZ(m, x, y) {   // poza mapą: drogi/woda/piasek ciągną się dalej, reszta to las (albo skały)
+  for (const z of m.zmiany || []) if (F[z.flaga] && z.kafle[x + ',' + y]) return z.kafle[x + ',' + y];   // np. nowy most po finale
   if (y >= 0 && y < m.h && x >= 0 && x < m.w) return m.kafle[y][x];
   const k = m.kafle[Math.max(0, Math.min(m.h - 1, y))][Math.max(0, Math.min(m.w - 1, x))];
   return '=~p'.includes(k) ? k : (m.obrzeze || 'T');

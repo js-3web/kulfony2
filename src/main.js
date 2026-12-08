@@ -22,7 +22,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.9.0';   // KULFONY 2, etap 9: Liga Zarzecza i finał (cała gra)
+export const WERSJA = '2.10.0';   // KULFONY 2, etap 10: gra po finale (most, rewanże, klony w laboratorium, pełny KULFODEKS)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.

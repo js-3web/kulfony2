@@ -55,6 +55,21 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - **Pasterz Wojtek** daje RÓG PASTERSKI i uczy melodii SOL – MI – DO.
 - **Lodowa Jaskinia** na przełęczy (wejście tylko z ODZNAKĄ LODU): druga zagadka lodowa, kierowniczka Roza z zamrażarką NOWOKULF, a po walce – melodia na rogu budzi legendarnego **MAMUTONISA**.
 
+## Etap 8 – Orle Szczyty (rozdział 8)
+- Z Mroźnicy (po przebudzeniu mamuta) na północ: **Orle Szczyty** → **Gniazdowo** z areną. **Mistrz Gór Zenon** → ODZNAKA SZCZYTU (ósma).
+- **Orle Gniazdo**: finał z **dr. Klonowskim** 👬 – walka 2 na 2. Z bratem online walczycie razem; grając samemu pomaga **młody Jarek** z PUSZKIEM (sterowany przez komputer). Po wygranej legendarny **ORROS** jest wolny.
+
+## Etap 9 – Liga Zarzecza (finał)
+- Z Gniazdowa (po pokonaniu doktora) **Droga Zwycięzców** → **Pałac Ligi**: hol, 4 komnaty mistrzów (Wiktoria, Gerwazy, Lilianna, Bolesław) i komnata **Czempiona – wujka Jacka**. Drzwi dalej otwierają się po wygranej, przegrana = Liga od początku.
+- Po finale: SALA SŁAWY, prezenty **CZIKULINDA** (od policji) i **PUSZEK** (od taty), lv 50.
+
+## Etap 10 – gra po finale
+- **MOST IMIENIA gracza** w Radzyniowie – wujek Jacek z całą wsią odbudował most przez WIELKĄ RZEKĘ.
+- **Rewanże z liderami** (wszystkich 8): drużyna na poziomie 55–60, raz dziennie, za wygraną SUPERMIKSTURA ×2 i podwójne KD.
+- **Zamknięte laboratorium w Hrubieszawie**: w rozbitych kapsułach czekają klony starterów (ŻARUŚ, WYDRUŚ, MCHUŚ, lv 40) – dzięki nim KULFODEKS da się skończyć bez wymiany z bratem.
+- **Profesor Gałązka** liczy KULFODEKS (pod koniec mówi, kogo brakuje). Za wszystkie 63 Kulfony: plansza KULFODEKS UKOŃCZONY i **ZŁOTA KULA ×3** (łapie każdego Kulfona za pierwszym razem).
+- Rodzina w Kulfonowie i Radzyniowie gratuluje Czempionowi.
+
 Strzałki/WASD – chodzenie · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · kółko myszy – przybliżenie.
 Na ekranie dotykowym pojawia się krzyżak i przyciski A/B/START.
 
@@ -93,8 +108,8 @@ bez przeglądarki – i łatwo kiedyś zmienić grafikę bez psucia zasad. Walka
 
 ## Testy
 ```
-node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 35 testów logiki (≈3 s)
-node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9 w przeglądarce i test online w 3 kartach (Playwright, ≈25 min)
+node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 37 testów logiki (≈4 s)
+node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9 i gry po finale w przeglądarce i test online w 3 kartach (Playwright, ≈27 min)
 ```
 - `tests/walidator-map.mjs` – wymiary map, znane kafle, budynki i drzwi, przejścia z drogą powrotną, osiągalność wszystkiego od startu, czy każdy Kulfon da się zdobyć.
 - `tests/logika.test.mjs` – walka, łapanie, przegrana, zapis i naprawa zepsutych zapisów, trenerzy, fabuła od profesora do wujka Jacka, **symulacja balansu** (czy każdy starter ma szansę z trenerami).
@@ -102,6 +117,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-zarzecze.mjs` – rozdziały 1–4: zrzuty i FPS z każdej mapy, zboże, dźwignie w kopalni, regaty, PIEŚŃ FAL.
 - `tests/e2e-hrubieszawa.mjs` – rozdział 5: zrzuty i FPS, pościg za Puszkiem, odznaka, miotła i kod, bariera w laboratorium, boss.
 - `tests/e2e-liga.mjs` – rozdział 9: Droga Zwycięzców, hol, 5 komnat przez drzwi jak gracz, Czempion, prezenty.
+- `tests/e2e-po-finale.mjs` – gra po finale: most, klon złapany ZŁOTĄ KULĄ, rewanż z Haliną (raz dziennie), pełny KULFODEKS u profesora.
 - `tests/e2e-szczyty.mjs` – rozdział 8: droga na szczyty, zrzuty i FPS, Zenon, finał 2 na 2 z sojusznikiem, ORROS.
 - `tests/e2e-mroznica.mjs` – rozdział 7: droga na przełęcz, zrzuty i FPS, jazda po lodzie, Ola, róg, Roza, mamut.
 - `tests/e2e-wulkanowo.mjs` – rozdział 6: zamknięta i otwarta droga na północ, zrzuty i FPS, Kowal Bogdan, strażnik, pochodnie, smok.

@@ -173,6 +173,8 @@ export const MAPY = {
       { x: 0, y: 8, kier: 'left', do: 'droga', tx: 35, ty: 7 },
       { x: 22, y: 8, kier: 'right', do: 'trzcinowy', tx: 0, ty: 7, przeprawa: true, wymaga: 'tratwa', skrypt: 'most' }],
     tabliczki: { '21,7': 'most' },
+    // po finale Ligi: nowy most (tylko wygląd – przejście dalej jest z pomostu 22,8)
+    zmiany: [{ flaga: 'most_otwarty', kafle: { '22,8': 'm', '23,8': 'm', '24,8': 'm', '25,8': '=', '26,8': '=', '27,8': '=', '28,8': '=', '29,8': '=' } }],
     spotkania: { szansa: 0.12, lista: [['kicajek', 4, 6, 30], ['cwirka', 4, 6, 25], ['rechotek', 4, 6, 20], ['ryjek', 5, 7, 20], ['pelzak', 4, 6, 5]] },
     npc: [
       { id: 'pysiulec', x: 2, y: 5, kier: 'down', szablon: 'olddog', paleta: ['#c89860', '#f0e0c0', '#202020', '#8a6038'], mowi: ['PYSIULEC, pies babci, chrapie w słońcu.', 'Chrrr... chrrr... (macha ogonem przez sen)'] },
