@@ -26,7 +26,7 @@ export const ODZNAKI = [
   { flaga: 'odznaka_wiatru', nazwa: 'ODZNAKA WIATRU', lider: 'Latarniczka Wanda', miasto: 'Wyspa Mgieł' },
   { flaga: 'odznaka_metropolii', nazwa: 'ODZNAKA METROPOLII', lider: 'Młody Jarek (z przeszłości)', miasto: 'Hrubieszawa' },
   { flaga: 'odznaka_ognia', nazwa: 'ODZNAKA OGNIA', lider: 'Kowal Bogdan', miasto: 'Wulkanowo' },
-  { flaga: 'odznaka_lodu', nazwa: 'ODZNAKA LODU', lider: '?', miasto: 'Mroźnica' },
+  { flaga: 'odznaka_lodu', nazwa: 'ODZNAKA LODU', lider: 'Narciarka Ola', miasto: 'Mroźnica' },
   { flaga: 'odznaka_szczytu', nazwa: 'ODZNAKA SZCZYTU', lider: '?', miasto: 'Gniazdowo' }
 ];
 export const ileOdznak = G => ODZNAKI.filter(o => G.flagi[o.flaga]).length;
@@ -79,6 +79,17 @@ LIDERZY.bogdan = {
   juz: ['KOWAL BOGDAN: Trzy pochodnie, pamiętaj! I uważaj na lawę – lubi buty.']
 };
 const ilePochodni = G => Object.keys(G.flagi).filter(f => f.startsWith('pochodnia_')).length;
+
+LIDERZY.ola = {
+  odznaka: 'odznaka_lodu',
+  trener: { imie: 'NARCIARKA OLA', kd: 3600, druzyna: [['sniezak', 42], ['fokarz', 43], ['pingwinor', 45]],
+    przegrana: ['NARCIARKA OLA: Ale zjazd! Pierwsze miejsce dla ciebie!'], wygrana: ['NARCIARKA OLA: Za szybko w zakręt! Wróć po rozgrzewce.'] },
+  przed: ['NARCIARKA OLA: Dojechałeś aż tutaj po lodzie? Brawo, to połowa sukcesu!', 'Wulkan się obudził, a na przełęczy zrobiło się dziwnie zimno. Ktoś coś zamraża w jaskini…', 'Najpierw jednak zawody. Walczymy o ODZNAKĘ LODU!'],
+  po: ['NARCIARKA OLA: ODZNAKA LODU jest twoja. Z nią odkopiesz wejście do LODOWEJ JASKINI na przełęczy.', 'W jaskini śpi MAMUTONIS. Mówią, że budzi go tylko RÓG PASTERSKI.', 'Pasterz Wojtek mieszka tu w Mroźnicy, w domu z kominem. Idź do niego!'],
+  juz: ['NARCIARKA OLA: Pamiętaj: na lodzie hamują tylko kamienie!']
+};
+export const TRENER_ROZA2 = { imie: 'KIEROWNICZKA ROZA', kd: 2400, druzyna: [['gackor', 41], ['lawosz', 42], ['pingwinor', 43]],
+  przegrana: ['KIEROWNICZKA ROZA: Nie! Znowu?! Doktor mnie zwolni…'], wygrana: ['KIEROWNICZKA ROZA: Zamrażarka zostaje włączona. Do widzenia!'] };
 
 LIDERZY.mlody_jarek = {
   odznaka: 'odznaka_metropolii',
@@ -248,6 +259,43 @@ export const SKRYPTY_ZARZECZA = {
     await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 6</h1><p>Brawo, ${esc(G.imie)}! Smok obudzony, a wiertło NOWOKULF stopione.</p>
       <p>DRAKOKULFON czeka na wyspie pośrodku lawy – możesz spróbować go złapać.</p>
       <p>Dr Klonowski ruszył w góry. Następny cel: <b>Mroźna Przełęcz</b> i mamut z legendy…</p><p class="mrug">naciśnij A</p>`);
+  },
+
+  // --- rozdział 7: pasterz, róg i zamrożony mamut ---
+  async pasterz(G, port) {
+    if (G.flagi.rog) return mowWszystko(port, ['PASTERZ WOJTEK: Pamiętasz melodię? SOL – MI – DO. Jak echo w górach.', 'Zagraj ją przed mamutem, to się obudzi. Tylko się nie wystrasz, jak kichnie!']);
+    if (!G.flagi.odznaka_lodu) return mowWszystko(port, ['PASTERZ WOJTEK: Mamuty? Moja prababcia je pasła! Prawdziwe, kudłate.', 'Ostatni śpi w lodowej jaskini. Ale tam nikogo nie wpuszczają bez ODZNAKI LODU od Oli.']);
+    G.flagi.rog = 1;
+    await mowWszystko(port, ['PASTERZ WOJTEK: Masz ODZNAKĘ LODU? To znaczy, że Ola ci ufa. To i ja zaufam.', 'Weź ten RÓG PASTERSKI. Na nim moja prababcia budziła mamuty po zimie.', 'Melodia jest prosta: SOL – MI – DO. Jak echo w górach.', G.imie + ' otrzymuje RÓG PASTERSKI!']);
+    port.zapisz();
+  },
+  async mamut(G, port) {
+    if (!G.flagi.pokonany_roza2) {
+      await mowWszystko(port, ['W bryle lodu stoi OGROMNY, kudłaty mamut. Śpi. Obok buczy szara maszyna – ZAMRAŻARKA NOWOKULF.', 'KIEROWNICZKA ROZA: Znowu wy?! Jeszcze godzina mrożenia i ISKRA sama wyskoczy z mamuta!', 'Tym razem walczę na serio!']);
+      if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Wycofujesz się, żeby je wyleczyć!');
+      const w = await port.walka({ trener: TRENER_ROZA2, flagi: ['pokonany_roza2'] });
+      if (w !== 'wygrana') return;
+      G.flagi.pokonany_roza2 = 1;
+      await mowWszystko(port, ['Wyłączasz ZAMRAŻARKĘ. Lód wokół mamuta zaczyna trzeszczeć…', 'Ale mamut śpi dalej. Potrzebna jest pobudka!']);
+      port.zapisz();
+    }
+    if (!G.flagi.rog) return mowWszystko(port, ['Mamut śpi jak kamień. Chrapie tak, że sypią się sople.', 'Pasterz z Mroźnicy podobno ma coś, co budzi mamuty…']);
+    await port.mow('Bierzesz RÓG PASTERSKI i dmiesz z całych sił…');
+    const nuty = ['DO', 'RE', 'MI', 'FA', 'SOL'], dobra = ['SOL', 'MI', 'DO'];
+    for (let i = 0; i < 3; i++) {
+      const c = await port.wybierz(nuty, { tytul: 'Nuta ' + (i + 1) + ' z 3', kolumny: 5 });
+      if (c < 0) return;
+      await port.anim('nuta', { i: c });
+      if (nuty[c] !== dobra[i]) return mowWszystko(port, ['♪ ' + nuty[c] + '… Mamut przewraca się na drugi bok i chrapie dalej.', 'To chyba nie ta melodia. (Pasterz mówił: SOL – MI – DO)']);
+    }
+    G.flagi.mamut_obudzony = 1; delete G.flagi.spi_mamutonis; port.odswiezMape();
+    await port.anim('trzesienie', {});
+    await mowWszystko(port, ['♪ SOL – MI – DO ♪ …echo niesie się po całej jaskini.', 'KRRRAK! Lód pęka na tysiąc kawałków! MAMUTONIS otwiera oczy… i KICHA.', 'Kichnięcie wywiewa KIEROWNICZKĘ ROZĘ i jej ludzi aż na przełęcz!',
+      'KIEROWNICZKA ROZA (z daleka): Doktor czeka na ORLICH SZCZYTACH! Tam nas nie powstrzymacie!']);
+    port.zapisz();
+    await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 7</h1><p>Brawo, ${esc(G.imie)}! MAMUTONIS obudzony, zamrażarka NOWOKULF wyłączona.</p>
+      <p>Mamut czeka w jaskini – możesz spróbować go złapać.</p>
+      <p>Ostatnia ISKRA LEGEND jest u orła z <b>Orlich Szczytów</b>. Tam czeka dr Klonowski…</p><p class="mrug">naciśnij A</p>`);
   },
 
   // --- rozdział 4: zatoka i legenda ---

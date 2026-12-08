@@ -1,9 +1,9 @@
 // Stałe fabuły etapu 1 (osobny plik, żeby walidator map mógł je czytać bez reszty gry).
 export const STARTERY = ['zarus', 'wydrus', 'mchus'];
 export const POZIOM_STARTERA = 5;
-export const ETAP = 6;   // ostatni gotowy rozdział Zarzecza
+export const ETAP = 7;   // ostatni gotowy rozdział Zarzecza
 // Kulfony, które gracz dostaje w fabule (prezenty), oraz te z rozdziałów, których jeszcze nie ma w grze
 // (walidator map nie zgłasza ich jako „nie do zdobycia”; lista maleje z każdym rozdziałem).
 export const PREZENTY_FABULY = [];
-export const JESZCZE_NIEDOSTEPNE = ['puszek', 'czikulinda', 'pingwirek', 'pingwinor',
-  'sniezak', 'sopelek', 'koziorek', 'kozioron', 'sokolik', 'elfik', 'elfira', 'mamutonis', 'orros'];
+export const JESZCZE_NIEDOSTEPNE = ['puszek', 'czikulinda',
+  'koziorek', 'kozioron', 'sokolik', 'elfik', 'elfira', 'orros'];

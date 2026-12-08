@@ -263,7 +263,7 @@ test('Walka 2 na 2: menu – ruch z wyborem celu i zmiana Kulfona', async () => 
 
 
 // ------------------------------------------------------------------ Zarzecze (etap 4: rozdziały 1–4)
-import { LIDERZY, ileOdznak, TRENER_ASYSTENTKA } from '../src/logika/fabula-zarzecze.js';
+import { LIDERZY, ileOdznak, TRENER_ASYSTENTKA, TRENER_ROZA2 } from '../src/logika/fabula-zarzecze.js';
 import { npcWidoczny } from '../src/logika/swiat.js';
 import { wyleczDruzyne, otworzSkrzynie } from '../src/logika/fabula.js';
 const npc = (mapa, id) => MAPY[mapa].npc.find(n => n.id === id);
@@ -349,7 +349,9 @@ test('Balans: liderzy Zarzecza są do pokonania drużyną z rozdziału', async (
     wanda: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 27], ['kamyczek', 25], ['fokus', 25]],
     mlody_jarek: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 32], ['glazor', 30], ['mewor', 30]],
     asystentka: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 33], ['glazor', 31], ['mewor', 31]],
-    bogdan: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 38], ['glazor', 36], ['mewor', 36]]
+    bogdan: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 38], ['glazor', 36], ['mewor', 36]],
+    ola: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 43], ['glazor', 41], ['mewor', 41]],
+    roza2: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 44], ['glazor', 42], ['mewor', 42]]
   };
   const wynik = {};
   for (const [lid, d] of Object.entries(druzyny)) for (const s of ['zarus', 'wydrus', 'mchus']) {
@@ -358,7 +360,7 @@ test('Balans: liderzy Zarzecza są do pokonania drużyną z rozdziału', async (
       const G = nowyStan('SYM'); G.plecak.mikstura = 3;
       for (const [id, l] of d()) G.druzyna.push(stworzKulfona(typeof id === 'string' ? id : id[s], l));
       // rozsądne dziecko wysyła na lidera Kulfona z najskuteczniejszym ruchem (tak radzą trenerzy po drodze)
-      const tr = lid === 'asystentka' ? TRENER_ASYSTENTKA : LIDERZY[lid].trener;
+      const tr = lid === 'asystentka' ? TRENER_ASYSTENTKA : lid === 'roza2' ? TRENER_ROZA2 : LIDERZY[lid].trener;
       const typL = GATUNKI[tr.druzyna[0][0]].typ, ocena = m => Math.max(...m.ruchy.filter(r => RUCHY[r.id].moc).map(r => skutecznosc(RUCHY[r.id].typ, typL)), 0);
       G.druzyna.sort((a, b) => ocena(b) - ocena(a));
       const p = port(); p.G = G;
@@ -425,4 +427,45 @@ test('Wulkanowo: ODZNAKA OGNIA otwiera Kalderę, pochodnie zapala tylko ogień, 
   await SKRYPTY.pochodnia(G, p, ...pochodnie[2]);
   assert.ok(G.flagi.smok_obudzony && p.koniec && npcWidoczny(smok, G), 'smok obudzony, koniec rozdziału 6');
   assert.ok(!npcWidoczny(npc('kaldera', 'kierownik'), G), 'NOWOKULF uciekł');
+});
+
+// Zagadka lodowa: szukamy najkrótszej drogi „jazdami” (każdy ruch to jazda aż do zatrzymania).
+async function drogaPoLodzie(mapa, start, cel, G) {
+  const { dokadDojedzie } = await import('../src/logika/swiat.js');
+  const klucz = p => p.join(','), kolejka = [[start, 0]], byl = new Set([klucz(start)]);
+  while (kolejka.length) {
+    const [p, n] = kolejka.shift();
+    if (p[0] === cel[0] && p[1] === cel[1]) return n;
+    for (const k of ['up', 'down', 'left', 'right']) {
+      const q = dokadDojedzie(mapa, p[0], p[1], k, G);
+      if (q && !byl.has(klucz(q))) { byl.add(klucz(q)); kolejka.push([q, n + 1]); }
+    }
+  }
+  return null;
+}
+
+test('Mroźnica: lód – jazda aż do przeszkody, zagadki na lodowisku i w jaskini mają rozwiązanie', async () => {
+  const { dokadDojedzie, slizgaSie } = await import('../src/logika/swiat.js');
+  const G = nowyStan('FRANEK'); G.mapa = 'lodowisko'; G.flagi.pokonany_lyzwiarka = 1; G.flagi.pokonany_hokeista = 1;
+  assert.deepEqual(dokadDojedzie('lodowisko', 6, 10, 'up', G), [6, 9], 'z wejścia jedzie się w górę aż do kamienia');
+  G.x = 6; G.y = 5; G.kier = 'up'; assert.ok(slizgaSie(G));
+  const n1 = await drogaPoLodzie('lodowisko', [6, 10], [6, 2], G);
+  assert.ok(n1 >= 6, 'do Oli trzeba pokombinować (ruchów: ' + n1 + ')');
+  const n2 = await drogaPoLodzie('jaskinia', [7, 11], [7, 2], G);
+  assert.ok(n2 >= 6, 'do mamuta trzeba pokombinować (ruchów: ' + n2 + ')');
+});
+
+test('Mroźnica: Ola daje ODZNAKĘ LODU, pasterz RÓG, Roza pokonana, SOL–MI–DO budzi MAMUTONISA', async () => {
+  ustawLosowanie(staly(0.3));
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarogrom', 75)); const p = port(); p.G = G;
+  assert.equal(MAPY.wulkanowo.przejscia.find(q => q.do === 'przelecz').wymaga, 'smok_obudzony');
+  assert.equal(MAPY.przelecz.przejscia.find(q => q.do === 'jaskinia').wymaga, 'odznaka_lodu');
+  await SKRYPTY.pasterz(G, p); assert.ok(!G.flagi.rog, 'bez odznaki nie ma rogu');
+  await SKRYPTY.lider(G, p, npc('lodowisko', 'ola')); assert.ok(G.flagi.odznaka_lodu);
+  await SKRYPTY.pasterz(G, p); assert.ok(G.flagi.rog);
+  const zle = port([0]); zle.G = G; await SKRYPTY.mamut(G, zle);
+  assert.ok(G.flagi.pokonany_roza2 && !G.flagi.mamut_obudzony, 'najpierw walka z Rozą, zła nuta nie budzi');
+  const dobre = port([4, 2, 0]); dobre.G = G; await SKRYPTY.mamut(G, dobre);
+  assert.ok(G.flagi.mamut_obudzony && dobre.koniec, 'SOL–MI–DO budzi mamuta, koniec rozdziału 7');
+  assert.ok(npcWidoczny(npc('jaskinia', 'mamutonis'), G) && !npcWidoczny(npc('jaskinia', 'mamut_lod'), G));
 });

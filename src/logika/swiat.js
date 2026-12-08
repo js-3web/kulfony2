@@ -30,6 +30,16 @@ export function moznaWejsc(mapa, x, y, G) {
   return !SOLIDNE.has(k);
 }
 
+// Lód (kafel „i”): kto na niego wejdzie, jedzie dalej w tę samą stronę, aż trafi na zwykły grunt albo przeszkodę.
+export const slizgaSie = (G) => kafel(G.mapa, G.x, G.y) === 'i' && moznaWejsc(G.mapa, G.x + KIER[G.kier][0], G.y + KIER[G.kier][1], G);
+// Gdzie zatrzyma się gracz, który rusza z (x, y) w stronę kier? (do testów i walidatora zagadek lodowych)
+export function dokadDojedzie(mapa, x, y, kier, G) {
+  const [dx, dy] = KIER[kier];
+  if (!moznaWejsc(mapa, x + dx, y + dy, G)) return null;
+  do { x += dx; y += dy; } while (kafel(mapa, x, y) === 'i' && moznaWejsc(mapa, x + dx, y + dy, G));
+  return [x, y];
+}
+
 export function przejscie(mapa, x, y, kier) {
   return MAPY[mapa].przejscia.find(p => p.x === x && p.y === y && p.kier === kier) || null;
 }
