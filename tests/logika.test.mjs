@@ -351,7 +351,8 @@ test('Balans: liderzy Zarzecza są do pokonania drużyną z rozdziału', async (
     asystentka: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 33], ['glazor', 31], ['mewor', 31]],
     bogdan: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 38], ['glazor', 36], ['mewor', 36]],
     ola: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 43], ['glazor', 41], ['mewor', 41]],
-    roza2: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 44], ['glazor', 42], ['mewor', 42]]
+    roza2: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 44], ['glazor', 42], ['mewor', 42]],
+    zenon: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 47], ['glazor', 45], ['mewor', 45]]
   };
   const wynik = {};
   for (const [lid, d] of Object.entries(druzyny)) for (const s of ['zarus', 'wydrus', 'mchus']) {
@@ -468,4 +469,23 @@ test('Mroźnica: Ola daje ODZNAKĘ LODU, pasterz RÓG, Roza pokonana, SOL–MI�
   const dobre = port([4, 2, 0]); dobre.G = G; await SKRYPTY.mamut(G, dobre);
   assert.ok(G.flagi.mamut_obudzony && dobre.koniec, 'SOL–MI–DO budzi mamuta, koniec rozdziału 7');
   assert.ok(npcWidoczny(npc('jaskinia', 'mamutonis'), G) && !npcWidoczny(npc('jaskinia', 'mamut_lod'), G));
+});
+
+test('Orle Szczyty: Zenon daje 8. odznakę, finał 2 na 2 z sojusznikiem, ORROS wolny', async () => {
+  ustawLosowanie(staly(0.3));
+  const { SOJUSZNIK_JAREK, TRENER_KLONOWSKI } = await import('../src/logika/fabula-zarzecze.js');
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarogrom', 80));
+  for (const o of ['odznaka_klosa', 'odznaka_kamienia', 'odznaka_fali', 'odznaka_wiatru', 'odznaka_metropolii', 'odznaka_ognia', 'odznaka_lodu']) G.flagi[o] = 1;
+  const p = port(); p.G = G;
+  assert.equal(MAPY.mroznica.przejscia.find(q => q.do === 'orle_szczyty').wymaga, 'mamut_obudzony');
+  assert.equal(MAPY.gniazdowo.przejscia.find(q => q.do === 'orle_gniazdo').wymaga, 'odznaka_szczytu');
+  await SKRYPTY.lider(G, p, npc('arena', 'zenon')); assert.equal(ileOdznak(G), 8);
+  let opcje = null; p.walka = async o => { opcje = o; return 'wygrana'; };
+  await SKRYPTY.klonowski_final(G, p, npc('orle_gniazdo', 'klonowski_f'));
+  assert.equal(opcje.sojusznik, SOJUSZNIK_JAREK, 'w finale pomaga Młody Jarek (albo brat online)');
+  assert.ok(G.flagi.orros_wolny && p.koniec && npcWidoczny(npc('orle_gniazdo', 'orros'), G) && !npcWidoczny(npc('orle_gniazdo', 'klonowski_f'), G));
+  // prawdziwa walka 2 na 2: gracz (komputerowo) + Młody Jarek przeciw doktorowi i Rozie
+  const { walka2, graczKomputer } = await import('../src/logika/walka2.js');
+  const A = graczKomputer({ imie: 'FRANEK', druzyna: [['zarogrom', 70], ['glazor', 65]] });
+  assert.equal(await walka2({ gracze: [A, graczKomputer(SOJUSZNIK_JAREK)], trener: TRENER_KLONOWSKI }, port()), 'wygrana');
 });

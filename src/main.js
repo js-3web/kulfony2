@@ -8,7 +8,7 @@ import { GATUNKI, PRZEDMIOTY } from './dane/kulfony.js';
 import { ETAP } from './logika/fabula-dane.js';
 import { ODZNAKI, ileOdznak } from './logika/fabula-zarzecze.js';
 import { walka, nauczRuchu } from './logika/walka.js';
-import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow } from './logika/walka2.js';
+import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomputer } from './logika/walka2.js';
 import { RUCHY } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
 import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie } from './logika/swiat.js';
@@ -22,7 +22,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.7.0';   // KULFONY 2, etap 7: Mroźnica (rozdział 7)
+export const WERSJA = '2.8.0';   // KULFONY 2, etap 8: Orle Szczyty (rozdział 8)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -149,7 +149,8 @@ const port = {
     Dzwiek.graj(opt.trener ? 'trener' : 'walka');
     await blysk();
     await zaslona(true, 200);
-    const wynikP = druzyna ? walkaDruzyny(opt, druzyna) : walka(G, opt, port);
+    // brat obok → walka 2 na 2 przez internet; sojusznik w fabule (finał) → 2 na 2 z komputerem; inaczej zwykła walka
+    const wynikP = druzyna ? walkaDruzyny(opt, druzyna) : opt.sojusznik ? walkaZSojusznikiem(opt) : walka(G, opt, port);
     await new Promise(r => setTimeout(r, 30));
     await zaslona(false, 200);
     let wynik = await wynikP;
@@ -706,6 +707,12 @@ async function walkaDruzyny(opt, P) {
     Online.wyslijDo(P.uid, 'w2koniec', { wynik, druzyna: g.druzyna, plecak: g.plecak, kd: g.kd, widziane: g.widziane, flagi: wynik === 'wygrana' ? (opt.flagi || []) : [], przyjazny: !!opt.trener.przyjazny });
   }
   return wynik;
+}
+
+// Finał bez brata: gracz + sojusznik sterowany przez komputer (MŁODY JAREK z PUSZKIEM)
+function walkaZSojusznikiem(opt) {
+  const A = { G, imie: G.imie, akcja: (W, s) => menuWalki2(G, W.sloty[s], celeDla(W, s), port, G.imie), zmiana: async () => port.druzyna(G, 'musisz') };
+  return walka2({ gracze: [A, graczKomputer(opt.sojusznik)], trener: opt.trener }, port);
 }
 
 // Partner: ogląda walkę 2 na 2 „w lustrze” i wybiera ruchy swojego Kulfona

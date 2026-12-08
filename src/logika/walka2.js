@@ -254,6 +254,16 @@ export function automat(W, s) {
   return naj;
 }
 
+// Sojusznik sterowany przez komputer (finał z dr. Klonowskim, gdy brata nie ma obok):
+// opis = { imie, druzyna: [[gatunek, poziom], ...] }. Wybiera najsilniejszy ruch, nowe ruchy dopisuje bez pytania.
+export function graczKomputer(opis) {
+  const G = { imie: opis.imie, druzyna: opis.druzyna.map(([id, l]) => stworzKulfona(id, l)), plecak: {}, kd: 0, widziane: {}, zlapane: {}, flagi: {} };
+  return { G, imie: opis.imie, komputer: true,
+    akcja: async (W, s) => automat(W, s),
+    zmiana: async () => G.druzyna.findIndex(m => m.pz > 0),
+    nauka: async (m, id) => { if (m.ruchy.length < 4) m.ruchy.push({ id, pp: RUCHY[id].pp }); } };
+}
+
 // Lekka kopia Kulfona do wysłania przez internet (do rysowania u partnera)
 export const migawka = m => m ? { id: m.id, nazwa: m.nazwa, lvl: m.lvl, pz: m.pz, maxpz: m.maxpz, pd: m.pd } : null;
 export const migawkaSlotow = W => ({ p: migawka(W.sloty.p), p2: migawka(W.sloty.p2), e: migawka(W.sloty.e), e2: migawka(W.sloty.e2) });
