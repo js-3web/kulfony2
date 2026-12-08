@@ -75,7 +75,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 |---|---|
 | `index.html`, `styl.css` | strona gry i wygląd okienek |
 | `src/main.js` | „klej”: pętla gry, chodzenie, menu START, ekran tytułowy |
-| `src/dane/` | **same dane**: Kulfony i ruchy (`kulfony.js`, Zarzecze: `kulfony-kraina.js`), mapy i postacie (`mapy.js`, Zarzecze: `mapy-zarzecze.js`, Hrubieszawa: `mapy-rozdz5.js`, Wulkanowo: `mapy-rozdz6.js`, Mroźnica: `mapy-rozdz7.js`), obrazki pikseli (`szablony.js`) |
+| `src/dane/` | **same dane**: Kulfony i ruchy (`kulfony.js`, Zarzecze: `kulfony-kraina.js`), mapy i postacie (`mapy.js`, Zarzecze: `mapy-zarzecze.js`, Hrubieszawa: `mapy-rozdz5.js`, Wulkanowo: `mapy-rozdz6.js`, Mroźnica: `mapy-rozdz7.js`, Orle Szczyty: `mapy-rozdz8.js`), obrazki pikseli (`szablony.js`) |
 | `src/logika/` | **zasady gry bez rysowania**: walka, statystyki, zapis, świat (kolizje, trenerzy, trawa), fabuła |
 | `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
@@ -93,7 +93,7 @@ bez przeglądarki – i łatwo kiedyś zmienić grafikę bez psucia zasad. Walka
 
 ## Testy
 ```
-node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 32 testy logiki (≈3 s)
+node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 33 testy logiki (≈3 s)
 node tests/sprawdz.mjs --e2e    # + przejście etapu 1, wycieczka po Zarzeczu i test online w 3 kartach (Playwright, ≈9 min)
 ```
 - `tests/walidator-map.mjs` – wymiary map, znane kafle, budynki i drzwi, przejścia z drogą powrotną, osiągalność wszystkiego od startu, czy każdy Kulfon da się zdobyć.
@@ -101,6 +101,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, wycieczka po Zarzeczu i 
 - `tests/e2e.mjs` – gra przechodzi etap 1 jak gracz (aż do tratwy) i mierzy FPS na każdej mapie.
 - `tests/e2e-zarzecze.mjs` – rozdziały 1–4: zrzuty i FPS z każdej mapy, zboże, dźwignie w kopalni, regaty, PIEŚŃ FAL.
 - `tests/e2e-hrubieszawa.mjs` – rozdział 5: zrzuty i FPS, pościg za Puszkiem, odznaka, miotła i kod, bariera w laboratorium, boss.
+- `tests/e2e-szczyty.mjs` – rozdział 8: droga na szczyty, zrzuty i FPS, Zenon, finał 2 na 2 z sojusznikiem, ORROS.
 - `tests/e2e-mroznica.mjs` – rozdział 7: droga na przełęcz, zrzuty i FPS, jazda po lodzie, Ola, róg, Roza, mamut.
 - `tests/e2e-wulkanowo.mjs` – rozdział 6: zamknięta i otwarta droga na północ, zrzuty i FPS, Kowal Bogdan, strażnik, pochodnie, smok.
 - Balans liderów: test symuluje po 150 walk „rozsądnego dziecka” (starter + 2 Kulfony z okolicy, 3 mikstury) z każdym liderem – każdy starter musi mieć ≥ 25% szans, a lider nie może być za łatwy (średnio ≤ 95%).

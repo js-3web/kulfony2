@@ -52,8 +52,8 @@ export const MAPY_R7 = {
   mroznica: {
     nazwa: 'MROŹNICA', muzyka: 'wioska', niebo: '#e0ecf8', teren: 'snieg',
     kafle: [
-      'TTTTTTTTTTTTTTTTTTTTTTTT',
-      'T......................T',
+      'TTTTTTTTTTT=TTTTTTTTTTTT',
+      'T..........=...........T',
       'T.BBBBB.....BBBBBBB....T',
       'T.BBBBB.....BBBBBBB....T',
       'T.BBDBB.....BBBDBBB....T',
@@ -72,9 +72,12 @@ export const MAPY_R7 = {
       { x: 2, y: 2, w: 5, h: 3, dach: '#e03040', rodzaj: 'centrum', drzwi: [4, 4], do: 'centrum_mroznica' },
       { x: 12, y: 2, w: 7, h: 3, dach: '#3a70b0', rodzaj: 'lodowisko', drzwi: [15, 4], do: 'lodowisko' },
       { x: 3, y: 10, w: 4, h: 3, dach: '#8a5a3a', drzwi: [4, 12], do: 'dom_pasterza', komin: true }],
-    przejscia: [{ x: 0, y: 8, kier: 'left', do: 'przelecz', tx: 25, ty: 8 }],
+    przejscia: [
+      { x: 0, y: 8, kier: 'left', do: 'przelecz', tx: 25, ty: 8 },
+      { x: 11, y: 0, kier: 'up', do: 'orle_szczyty', tx: 12, ty: 24, wymaga: 'mamut_obudzony',
+        bez: ['Droga na ORLE SZCZYTY jest zasypana śniegiem. Z jaskini na przełęczy co chwila sypie lawina…', 'Coś tam się dzieje. Najpierw trzeba sprawdzić LODOWĄ JASKINIĘ.'] }],
     tabliczki: {
-      '4,6': ['MROŹNICA – najzimniejsze miasto Zarzecza.', '← MROŹNA PRZEŁĘCZ', 'Na północy: ORLE SZCZYTY (droga zasypana)'],
+      '4,6': ['MROŹNICA – najzimniejsze miasto Zarzecza.', '← MROŹNA PRZEŁĘCZ', '↑ ORLE SZCZYTY'],
       '19,6': ['LODOWISKO NARCIARKI OLI', '„Kto się nie przewraca, ten nie jeździ!”']
     },
     skrzynie: { '21,11': { flaga: 'skrzynia_mroznica', przedmiot: 'ozywiacz', ile: 2 } },

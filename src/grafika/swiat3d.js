@@ -132,7 +132,7 @@ function dwor(m, B, D, W) {
 function budynek(b, B, D) {
   const cx = b.x + (b.w - 1) / 2, cz = b.y + (b.h - 1) / 2, fz = b.y + b.h - 0.5, kolor = b.dach;
   const sciana = { warsztat: '#d8d0c0', stodola: '#a83a2a', kopalnia: '#7a6a58', stacja: '#b8c0c8', latarnia: '#f4f0e8', przystan: '#e0e8f0',
-    nowokulf: '#58606c', kuznia: '#5a4c44', lodowisko: '#d8e8f4', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
+    nowokulf: '#58606c', kuznia: '#5a4c44', lodowisko: '#d8e8f4', arena: '#b8a890', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
   if (MIASTO.includes(b.rodzaj)) return miejski(b, B, D, cx, cz, fz, sciana);
   if (b.rodzaj === 'jaskinia') return jaskinia(b, B, D, cx, cz, fz);
   B.add(cx, WYS_SCIANY / 2, cz, b.w, WYS_SCIANY, b.h, sciana);
@@ -156,6 +156,10 @@ function budynek(b, B, D) {
   if (b.rodzaj === 'latarnia') { B.add(cx, WYS_SCIANY + 1.6, cz, 1.4, 3.0, 1.4, '#f4f0e8'); for (let i = 0; i < 3; i++) B.add(cx, WYS_SCIANY + 0.4 + i * 1.0, cz, 1.46, 0.3, 1.46, '#e03030'); B.add(cx, WYS_SCIANY + 3.35, cz, 1.0, 0.5, 1.0, '#f8e870'); B.add(cx, WYS_SCIANY + 3.75, cz, 1.2, 0.3, 1.2, '#303030'); }
   if (b.rodzaj === 'stacja') { B.add(cx + 1, WYS_SCIANY + 1.4, cz, 0.15, 1.6, 0.15, '#606870'); B.add(cx + 1, WYS_SCIANY + 2.25, cz, 0.6, 0.3, 0.6, '#f040a0'); D.add(dx, 1.25, fz + 0.04, 1.6, 0.25, 0.04, '#303840'); D.add(dx, 1.25, fz + 0.07, 1.3, 0.08, 0.02, '#40e0a0'); }
   if (b.rodzaj === 'przystan') { D.add(dx, 1.25, fz + 0.04, 1.2, 0.3, 0.04, '#2a6a9a'); D.add(dx + 1.5, 0.6, fz + 0.1, 0.4, 0.4, 0.06, '#f0f0f0'); D.add(dx + 1.5, 0.6, fz + 0.14, 0.2, 0.2, 0.04, '#e03030'); }
+  if (b.rodzaj === 'arena') {   // kamienna arena: dwa maszty z flagami i szyld z górą
+    for (const s of [-1, 1]) { B.add(cx + s * (b.w / 2 - 0.3), WYS_SCIANY + 1.2, fz - 0.2, 0.1, 2.0, 0.1, '#606060'); D.add(cx + s * (b.w / 2 - 0.3) + 0.3, WYS_SCIANY + 1.9, fz - 0.2, 0.5, 0.35, 0.03, s < 0 ? '#e04040' : '#4080e0'); }
+    D.add(dx, 1.25, fz + 0.04, 1.3, 0.35, 0.04, '#4a3a2a'); D.add(dx - 0.15, 1.25, fz + 0.07, 0.3, 0.22, 0.02, '#f0f0f0'); D.add(dx + 0.15, 1.22, fz + 0.07, 0.3, 0.16, 0.02, '#c0c0c0');
+  }
   if (b.rodzaj === 'lodowisko') {   // szyld z płatkiem śniegu i sople pod dachem
     D.add(dx, 1.25, fz + 0.04, 1.4, 0.3, 0.04, '#2a5a9a'); D.add(dx, 1.25, fz + 0.07, 0.24, 0.06, 0.02, '#ffffff'); D.add(dx, 1.25, fz + 0.07, 0.06, 0.24, 0.02, '#ffffff');
     for (let x = b.x; x < b.x + b.w; x++) D.add(x + 0.2, WYS_SCIANY - 0.1, fz + 0.12, 0.08, 0.2 + szum(x, 3) * 0.2, 0.08, '#c8e8ff');

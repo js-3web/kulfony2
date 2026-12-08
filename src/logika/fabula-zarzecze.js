@@ -27,7 +27,7 @@ export const ODZNAKI = [
   { flaga: 'odznaka_metropolii', nazwa: 'ODZNAKA METROPOLII', lider: 'Młody Jarek (z przeszłości)', miasto: 'Hrubieszawa' },
   { flaga: 'odznaka_ognia', nazwa: 'ODZNAKA OGNIA', lider: 'Kowal Bogdan', miasto: 'Wulkanowo' },
   { flaga: 'odznaka_lodu', nazwa: 'ODZNAKA LODU', lider: 'Narciarka Ola', miasto: 'Mroźnica' },
-  { flaga: 'odznaka_szczytu', nazwa: 'ODZNAKA SZCZYTU', lider: '?', miasto: 'Gniazdowo' }
+  { flaga: 'odznaka_szczytu', nazwa: 'ODZNAKA SZCZYTU', lider: 'Mistrz Gór Zenon', miasto: 'Gniazdowo' }
 ];
 export const ileOdznak = G => ODZNAKI.filter(o => G.flagi[o.flaga]).length;
 
@@ -90,6 +90,20 @@ LIDERZY.ola = {
 };
 export const TRENER_ROZA2 = { imie: 'KIEROWNICZKA ROZA', kd: 2400, druzyna: [['gackor', 41], ['lawosz', 42], ['pingwinor', 43]],
   przegrana: ['KIEROWNICZKA ROZA: Nie! Znowu?! Doktor mnie zwolni…'], wygrana: ['KIEROWNICZKA ROZA: Zamrażarka zostaje włączona. Do widzenia!'] };
+
+LIDERZY.zenon = {
+  odznaka: 'odznaka_szczytu',
+  trener: { imie: 'MISTRZ GÓR ZENON', kd: 4000, druzyna: [['sokolik', 46], ['elfira', 47], ['kozioron', 48]],
+    przegrana: ['MISTRZ GÓR ZENON: Wszedłeś na mój szczyt. Pierwszy od trzydziestu lat!'], wygrana: ['MISTRZ GÓR ZENON: Góry uczą pokory. Wróć, gdy złapiesz oddech.'] },
+  przed: ['MISTRZ GÓR ZENON: Smok, mamut… a teraz orzeł. Zbierasz legendy jak znaczki?', 'Na Orlim Gnieździe dr Klonowski zamknął ORROSA w klatce. Kto tam pójdzie, musi być naprawdę silny.', 'Sprawdźmy, czy jesteś gotów. Walczymy o ODZNAKĘ SZCZYTU – ostatnią z ośmiu!'],
+  po: ['MISTRZ GÓR ZENON: Masz ODZNAKĘ SZCZYTU. Masz wszystkie osiem! Góral przepuści cię na Orle Gniazdo.', 'Doktor nie będzie sam. Na szczycie walczy się we dwóch – weź brata, jeśli możesz.', 'A jak nie… góry czasem przysyłają pomoc. Zobaczysz.'],
+  juz: ['MISTRZ GÓR ZENON: Orle Gniazdo jest na północ od wioski. Powodzenia!']
+};
+// Finał z NOWOKULF: doktor i Roza wystawiają po jednym Kulfonie naraz (walka 2 na 2).
+export const TRENER_KLONOWSKI = { imie: 'DR KLONOWSKI I ROZA', kd: 6000, druzyna: [['klonek', 50], ['mglistrach', 50], ['zarogad', 51], ['pingwinor', 51], ['kozioron', 51], ['klonek', 53]],
+  przegrana: ['DR KLONOWSKI: Niemożliwe… Dzieci… i jakiś chłopak z psem… pokonały ULEPSZACZ!'], wygrana: ['DR KLONOWSKI: Nauka zwycięża! Wracajcie do piaskownicy!'] };
+// Gdy brata nie ma w pobliżu, w finale pomaga MŁODY JAREK z PUSZKIEM (sterowany przez komputer)
+export const SOJUSZNIK_JAREK = { imie: 'MŁODY JAREK', druzyna: [['puszek', 47], ['golabek', 45], ['gackor', 45]] };
 
 LIDERZY.mlody_jarek = {
   odznaka: 'odznaka_metropolii',
@@ -296,6 +310,28 @@ export const SKRYPTY_ZARZECZA = {
     await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 7</h1><p>Brawo, ${esc(G.imie)}! MAMUTONIS obudzony, zamrażarka NOWOKULF wyłączona.</p>
       <p>Mamut czeka w jaskini – możesz spróbować go złapać.</p>
       <p>Ostatnia ISKRA LEGEND jest u orła z <b>Orlich Szczytów</b>. Tam czeka dr Klonowski…</p><p class="mrug">naciśnij A</p>`);
+  },
+
+  // --- rozdział 8: klatka ORROSA i finał z dr. Klonowskim ---
+  async klatka(G, port) {
+    return mowWszystko(port, ['W stalowej klatce siedzi OGROMNY orzeł. Pióra ma posklejane szarym pyłem.', 'Do klatki podłączone są kable… prowadzą do dziwnej maszyny: ULEPSZACZ NOWOKULF.', 'ORROS patrzy na ciebie smutno. Trzeba pokonać doktora!']);
+  },
+  async klonowski_final(G, port) {
+    await mowWszystko(port, ['DR KLONOWSKI: Ach, moi mali prześladowcy. Smok, mamut… wszędzie byliście pierwsi.', 'Ale ISKRA ORŁA jest już w ULEPSZACZU. Jeszcze chwila i moje Kulfony będą silniejsze od każdej legendy!',
+      'KIEROWNICZKA ROZA: Doktorze, ich jest… dużo. Może tym razem razem?', 'DR KLONOWSKI: Dobrze, Rozo. Walczymy RAZEM. Dwa na dwa!',
+      'Nagle – BŁYSK! Z ULEPSZACZA wyskakuje iskra, a za nią… MŁODY JAREK z PUSZKIEM!', 'MŁODY JAREK: Maszyna czasu znowu mnie wciągnęła! Ale widzę, że w samą porę. Walczymy razem!']);
+    if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Wycofujesz się, żeby je wyleczyć!');
+    const w = await port.walka({ trener: TRENER_KLONOWSKI, flagi: ['pokonany_klonowski'], sojusznik: SOJUSZNIK_JAREK });
+    if (w !== 'wygrana') return;
+    G.flagi.pokonany_klonowski = 1; G.flagi.orros_wolny = 1; delete G.flagi.spi_orros; port.odswiezMape();
+    await port.anim('trzesienie', {});
+    await mowWszystko(port, ['ULEPSZACZ iskrzy, dymi… i WYBUCHA chmurą kolorowego pyłu!', 'Klatka się otwiera. ORROS rozkłada skrzydła – wiatr przewraca doktora i Rozę na plecy!',
+      'Nad szczytem nadlatuje policyjny śmigłowiec. POLICJANT: Dr Klonowski, jest pan aresztowany!', 'DR KLONOWSKI: Moja ISKRA… moje badania… (zabierają go)',
+      'MŁODY JAREK: No, to moja robota skończona. Maszyna czasu już mnie woła…', 'MŁODY JAREK: Hej, opiekujcie się sobą. I… powiedzcie tacie, że PUSZEK był najlepszym psem na świecie.', 'Błysk – i chłopaka już nie ma. Zostało tylko echo szczekania.']);
+    port.zapisz();
+    await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 8</h1><p>Brawo, ${esc(G.imie)}! Dr Klonowski aresztowany, ORROS wolny, a ISKRY LEGEND bezpieczne.</p>
+      <p>Masz wszystkie 8 odznak Zarzecza. ORROS czeka na Orlim Gnieździe – możesz spróbować go złapać.</p>
+      <p>Przed tobą ostatnie wyzwanie: <b>LIGA ZARZECZA</b>…</p><p class="mrug">naciśnij A</p>`);
   },
 
   // --- rozdział 4: zatoka i legenda ---
