@@ -263,9 +263,9 @@ test('Walka 2 na 2: menu – ruch z wyborem celu i zmiana Kulfona', async () => 
 
 
 // ------------------------------------------------------------------ Zarzecze (etap 4: rozdziały 1–4)
-import { LIDERZY, ileOdznak } from '../src/logika/fabula-zarzecze.js';
+import { LIDERZY, ileOdznak, TRENER_ASYSTENTKA } from '../src/logika/fabula-zarzecze.js';
 import { npcWidoczny } from '../src/logika/swiat.js';
-import { wyleczDruzyne } from '../src/logika/fabula.js';
+import { wyleczDruzyne, otworzSkrzynie } from '../src/logika/fabula.js';
 const npc = (mapa, id) => MAPY[mapa].npc.find(n => n.id === id);
 
 test('Zarzecze: zboże, pęknięta skała, zawał i morze blokują do czasu zdobycia odznaki / KILOFA', () => {
@@ -346,7 +346,9 @@ test('Balans: liderzy Zarzecza są do pokonania drużyną z rozdziału', async (
     halina: lvl => [[{ zarus: 'zarus', wydrus: 'wydrus', mchus: 'mchus' }, 13], ['cwirka', 11], ['polnik', 11]],
     kazimierz: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 17], ['mokruch', 15], ['ryjek', 15]],
     rys: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 22], ['sloneczko', 20], ['kamyczek', 20]],
-    wanda: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 27], ['kamyczek', 25], ['fokus', 25]]
+    wanda: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 27], ['kamyczek', 25], ['fokus', 25]],
+    mlody_jarek: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 32], ['glazor', 30], ['mewor', 30]],
+    asystentka: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 33], ['glazor', 31], ['mewor', 31]]
   };
   const wynik = {};
   for (const [lid, d] of Object.entries(druzyny)) for (const s of ['zarus', 'wydrus', 'mchus']) {
@@ -355,13 +357,14 @@ test('Balans: liderzy Zarzecza są do pokonania drużyną z rozdziału', async (
       const G = nowyStan('SYM'); G.plecak.mikstura = 3;
       for (const [id, l] of d()) G.druzyna.push(stworzKulfona(typeof id === 'string' ? id : id[s], l));
       // rozsądne dziecko wysyła na lidera Kulfona z najskuteczniejszym ruchem (tak radzą trenerzy po drodze)
-      const typL = GATUNKI[LIDERZY[lid].trener.druzyna[0][0]].typ, ocena = m => Math.max(...m.ruchy.filter(r => RUCHY[r.id].moc).map(r => skutecznosc(RUCHY[r.id].typ, typL)), 0);
+      const tr = lid === 'asystentka' ? TRENER_ASYSTENTKA : LIDERZY[lid].trener;
+      const typL = GATUNKI[tr.druzyna[0][0]].typ, ocena = m => Math.max(...m.ruchy.filter(r => RUCHY[r.id].moc).map(r => skutecznosc(RUCHY[r.id].typ, typL)), 0);
       G.druzyna.sort((a, b) => ocena(b) - ocena(a));
       const p = port(); p.G = G;
       const slaby = () => G.druzyna.findIndex(m => m.pz > 0 && m.pz < m.maxpz * 0.3);
       p.plecak = async () => G.plecak.mikstura > 0 && slaby() >= 0 ? { id: 'mikstura', cel: slaby() } : null;
       p.wybierz = async (opcje, o) => o && o.tytul === 'Który ruch?' ? najlepszyRuch(opcje, o) : (o && o.tytul && o.tytul.startsWith('Co zrobi') ? (G.plecak.mikstura > 0 && slaby() >= 0 ? 1 : 0) : 0);
-      if (await walka(G, { trener: LIDERZY[lid].trener }, p) === 'wygrana') wyg++;
+      if (await walka(G, { trener: tr }, p) === 'wygrana') wyg++;
     }
     (wynik[lid] = wynik[lid] || {})[s] = Math.round(wyg / n * 100);
   }
@@ -371,4 +374,34 @@ test('Balans: liderzy Zarzecza są do pokonania drużyną z rozdziału', async (
     const sr = (wynik[l].zarus + wynik[l].wydrus + wynik[l].mchus) / 3;
     assert.ok(sr <= 95, `${l} za łatwy (średnio ${Math.round(sr)}%)`);
   }
+});
+
+test('Hrubieszawa: pościg za PUSZKIEM, odznaka u MŁODEGO JARKA, kod od Henryka, przyciski i boss w laboratorium', async () => {
+  ustawLosowanie(staly(0.3));
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarogrom', 70)); const p = port(); p.G = G;
+  Object.assign(G.flagi, { odznaka_klosa: 1, odznaka_kamienia: 1, odznaka_fali: 1, odznaka_wiatru: 1 });
+  assert.equal(MAPY.portowo.przejscia.find(q => q.do === 'szosa').wymaga, 'odznaka_wiatru', 'do Hrubieszawy dopiero po 4 odznakach');
+  await SKRYPTY.lider(G, p, npc('park', 'mlody_jarek'));
+  assert.ok(!G.flagi.odznaka_metropolii && p.teksty.some(t => /PUSZEK/.test(t)), 'najpierw trzeba złapać Puszka');
+  for (const id of ['puszek_a', 'puszek_b', 'puszek_c']) {
+    const n = npc('park', id); assert.ok(npcWidoczny(n, G), id + ' widoczny we właściwym momencie');
+    await SKRYPTY.puszek(G, p, n); assert.ok(!npcWidoczny(n, G), id + ' ucieka');
+  }
+  assert.ok(G.flagi.puszek_zlapany);
+  await SKRYPTY.lider(G, p, npc('park', 'mlody_jarek'));
+  assert.ok(G.flagi.odznaka_metropolii); assert.equal(ileOdznak(G), 5);
+  const drzwi = MAPY.fabryczna.przejscia.find(q => q.do === 'lab1');
+  assert.equal(drzwi.wymaga, 'kod_lab');
+  await SKRYPTY.henryk(G, p); assert.ok(!G.flagi.kod_lab, 'bez miotły nie ma kodu');
+  await otworzSkrzynie(G, MAPY.fabryczna.skrzynie['12,13'], p);
+  assert.ok(G.flagi.miotla);
+  await SKRYPTY.henryk(G, p); assert.ok(G.flagi.kod_lab);
+  G.mapa = 'lab1';
+  assert.ok(!moznaWejsc('lab1', 5, 4, G), 'bariera laserowa blokuje');
+  await SKRYPTY.dzwignia(G, p, 1, 6);
+  assert.ok(G.flagi.lab_drzwi && moznaWejsc('lab1', 5, 4, G) && !G.flagi.zawal_usuniety);
+  G.mapa = 'lab2'; p.koniec = false;
+  await SKRYPTY.klonowski(G, p, npc('lab2', 'klonowski'));
+  assert.ok(G.flagi.lab_zamkniety && p.koniec, 'boss pokonany, koniec rozdziału 5');
+  assert.ok(!npcWidoczny(npc('lab2', 'klonowski'), G) && npcWidoczny(npc('lab2', 'policjant_lab'), G));
 });

@@ -14,7 +14,7 @@
 // =====================================================================
 
 // Kulfocentrum w każdym mieście wygląda tak samo – robimy kopię z innym id
-const centrum = nazwa => ({
+export const centrum = nazwa => ({
   nazwa, wnetrze: true, muzyka: 'centrum', sciany: '#f8e0e0', podloga: '#e8e0d0',
   kafle: ['###########', '#r__h_h__r#', '#_kkkkkkk_#', '#_________#', '#P_______P#', '#__t___t__#', '#_________#', '#####E#####'],
   wyjscie: [5, 7],
@@ -22,14 +22,14 @@ const centrum = nazwa => ({
     { id: 'pielegniarka', x: 5, y: 1, kier: 'down', wyglad: 'pielegniarka', skrypt: 'pielegniarka' },
     { id: 'sprzedawca', x: 7, y: 1, kier: 'down', wyglad: 'sprzedawca', skrypt: 'sklep' }]
 });
-const domek = (nazwa, npc, sciany = '#f0e0c0') => ({
+export const domek = (nazwa, npc, sciany = '#f0e0c0') => ({
   nazwa, wnetrze: true, muzyka: 'wioska', sciany, podloga: '#b07848',
   kafle: ['#########', '#ss__q_l#', '#_______#', '#__tt___#', '#__tt__P#', '#_______#', '####E####'],
   wyjscie: [4, 6], npc
 });
 
 // Morze rysujemy kodem: ramka ze skał, w środku woda i kilka wysepek / ścianek slalomu
-function morze(w, h, skaly, extra = {}) {
+export function morze(w, h, skaly, extra = {}) {
   const k = [];
   for (let y = 0; y < h; y++) {
     let r = '';
@@ -266,7 +266,7 @@ export const MAPY_ZARZECZA = {
   portowo: {
     nazwa: 'PORTOWO', muzyka: 'miasto', niebo: '#a0d8f8',
     kafle: [
-      'TTTTTTTTTTTTTTTTTTTTTT~~~~~~~~',
+      'TTTTTTTTTTTTTTTTT=TTTT~~~~~~~~',
       'T..f....S.........ppp~~~~~~~~~',
       'T.BBBB....BBBBBB...pp~~~~~~~~~',
       'T.BBBB....BBBBBB...pp~~~~~~~~~',
@@ -290,6 +290,7 @@ export const MAPY_ZARZECZA = {
       { x: 3, y: 10, w: 5, h: 3, dach: '#c07030', rodzaj: 'dom', drzwi: [5, 12], do: 'dom_rybaka', komin: true }],
     przejscia: [
       { x: 0, y: 8, kier: 'left', do: 'nadmorski', tx: 33, ty: 7 },
+      { x: 17, y: 0, kier: 'up', do: 'szosa', tx: 9, ty: 23, wymaga: 'odznaka_wiatru', bez: ['Szlaban na drodze do HRUBIESZAWY. Strażnik kręci głową:', '„Do metropolii wpuszczamy trenerów z czterema odznakami. Wróć z ODZNAKĄ WIATRU z Wyspy Mgieł!”'] },
       { x: 29, y: 8, kier: 'right', do: 'rejs', tx: 0, ty: 6, wymaga: 'odznaka_fali', bez: ['Kuter „Radzynianka” stoi przy pomoście, ale bez zgody Bosmana Rysia nikt nim nie popłynie.', 'Bosman czeka w PRZYSTANI (budynek z niebieskim dachem).'] }],
     tabliczki: { '8,1': ['PORTOWO – miasto rybaków.', 'PRZYSTAŃ BOSMANA RYSIA – niebieski dach.', '→ POMOST: kuter na WYSPĘ MGIEŁ (tylko z ODZNAKĄ FALI).'] },
     spotkania: { szansa: 0.1, lista: [['mewka', 17, 19, 50], ['krabek', 17, 19, 30], ['piaskus', 17, 19, 20]] },

@@ -15,13 +15,16 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const dodaj = (G, id, ile) => { G.plecak[id] = (G.plecak[id] || 0) + ile; };
 async function mowWszystko(port, linie) { for (const t of linie) await port.mow(t); }
 
+export const TRENER_ASYSTENTKA = { imie: 'ASYSTENTKA DOKTORA', kd: 3000, druzyna: [['klonek', 31], ['czikulinda', 33]],
+  przegrana: ['ASYSTENTKA: Nawet CZIKULINDA… Doktor mnie zwolni.'], wygrana: ['ASYSTENTKA: Przytulas działa na każdego! Ha!'] };
+
 // ---------------------------------------------------------------- liderzy i odznaki
 export const ODZNAKI = [
   { flaga: 'odznaka_klosa', nazwa: 'ODZNAKA KŁOSA', lider: 'Gospodyni Halina', miasto: 'Zbożyce' },
   { flaga: 'odznaka_kamienia', nazwa: 'ODZNAKA KAMIENIA', lider: 'Sztygar Kazimierz', miasto: 'Skałkowo' },
   { flaga: 'odznaka_fali', nazwa: 'ODZNAKA FALI', lider: 'Bosman Ryś', miasto: 'Portowo' },
   { flaga: 'odznaka_wiatru', nazwa: 'ODZNAKA WIATRU', lider: 'Latarniczka Wanda', miasto: 'Wyspa Mgieł' },
-  { flaga: 'odznaka_metropolii', nazwa: 'ODZNAKA METROPOLII', lider: '?', miasto: 'Hrubieszawa' },
+  { flaga: 'odznaka_metropolii', nazwa: 'ODZNAKA METROPOLII', lider: 'Młody Jarek (z przeszłości)', miasto: 'Hrubieszawa' },
   { flaga: 'odznaka_ognia', nazwa: 'ODZNAKA OGNIA', lider: '?', miasto: 'Wulkanowo' },
   { flaga: 'odznaka_lodu', nazwa: 'ODZNAKA LODU', lider: '?', miasto: 'Mroźnica' },
   { flaga: 'odznaka_szczytu', nazwa: 'ODZNAKA SZCZYTU', lider: '?', miasto: 'Gniazdowo' }
@@ -67,6 +70,30 @@ export const LIDERZY = {
   }
 };
 
+LIDERZY.mlody_jarek = {
+  odznaka: 'odznaka_metropolii',
+  trener: { imie: 'MŁODY JAREK', kd: 2600, druzyna: [['golabek', 29], ['gackor', 29], ['puszek', 32]],
+    przegrana: ['MŁODY JAREK: Ha! Pokonaliście nawet PUSZKA! Tego jeszcze nikt nie zrobił!'], wygrana: ['MŁODY JAREK: PUSZEK jest mały, ale wariat. Wróćcie silniejsi!'] },
+  warunek: { flaga: 'puszek_zlapany', tekst: ['MŁODY JAREK: Hej! Widziałeś małego biało-czarnego psa?', 'To PUSZEK – znowu mi zwiał! Lubi się bawić w berka po całym parku.', 'Pomóż mi go złapać, a potem zawalczymy o ODZNAKĘ METROPOLII. Uczciwie!'] },
+  przed: ['MŁODY JAREK: Złapałeś PUSZKA! Dzięki, stary.', 'Dziwna sprawa… Obudziłem się w tym parku tydzień temu. Pamiętam tylko szare kombinezony i błysk maszyny.', 'Ludzie mówią, że jestem tu liderem. No to jestem! Walczymy o ODZNAKĘ METROPOLII!'],
+  po: ['MŁODY JAREK: Masz ODZNAKĘ METROPOLII. Teraz w galerii sprzedadzą ci SUPERKULE.', 'Wiesz… patrzę na ciebie i mam wrażenie, że skądś cię znam. Masz takie same oczy jak… nieważne.', 'Ci w szarych kombinezonach to NOWOKULF. Sprzątacz HENRYK w Dzielnicy Fabrycznej zna każde drzwi – zapytaj go!'],
+  juz: ['MŁODY JAREK: Laboratorium NOWOKULF jest pod Dzielnicą Fabryczną. Henryk zna kod. Uważaj na siebie!']
+};
+
+// przyciski i dźwignie: para = trzeba dwóch (brat online albo Kulfon-pomocnik)
+const DZWIGNIE = {
+  kopalnia: { flaga: 'zawal_usuniety', para: true, juz: 'Dźwignia jest już przełączona. Wiertło odpoczywa.',
+    start: 'Dźwignia ani drgnie. Druga jest po drugiej stronie korytarza – trzeba je przełączyć NARAZ.', pyt: 'Kto przełączy drugą dźwignię?',
+    pomoc: k => k.nazwa + ' biegnie do drugiej dźwigni i łapie ją z całych sił!', razem: 'Raz… dwa… TRZY! Obie dźwignie przełączone NARAZ!',
+    po: ['WRRRRRR! Wielkie wiertło kruszy gruz…', 'Zawał rozbity! Górnicy są wolni!'] },
+  lab1: { flaga: 'lab_drzwi', para: true, juz: 'Przycisk jest wciśnięty. Bariera jest wyłączona.',
+    start: 'Wciskasz przycisk – laserowa bariera gaśnie… i zapala się, gdy tylko puszczasz. Ktoś musi trzymać DRUGI przycisk!', pyt: 'Kto przytrzyma drugi przycisk?',
+    pomoc: k => k.nazwa + ' biegnie do drugiego przycisku i kładzie na nim łapę!', razem: 'Trzymacie oba przyciski naraz – laserowa bariera gaśnie!',
+    po: ['Bariera zablokowała się w pozycji WYŁĄCZONA. Droga w głąb laboratorium wolna!', 'Na końcu korytarza widać schody w dół…'] },
+  stacja: { flaga: 'stacja_wylaczona', juz: 'Dźwignia jest już przełączona. Światła stacji nie działają.',
+    po: ['KLIK! Lampy na dachu stacji gasną jedna po drugiej.', 'Za oknem mgła zaczyna rzednąć. Fałszywe światła NOWOKULF zgasły!', 'Trzeba powiedzieć o tym Latarniczce Wandzie.'] }
+};
+
 export const SKRYPTY_ZARZECZA = {
   async lider(G, port, n) {
     const L = LIDERZY[n.lider];
@@ -95,28 +122,25 @@ export const SKRYPTY_ZARZECZA = {
 
   // --- rozdział 2: dwie dźwignie (kopalnia) / światła (stacja NOWOKULF) ---
   async dzwignia(G, port, x, y) {
-    const m = MAPY[G.mapa];
-    if (m.id === 'stacja') {
-      if (G.flagi.stacja_wylaczona) return port.mow('Dźwignia jest już przełączona. Światła stacji nie działają.');
-      G.flagi.stacja_wylaczona = 1; port.odswiezMape();
-      await mowWszystko(port, ['KLIK! Lampy na dachu stacji gasną jedna po drugiej.', 'Za oknem mgła zaczyna rzednąć. Fałszywe światła NOWOKULF zgasły!', 'Trzeba powiedzieć o tym Latarniczce Wandzie.']);
-      port.zapisz(); return;
+    const m = MAPY[G.mapa], D = DZWIGNIE[m.id];
+    if (!D) return port.mow('Dźwignia ani drgnie.');
+    if (G.flagi[D.flaga]) return port.mow(D.juz);
+    if (D.para) {
+      let druga = null;
+      m.kafle.forEach((r, yy) => [...r].forEach((c, xx) => { if (c === 'v' && (xx !== x || yy !== y)) druga = [xx, yy]; }));
+      const brat = druga && port.innyGraczPrzy(druga[0], druga[1]);
+      if (brat) await mowWszystko(port, [brat + ' stoi przy drugiej dźwigni!', D.razem]);
+      else {
+        await port.mow(D.start);
+        const k = prowadzacy(G);
+        if (!k) return port.mow('Gdyby tak był tu ktoś do pomocy…');
+        const c = await port.wybierz(['POPROŚ ' + k.nazwa, 'ZOSTAW'], { tytul: D.pyt });
+        if (c !== 0) return port.mow('(Wskazówka: brat online może stanąć przy drugiej dźwigni. Albo poproś swojego Kulfona.)');
+        await mowWszystko(port, [D.pomoc(k), D.razem]);
+      }
     }
-    if (G.flagi.zawal_usuniety) return port.mow('Dźwignia jest już przełączona. Wiertło odpoczywa.');
-    let druga = null;
-    m.kafle.forEach((r, yy) => [...r].forEach((c, xx) => { if (c === 'v' && (xx !== x || yy !== y)) druga = [xx, yy]; }));
-    const brat = druga && port.innyGraczPrzy(druga[0], druga[1]);
-    if (brat) await mowWszystko(port, [brat + ' stoi przy drugiej dźwigni!', 'Raz… dwa… TRZY! Obie dźwignie przełączone NARAZ!']);
-    else {
-      await port.mow('Dźwignia ani drgnie. Druga jest po drugiej stronie korytarza – trzeba je przełączyć NARAZ.');
-      const k = prowadzacy(G);
-      if (!k) return port.mow('Gdyby tak był tu ktoś do pomocy…');
-      const c = await port.wybierz(['POPROŚ ' + k.nazwa, 'ZOSTAW'], { tytul: 'Kto przełączy drugą dźwignię?' });
-      if (c !== 0) return port.mow('(Wskazówka: brat online może stanąć przy drugiej dźwigni. Albo poproś swojego Kulfona.)');
-      await mowWszystko(port, [k.nazwa + ' biegnie do drugiej dźwigni i łapie ją z całych sił!', 'Raz… dwa… TRZY! Obie dźwignie przełączone NARAZ!']);
-    }
-    G.flagi.zawal_usuniety = 1; port.odswiezMape();
-    await mowWszystko(port, ['WRRRRRR! Wielkie wiertło kruszy gruz…', 'Zawał rozbity! Górnicy są wolni!']);
+    G.flagi[D.flaga] = 1; port.odswiezMape();
+    await mowWszystko(port, D.po);
     port.zapisz();
   },
   async gornikowa(G, port) {
@@ -151,6 +175,48 @@ export const SKRYPTY_ZARZECZA = {
     G.flagi.prezent_rybaczka = 1; dodaj(G, 'superkula', 3);
     await mowWszystko(port, ['ŻONA RYBAKA: Płyniesz kiedyś na WYSPĘ MGIEŁ? W jej zatoce żyje wieloryb z legendy.', 'Mój dziadek próbował go złapać zwykłą kulą. Kula odbiła się jak piłka!', 'Weź te SUPERKULE. Łapią dwa razy lepiej.', G.imie + ' otrzymuje SUPERKULA ×3!']);
     port.zapisz();
+  },
+
+  // --- rozdział 5: Hrubieszawa ---
+  async puszek(G, port, n) {
+    if (n.id === 'puszek_a') {
+      G.flagi.puszek_1 = 1;
+      await mowWszystko(port, ['Mały biało-czarny piesek merda ogonem…', 'Podchodzisz bliżej – a PUSZEK HOP! przeskakuje ci między nogami i pędzi przez park!', '(Pobiegł gdzieś na południowy wschód, koło wysokiej trawy.)']);
+    } else if (n.id === 'puszek_b') {
+      G.flagi.puszek_2 = 1;
+      await mowWszystko(port, ['PUSZEK: Hau! Hau!', 'Już prawie go masz… a on robi zwrot i ucieka w stronę stawu na północy!']);
+    } else {
+      G.flagi.puszek_zlapany = 1;
+      await mowWszystko(port, ['PUSZEK jest zmęczony bieganiem i siada.', 'Łapiesz go na ręce! Liże cię po nosie. Bleh!', 'Zanieś go MŁODEMU JARKOWI – stoi przy alejce po lewej.']);
+    }
+    port.zapisz();
+  },
+  async henryk(G, port) {
+    if (G.flagi.kod_lab) return mowWszystko(port, ['SPRZĄTACZ HENRYK: Kod to 1-9-9-0. Rok, w którym zacząłem tu zamiatać.', 'Uważaj tam na dole. Coś tam mruczy po nocach.']);
+    if (!G.flagi.odznaka_metropolii) return mowWszystko(port, ['SPRZĄTACZ HENRYK: Dzieciaki tu nie mają czego szukać. Dzielnica Fabryczna to nie plac zabaw.', 'Chyba że zdobędziesz ODZNAKĘ METROPOLII w parku. Wtedy pogadamy.']);
+    if (!G.flagi.miotla) return mowWszystko(port, ['SPRZĄTACZ HENRYK: Czterdzieści lat zamiatam tę dzielnicę i pierwszy raz zgubiłem MIOTŁĘ!', 'Ktoś mi ją schował do skrzyni na dole, przy płocie. Pewnie ci z NOWOKULF, dla żartu.', 'Przyniesiesz? Odwdzięczę się. Znam tu każde drzwi…']);
+    G.flagi.kod_lab = 1;
+    await mowWszystko(port, ['SPRZĄTACZ HENRYK: Moja MIOTŁA! Wierna jak pies!', 'Słuchaj… Te stalowe drzwi w magazynie to wjazd techniczny NOWOKULF. Sprzątałem tam kiedyś.', 'Kod: 1-9-9-0. Tylko nie mów nikomu, że to ode mnie!', G.imie + ' zna teraz KOD DO WJAZDU TECHNICZNEGO.']);
+    port.zapisz();
+  },
+  async recepcja(G, port) {
+    if (G.flagi.lab_zamkniety) return mowWszystko(port, ['RECEPCJONISTKA: Firma NOWOKULF jest… w likwidacji. Ktoś doniósł na policję.', 'Szukam nowej pracy. Może w Kulfocentrum?']);
+    return mowWszystko(port, ['RECEPCJONISTKA: Witamy w NOWOKULF! Ulepszamy Kulfony dla Ciebie!', 'Dzieci nie wpuszczamy. Laboratorium? Jakie laboratorium? Nie mamy żadnego laboratorium.', 'A już na pewno nie pod Dzielnicą Fabryczną.']);
+  },
+  async klonowski(G, port) {
+    await mowWszystko(port, ['DR KLONOWSKI: Dzieci?! W MOIM laboratorium?!', 'Wiecie, co tu robię? Zbieram ISKRĘ LEGEND. Z wieloryba, smoka, mamuta i orła.', 'Mój Kulfon będzie silniejszy niż wszystkie legendy razem! A ten chłopak w parku… to był tylko test maszyny czasu.', 'Asystentko! Wypuść ją! Niech dzieci poznają… CZIKULINDĘ!',
+      'Szklana kapsuła pęka. Wyskakuje z niej biała, puchata kulka… która rośnie, a oczy świecą jej na różowo!']);
+    if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Wycofujesz się, żeby je wyleczyć!');
+    const w = await port.walka({ trener: TRENER_ASYSTENTKA, flagi: ['pokonany_asystentka'] });
+    if (w !== 'wygrana') return;
+    G.flagi.pokonany_asystentka = 1; G.flagi.lab_zamkniety = 1; port.odswiezMape();
+    await mowWszystko(port, ['CZIKULINDA przestaje warczeć… i przytula się do twojej nogi.', 'DR KLONOWSKI: NIE! Moja najlepsza praca! …Trudno. Mam jeszcze plan B. Do zobaczenia w górach!',
+      'Doktor ucieka tajnym korytarzem. Z góry słychać syreny – to policja!', 'POLICJANT: Laboratorium zamknięte! Dzięki wam, dzieciaki. Kulfony z kapsuł zabierzemy do Kulfocentrum.',
+      'A widmo chłopaka z parku? Maszyna czasu wyłączona – MŁODY JAREK wraca do swoich czasów. Zostawił wam liścik:', '„Dzięki za pomoc! Kiedyś będę miał synów takich jak wy. Pilnujcie PUSZKA! – J.”']);
+    port.zapisz();
+    await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 5</h1><p>Brawo, ${esc(G.imie)}! Laboratorium NOWOKULF zamknięte, a CZIKULINDA uratowana.</p>
+      <p>Dr Klonowski uciekł w góry. Szuka ISKRY LEGEND – pierwszy na liście jest smok z <b>Wulkanowa</b>…</p>
+      <p>Ciąg dalszy: Dymne Pustkowia (wschodnie wyjście ze Śródmieścia).</p><p class="mrug">naciśnij A</p>`);
   },
 
   // --- rozdział 4: zatoka i legenda ---

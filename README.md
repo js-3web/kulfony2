@@ -36,6 +36,13 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - **Nowe zasady**: 5 nowych typów (KAMIEŃ, LÓD, MROK, WRÓŻKA, SMOK), 63 Kulfony w KULFODEKSIE (część pojawi się w rozdziałach 5–8), trzecie formy starterów na poziomie 36, ruchy specjalne (PRZYTULAS – przeciwnik 1–2 tury stoi, nie da się go użyć dwa razy pod rząd; MAŁY, ALE WARIAT – podwójna moc przy < 1/3 PŻ; KĄSANIE KOSTEK – częste krytyki), SUPERKULA, SUPERMIKSTURA, OŻYWIACZ (w sklepie po odpowiednich odznakach). START → ODZNAKI.
 - Walka z liderem też może być 2 na 2 z bratem – odznaka trafia wtedy do obu.
 
+## Etap 5 – Hrubieszawa (rozdział 5)
+- Z Portowa (po ODZNACE WIATRU) **Szosa Portowa** prowadzi do metropolii **Hrubieszawy**: Śródmieście z wieżowcami, galerią handlową i wieżowcem NOWOKULF, Park Miejski i Dzielnica Fabryczna.
+- **Park**: lider to **Młody Jarek** – nastoletni tata, widmo przywołane maszyną czasu NOWOKULF. Najpierw trzeba trzy razy dogonić jego psa **PUSZKA** (ucieka po parku), dopiero potem walka → ODZNAKA METROPOLII.
+- **Dzielnica Fabryczna**: sprzątacz **Henryk** zgubił MIOTŁĘ (w skrzyni przy płocie). Za miotłę zdradza kod do wjazdu technicznego w magazynie.
+- **Laboratorium NOWOKULF** (2 poziomy): laserowa bariera 👬 – dwa przyciski trzeba wcisnąć naraz (brat online albo własny Kulfon). Na dole **dr Klonowski** wypuszcza **CZIKULINDĘ** – walka z asystentką doktora to boss rozdziału. Po wygranej przyjeżdża policja, a doktor ucieka w góry.
+- Budynki miejskie są „tanie” dla karty graficznej: okna to płaskie płytki bez cieni, cała mapa nadal mieści się w kilkunastu wywołaniach rysowania.
+
 ## Sterowanie
 Strzałki/WASD – chodzenie · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · kółko myszy – przybliżenie.
 Na ekranie dotykowym pojawia się krzyżak i przyciski A/B/START.
@@ -57,7 +64,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 |---|---|
 | `index.html`, `styl.css` | strona gry i wygląd okienek |
 | `src/main.js` | „klej”: pętla gry, chodzenie, menu START, ekran tytułowy |
-| `src/dane/` | **same dane**: Kulfony i ruchy (`kulfony.js`, Zarzecze: `kulfony-kraina.js`), mapy i postacie (`mapy.js`, Zarzecze: `mapy-zarzecze.js`), obrazki pikseli (`szablony.js`) |
+| `src/dane/` | **same dane**: Kulfony i ruchy (`kulfony.js`, Zarzecze: `kulfony-kraina.js`), mapy i postacie (`mapy.js`, Zarzecze: `mapy-zarzecze.js`, Hrubieszawa: `mapy-rozdz5.js`), obrazki pikseli (`szablony.js`) |
 | `src/logika/` | **zasady gry bez rysowania**: walka, statystyki, zapis, świat (kolizje, trenerzy, trawa), fabuła |
 | `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
@@ -75,13 +82,14 @@ bez przeglądarki – i łatwo kiedyś zmienić grafikę bez psucia zasad. Walka
 
 ## Testy
 ```
-node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 28 testów logiki (≈3 s)
+node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 29 testów logiki (≈3 s)
 node tests/sprawdz.mjs --e2e    # + przejście etapu 1, wycieczka po Zarzeczu i test online w 3 kartach (Playwright, ≈9 min)
 ```
 - `tests/walidator-map.mjs` – wymiary map, znane kafle, budynki i drzwi, przejścia z drogą powrotną, osiągalność wszystkiego od startu, czy każdy Kulfon da się zdobyć.
 - `tests/logika.test.mjs` – walka, łapanie, przegrana, zapis i naprawa zepsutych zapisów, trenerzy, fabuła od profesora do wujka Jacka, **symulacja balansu** (czy każdy starter ma szansę z trenerami).
 - `tests/e2e.mjs` – gra przechodzi etap 1 jak gracz (aż do tratwy) i mierzy FPS na każdej mapie.
 - `tests/e2e-zarzecze.mjs` – rozdziały 1–4: zrzuty i FPS z każdej mapy, zboże, dźwignie w kopalni, regaty, PIEŚŃ FAL.
+- `tests/e2e-hrubieszawa.mjs` – rozdział 5: zrzuty i FPS, pościg za Puszkiem, odznaka, miotła i kod, bariera w laboratorium, boss.
 - Balans liderów: test symuluje po 150 walk „rozsądnego dziecka” (starter + 2 Kulfony z okolicy, 3 mikstury) z każdym liderem – każdy starter musi mieć ≥ 25% szans, a lider nie może być za łatwy (średnio ≤ 95%).
 - `tests/e2e-online.mjs` – trzy karty (FRANEK, TYMEK, TATA) na kanale lokalnym: widzą się, ruch brata, NPC taty znika, prezenty, niewidzialność, zapis „w chmurze”, podgląd taty. Prawdziwego Supabase test nie dotyka (adres `?siec=lokalna&konto=franek`).
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
