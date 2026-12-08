@@ -82,3 +82,15 @@ export const PRZEDMIOTY = {
   mikstura: { nazwa: 'MIKSTURA', cena: 300, opis: 'Leczy 20 PŻ jednego Kulfona.', leczy: 20 },
   pierog: { nazwa: 'PIERÓG BABCI', cena: 0, opis: 'Pieróg z jagodami od babci Danusi. Leczy 40 PŻ.', leczy: 40 }
 };
+
+// ---------------------------------------------------------------- Zarzecze (rozdziały 1–8)
+// Dane nowych Kulfonów są w osobnym pliku – tutaj tylko je doklejamy do tabel wyżej.
+import { NOWE_TYPY, NOWA_SKUTECZNOSC, NOWE_RUCHY, NOWE_GATUNKI, NOWE_EWOLUCJE, NOWE_NAUKI, NOWE_PRZEDMIOTY } from './kulfony-kraina.js';
+TYPY.push(...NOWE_TYPY);
+for (const [a, wpisy] of Object.entries(NOWA_SKUTECZNOSC)) SKUTECZNOSC[a] = { ...(SKUTECZNOSC[a] || {}), ...wpisy };
+Object.assign(RUCHY, NOWE_RUCHY);
+Object.assign(GATUNKI, NOWE_GATUNKI);
+for (const [id, e] of Object.entries(NOWE_EWOLUCJE)) GATUNKI[id].ewo = e;
+for (const [id, l] of Object.entries(NOWE_NAUKI)) GATUNKI[id].ucz = [...GATUNKI[id].ucz, ...l];
+Object.assign(PRZEDMIOTY, NOWE_PRZEDMIOTY);
+DEKS.splice(0, DEKS.length, ...Object.keys(GATUNKI).sort((a, b) => GATUNKI[a].nr - GATUNKI[b].nr));

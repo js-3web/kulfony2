@@ -13,7 +13,12 @@
 // Drzwi budynków i wyjścia z wnętrz dopisują się same (na dole pliku).
 // =====================================================================
 
-export const SOLIDNE = new Set(['T', '~', 'S', 'B', 'D', 'F', 'K', 'X', 'c', '#', 'k', 't', 'l', 's', 'q', 'r', 'h', 'w', 'P']);
+//   część 2 (Zarzecze, src/dane/mapy-zarzecze.js):  p piasek   R skała   d pomost   b boja
+//   Y zboże (z ODZNAKĄ KŁOSA)   C pęknięta skała (z KILOFEM)   Z zawał w kopalni   v dźwignia
+export const SOLIDNE = new Set(['T', '~', 'S', 'B', 'D', 'F', 'K', 'X', 'c', '#', 'k', 't', 'l', 's', 'q', 'r', 'h', 'w', 'P', 'R', 'v']);
+// kafle, które przestają blokować po zdobyciu flagi
+export const WARUNKOWE = { Y: 'odznaka_klosa', C: 'kilof', Z: 'zawal_usuniety' };
+import { MAPY_ZARZECZA } from './mapy-zarzecze.js';
 export const PRZEZ_LADE = new Set(['k', 't']);   // przez ladę i stół da się rozmawiać
 
 // Wygląd postaci: [skóra, koszulka, czapka/włosy, spodnie, buty/włosy z boku]
@@ -30,7 +35,12 @@ export const WYGLAD = {
   dziewczynka: ['#f8c8a0', '#f080b0', '#f8d040', '#3050a0', '#e8a030'],
   rybak: ['#f0b890', '#406080', '#e0c060', '#304050', '#808080'],
   dziadek: ['#f0b890', '#907060', '#e0e0e0', '#504030', '#e0e0e0'],
-  bartus: ['#f8c8a0', '#e08030', '#e03030', '#404060', '#583818']
+  bartus: ['#f8c8a0', '#e08030', '#e03030', '#404060', '#583818'],
+  agent: ['#f0c8a0', '#8a9098', '#505860', '#606870', '#303030'],
+  halina: ['#f0c098', '#e8c040', '#c84030', '#5a8a3a', '#c84030'],
+  gornik: ['#e8b890', '#404858', '#f8d030', '#303040', '#202020'],
+  bosman: ['#e8b088', '#203858', '#f0f0f0', '#202838', '#909090'],
+  wanda: ['#f8c8a0', '#f0f0f0', '#4060a0', '#304060', '#d0a060']
 };
 
 // Stroje graczy do wyboru (kolor koszulki i czapki) – żeby bracia online się odróżniali.
@@ -130,7 +140,7 @@ export const MAPY = {
       'T....=............=....~~T',
       'Tggg.=.ggg........=....~~T',
       'Tggg.=.ggg........=..S.~~T',
-      '======================X~~T',
+      '======================d~~T',
       'TFFFFF.FFFF............~~T',
       'T.................,,,,.~~T',
       'T...BBBB.........,,,,,.~~T',
@@ -144,11 +154,10 @@ export const MAPY = {
       { x: 3, y: 2, w: 5, h: 3, dach: '#c06030', rodzaj: 'dom', drzwi: [5, 4], do: 'dom_babci', komin: true },
       { x: 16, y: 2, w: 6, h: 3, dach: '#607080', rodzaj: 'warsztat', drzwi: [18, 4], do: 'warsztat' },
       { x: 4, y: 11, w: 4, h: 3, dach: '#40a060', rodzaj: 'sklep', drzwi: [6, 13], do: 'sklepik' }],
-    przejscia: [{ x: 0, y: 8, kier: 'left', do: 'droga', tx: 35, ty: 7 }],
-    tabliczki: {
-      '21,7': ['MOST NA WIELKIEJ RZECE – ZAMKNIĘTY!', 'Stary most zabrała burza. Nowy buduje wujek JACEK (warsztat z szarym dachem).'],
-      '22,8': 'most'
-    },
+    przejscia: [
+      { x: 0, y: 8, kier: 'left', do: 'droga', tx: 35, ty: 7 },
+      { x: 22, y: 8, kier: 'right', do: 'trzcinowy', tx: 0, ty: 7, przeprawa: true, wymaga: 'tratwa', skrypt: 'most' }],
+    tabliczki: { '21,7': 'most' },
     spotkania: { szansa: 0.12, lista: [['kicajek', 4, 6, 30], ['cwirka', 4, 6, 25], ['rechotek', 4, 6, 20], ['ryjek', 5, 7, 20], ['pelzak', 4, 6, 5]] },
     npc: [
       { id: 'pysiulec', x: 2, y: 5, kier: 'down', szablon: 'olddog', paleta: ['#c89860', '#f0e0c0', '#202020', '#8a6038'], mowi: ['PYSIULEC, pies babci, chrapie w słońcu.', 'Chrrr... chrrr... (macha ogonem przez sen)'] },
@@ -241,17 +250,19 @@ export const MAPY = {
       '#P____P#',
       '##E#####'],
     wyjscie: [2, 5],
-    npc: [{ id: 'sklepikarz', x: 3, y: 1, kier: 'down', wyglad: 'sprzedawca', skrypt: 'sklep' }]
+    npc: [{ id: 'sklepikarz', x: 3, y: 1, kier: 'down', wyglad: 'sprzedawca', skrypt: 'sklepikarz' }]
   }
 };
 
 // --- automatyczne przejścia przez drzwi --------------------------------
+Object.assign(MAPY, MAPY_ZARZECZA);
 for (const [id, m] of Object.entries(MAPY)) {
   m.id = id; m.h = m.kafle.length; m.w = m.kafle[0].length;
   m.przejscia = m.przejscia || []; m.npc = m.npc || []; m.tabliczki = m.tabliczki || {}; m.skrzynie = m.skrzynie || {};
 }
 for (const [id, m] of Object.entries(MAPY)) {
   for (const b of m.budynki || []) {
+    if (!b.do) continue;   // budynek bez drzwi (np. wiatrak)
     const wn = MAPY[b.do], [dx, dy] = b.drzwi, [ex, ey] = wn.wyjscie;
     m.przejscia.push({ x: dx, y: dy + 1, kier: 'up', do: b.do, tx: ex, ty: ey - 1, drzwi: true });
     wn.przejscia.push({ x: ex, y: ey - 1, kier: 'down', do: id, tx: dx, ty: dy + 1, drzwi: true });

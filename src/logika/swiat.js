@@ -2,7 +2,7 @@
 // ŚWIAT – zasady poruszania się: kolizje, przejścia, postacie, trenerzy,
 // spotkania w trawie. Czysta logika na danych z src/dane/mapy.js.
 // =====================================================================
-import { MAPY, SOLIDNE, PRZEZ_LADE } from '../dane/mapy.js';
+import { MAPY, SOLIDNE, PRZEZ_LADE, WARUNKOWE } from '../dane/mapy.js';
 import { stworzKulfona, rnd, losInt } from './kulfon.js';
 
 export const KIER = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -16,12 +16,17 @@ export function kafel(mapa, x, y) {
 // npc.ukryj: 'flaga' – znika, gdy flaga ustawiona; npc.wymaga: 'flaga' – pojawia się dopiero z flagą
 // ukryteNpc: postacie schowane „z zewnątrz” – np. NPC taty znika, gdy prawdziwy tata gra online
 export const ukryteNpc = new Set();
-export const npcWidoczny = (n, G) => !ukryteNpc.has(n.id) && !(n.ukryj && G.flagi[n.ukryj]) && !(n.wymaga && !G.flagi[n.wymaga]);
+// legenda (n.legenda = [gatunek, poziom]) znika po złapaniu, a po nieudanej walce „śpi” do wizyty w Kulfocentrum
+export const npcWidoczny = (n, G) => !ukryteNpc.has(n.id) && !(n.ukryj && G.flagi[n.ukryj]) && !(n.wymaga && !G.flagi[n.wymaga]) &&
+  !(n.legenda && (G.flagi['zlapany_' + n.id] || G.flagi['spi_' + n.id]));
 export const npcNa = (mapa, x, y, G) => MAPY[mapa].npc.find(n => n.x === x && n.y === y && npcWidoczny(n, G));
 
 export function moznaWejsc(mapa, x, y, G) {
   const k = kafel(mapa, x, y);
-  return k !== null && !SOLIDNE.has(k) && !npcNa(mapa, x, y, G);
+  if (k === null || npcNa(mapa, x, y, G)) return false;
+  if (k === '~') return !!MAPY[mapa].morze;              // po morzu pływa się łódką
+  if (WARUNKOWE[k]) return !!G.flagi[WARUNKOWE[k]];      // zboże, pęknięta skała, zawał
+  return !SOLIDNE.has(k);
 }
 
 export function przejscie(mapa, x, y, kier) {
@@ -58,7 +63,8 @@ export function trenerWidzi(G) {
 // Krok w wysokiej trawie: czy wyskoczył dziki Kulfon? Zwraca Kulfona albo null.
 export function losujSpotkanie(G) {
   const m = MAPY[G.mapa];
-  if (!m.spotkania || kafel(G.mapa, G.x, G.y) !== ',' || !G.druzyna.some(k => k.pz > 0)) return null;
+  const k = kafel(G.mapa, G.x, G.y), trawa = k === ',' || (m.spotkania && m.spotkania.woda && k === '~');
+  if (!m.spotkania || !trawa || !G.druzyna.some(k => k.pz > 0)) return null;
   if (rnd() >= m.spotkania.szansa) return null;
   const lista = m.spotkania.lista, suma = lista.reduce((s, e) => s + e[3], 0);
   let r = rnd() * suma;

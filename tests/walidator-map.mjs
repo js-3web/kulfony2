@@ -12,15 +12,17 @@
 import { MAPY, SOLIDNE, START, DOM } from '../src/dane/mapy.js';
 import { GATUNKI, RUCHY } from '../src/dane/kulfony.js';
 import { TPL } from '../src/dane/szablony.js';
-import { STARTERY } from '../src/logika/fabula-dane.js';
+import { STARTERY, PREZENTY_FABULY, JESZCZE_NIEDOSTEPNE } from '../src/logika/fabula-dane.js';
 
 const bledy = [], ok = (w, opis) => { if (!w) bledy.push(opis); };
-const ZNANE = new Set('.,=f~mTSBDFKXcg_#Eklstqrhw P'.split('').filter(c => c !== ' '));
+const ZNANE = new Set('.,=f~mTSBDFKXcg_#Eklstqrhw PpRdbYCZv'.split('').filter(c => c !== ' '));
 const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const kafel = (m, x, y) => (y >= 0 && y < m.h && x >= 0 && x < m.w) ? m.kafle[y][x] : null;
 const npcNa = (m, x, y) => m.npc.find(n => n.x === x && n.y === y);
-const chodliwe = (m, x, y) => { const k = kafel(m, x, y); return k !== null && !SOLIDNE.has(k) && !npcNa(m, x, y); };
+// zboże / pęknięta skała / zawał traktujemy jako przejezdne (flagę da się zdobyć – sprawdzają to testy fabuły);
+// po wodzie da się płynąć tylko na mapach „morze”
+const chodliwe = (m, x, y) => { const k = kafel(m, x, y); return k !== null && (k === '~' ? !!m.morze : !SOLIDNE.has(k)) && !npcNa(m, x, y); };
 
 for (const [id, m] of Object.entries(MAPY)) {
   m.kafle.forEach((r, y) => {
@@ -30,9 +32,10 @@ for (const [id, m] of Object.entries(MAPY)) {
   // budynki
   for (const b of m.budynki || []) {
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) {
-      const k = kafel(m, x, y), drzwi = x === b.drzwi[0] && y === b.drzwi[1];
+      const k = kafel(m, x, y), drzwi = b.drzwi && x === b.drzwi[0] && y === b.drzwi[1];
       ok(k === (drzwi ? 'D' : 'B'), `${id}: budynek ${b.do} – na (${x},${y}) jest "${k}", a powinno być ${drzwi ? 'D' : 'B'}`);
     }
+    if (!b.do) continue;   // budynek bez drzwi (wiatrak)
     ok(b.drzwi[1] === b.y + b.h - 1, `${id}: drzwi budynku ${b.do} nie są w dolnej ścianie`);
     ok(MAPY[b.do] && MAPY[b.do].wnetrze, `${id}: drzwi prowadzą do nieistniejącego wnętrza ${b.do}`);
   }
@@ -47,20 +50,21 @@ for (const [id, m] of Object.entries(MAPY)) {
     ok(chodliwe(m, p.x, p.y), `${id}: przejście stoi na polu, na które nie da się wejść (${p.x},${p.y})`);
     ok(chodliwe(cel, p.tx, p.ty), `${id} → ${p.do}: lądowanie na złym polu (${p.tx},${p.ty}) "${kafel(cel, p.tx, p.ty)}"`);
     const [dx, dy] = DIR[p.kier], nx = p.x + dx, ny = p.y + dy;
-    ok(p.drzwi || kafel(m, nx, ny) === null, `${id}: przejście (${p.x},${p.y}) nie prowadzi poza mapę`);
+    ok(p.drzwi || p.przeprawa || kafel(m, nx, ny) === null, `${id}: przejście (${p.x},${p.y}) nie prowadzi poza mapę`);
     ok(cel.przejscia.some(q => q.do === id && q.x === p.tx && q.y === p.ty), `${id} → ${p.do}: brak drogi powrotnej z (${p.tx},${p.ty})`);
   }
   // NPC
   for (const n of m.npc) {
-    ok(kafel(m, n.x, n.y) !== null && !SOLIDNE.has(kafel(m, n.x, n.y)), `${id}: ${n.id} stoi na złym polu (${n.x},${n.y})`);
-    ok(n.mowi || n.skrypt || n.trener, `${id}: ${n.id} nic nie mówi`);
+    ok(kafel(m, n.x, n.y) !== null && (!SOLIDNE.has(kafel(m, n.x, n.y)) || (n.legenda && kafel(m, n.x, n.y) === '~')), `${id}: ${n.id} stoi na złym polu (${n.x},${n.y})`);
+    ok(n.mowi || n.skrypt || n.trener || n.legenda, `${id}: ${n.id} nic nie mówi`);
+    if (n.legenda) ok(GATUNKI[n.legenda[0]], `${id}: nieznana legenda ${n.legenda[0]}`);
     ok(!n.szablon || TPL[n.szablon], `${id}: ${n.id} ma nieznany szablon`);
     if (n.trener) for (const [g, l] of n.trener.druzyna) ok(GATUNKI[g] && l >= 1 && l <= 100, `${id}: trener ${n.id} ma złego Kulfona ${g}/${l}`);
     ok(!m.przejscia.some(p => p.tx === n.x && p.ty === n.y), `${id}: ${n.id} stoi na polu lądowania`);
   }
   for (const k of Object.keys(m.skrzynie)) { const [x, y] = k.split(',').map(Number); ok(kafel(m, x, y) === 'c', `${id}: skrzynia bez kafla c na ${k}`); }
   m.kafle.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'c') ok(m.skrzynie[x + ',' + y], `${id}: kafel skrzyni bez zawartości (${x},${y})`); if (c === 'S') ok(m.tabliczki[x + ',' + y], `${id}: tabliczka bez napisu (${x},${y})`); }));
-  if (m.spotkania) for (const [g, a, b] of m.spotkania.lista) { ok(GATUNKI[g] && a <= b, `${id}: złe spotkanie ${g}`); ok(m.kafle.some(r => r.includes(',')), `${id}: spotkania bez wysokiej trawy`); }
+  if (m.spotkania) for (const [g, a, b] of m.spotkania.lista) { ok(GATUNKI[g] && a <= b, `${id}: złe spotkanie ${g}`); ok(m.kafle.some(r => r.includes(m.spotkania.woda ? '~' : ',')), `${id}: spotkania bez wysokiej trawy`); }
 }
 
 // osiągalność całego świata (z drzwiami i przejściami), poczynając od startu
@@ -84,8 +88,8 @@ for (const [id, m] of Object.entries(MAPY)) {
 ok(odw.has(DOM.mapa + ':' + DOM.x + ',' + DOM.y), 'pole DOM (powrót po przegranej) jest nieosiągalne');
 
 // czy każdy Kulfon da się zdobyć
-const zdobywalne = new Set(STARTERY);
-for (const m of Object.values(MAPY)) if (m.spotkania) for (const [g] of m.spotkania.lista) zdobywalne.add(g);
+const zdobywalne = new Set([...STARTERY, ...PREZENTY_FABULY, ...JESZCZE_NIEDOSTEPNE]);
+for (const m of Object.values(MAPY)) { if (m.spotkania) for (const [g] of m.spotkania.lista) zdobywalne.add(g); for (const n of m.npc) if (n.legenda) zdobywalne.add(n.legenda[0]); }
 let zmiana = true;
 while (zmiana) { zmiana = false; for (const g of [...zdobywalne]) { const e = GATUNKI[g].ewo; if (e && !zdobywalne.has(e[1])) { zdobywalne.add(e[1]); zmiana = true; } } }
 for (const g of Object.keys(GATUNKI)) ok(zdobywalne.has(g), `Kulfona ${g} nie da się zdobyć`);
@@ -95,6 +99,7 @@ for (const [g, d] of Object.entries(GATUNKI)) {
   ok(!d.ewo || GATUNKI[d.ewo[1]], `${g}: ewoluuje w nieistniejącego Kulfona`);
 }
 
+// tymczasowe mapy (regaty) są osiągane skryptem – nie liczymy ich do „nieosiągalnych”
 const pola = odw.size;
 if (bledy.length) { console.error('WALIDATOR MAP: ' + bledy.length + ' błędów'); for (const b of bledy) console.error(' ✗ ' + b); process.exit(1); }
 console.log(`WALIDATOR MAP: OK – ${Object.keys(MAPY).length} map, ${pola} osiągalnych pól, ${Object.keys(GATUNKI).length} Kulfonów do zdobycia.`);

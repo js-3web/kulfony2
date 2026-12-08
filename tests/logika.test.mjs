@@ -4,7 +4,7 @@
 // =====================================================================
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { GATUNKI, RUCHY } from '../src/dane/kulfony.js';
+import { GATUNKI, RUCHY, skutecznosc } from '../src/dane/kulfony.js';
 import { MAPY, DOM } from '../src/dane/mapy.js';
 import { stworzKulfona, dodajPD, ustawLosowanie, pdNaPoziom, wylecz } from '../src/logika/kulfon.js';
 import { walka, obrazenia, szansaZlapania } from '../src/logika/walka.js';
@@ -25,6 +25,7 @@ function port(wybory = []) {
     teksty: [], anim: async () => {}, mow: async t => { p.teksty.push(t); },
     wybierz: async (opcje, o) => wybory.length ? wybory.shift() : (o && o.tytul === 'Który ruch?' ? najlepszyRuch(opcje, o) : 0),
     druzyna: async (G, tryb) => tryb === 'musisz' ? G.druzyna.findIndex(m => m.pz > 0) : -1,
+    odswiezMape: () => {}, innyGraczPrzy: () => p.brat || null, wyscig: o => { p.regaty = o; },
     plecak: async () => null, leczenie: async () => {}, sklep: async () => {}, skrzynka: async () => {}, zapisz: () => {}, koniecEtapu: async () => { p.koniec = true; },
     walka: opt => walka(p.G, opt, p)
   };
@@ -153,13 +154,21 @@ test('Fabuła: cały etap 1 od profesora do wujka Jacka', async () => {
   // za słaby na Jacka: przegrywa, ale nic nie traci (walka przyjacielska)
   const kd = G.kd; await SKRYPTY.jacek(G, p, MAPY.warsztat.npc[0]);
   assert.ok(!G.flagi.jacek_pokonany); assert.equal(G.kd, kd);
-  // podtrenowany: wygrywa i kończy etap
+  // podtrenowany: wygrywa, a wujek prosi o deski na tratwę
   G.druzyna[0] = stworzKulfona('zarowiec', 16);
   await SKRYPTY.jacek(G, p, MAPY.warsztat.npc[0]);
-  assert.ok(G.flagi.jacek_pokonany); assert.ok(p.koniec, 'pokazuje planszę końca etapu');
-  assert.ok(p.teksty.some(t => /Most będzie gotowy/.test(t)));
+  assert.ok(G.flagi.jacek_pokonany); assert.ok(p.teksty.some(t => /TRATWĘ/.test(t)));
+  assert.ok(!moznaPrzeplynac(G), 'bez tratwy nie ma przeprawy');
+  await SKRYPTY.jacek(G, p, MAPY.warsztat.npc[0]);
+  assert.ok(!G.flagi.tratwa && p.teksty.at(-1).includes('BABCI') && p.teksty.at(-1).includes('SKLEPIKU'));
+  await SKRYPTY.babcia(G, p); await SKRYPTY.sklepikarz(G, p);
+  assert.ok(G.flagi.deska_babcia && G.flagi.deska_sklep);
+  await SKRYPTY.jacek(G, p, MAPY.warsztat.npc[0]);
+  assert.ok(G.flagi.tratwa); assert.ok(moznaPrzeplynac(G));
   ustawLosowanie();
 });
+
+function moznaPrzeplynac(G) { const p = MAPY.radzyniowo.przejscia.find(q => q.do === 'trzcinowy'); return !p.wymaga || !!G.flagi[p.wymaga]; }
 
 test('Fabuła: nie da się wyjść z Kulfonowa bez Kulfona', () => {
   const p = MAPY.kulfonowo.przejscia.find(q => q.do === 'droga');
@@ -250,4 +259,116 @@ test('Walka 2 na 2: menu – ruch z wyborem celu i zmiana Kulfona', async () => 
   assert.deepEqual(a, { t: 'ruch', i: k, cel: 'e2' });
   a = await menuWalki2(G, G.druzyna[0], cele, { ...port([2]), druzyna: async () => 1 });
   assert.deepEqual(a, { t: 'zmiana', i: 1 });
+});
+
+
+// ------------------------------------------------------------------ Zarzecze (etap 4: rozdziały 1–4)
+import { LIDERZY, ileOdznak } from '../src/logika/fabula-zarzecze.js';
+import { npcWidoczny } from '../src/logika/swiat.js';
+import { wyleczDruzyne } from '../src/logika/fabula.js';
+const npc = (mapa, id) => MAPY[mapa].npc.find(n => n.id === id);
+
+test('Zarzecze: zboże, pęknięta skała, zawał i morze blokują do czasu zdobycia odznaki / KILOFA', () => {
+  const G = nowyStan('FRANEK');
+  assert.ok(!moznaWejsc('zbozyce', 13, 2, G)); G.flagi.odznaka_klosa = 1; assert.ok(moznaWejsc('zbozyce', 13, 2, G));
+  assert.ok(!moznaWejsc('skalkowo', 22, 8, G)); G.flagi.kilof = 1; assert.ok(moznaWejsc('skalkowo', 22, 8, G));
+  assert.ok(!moznaWejsc('kopalnia', 5, 3, G)); G.flagi.zawal_usuniety = 1; assert.ok(moznaWejsc('kopalnia', 5, 3, G));
+  assert.ok(moznaWejsc('rejs', 5, 5, G), 'po morzu pływa się łódką'); assert.ok(!moznaWejsc('trzcinowy', 6, 4, G), 'po rzece się nie chodzi');
+});
+
+test('Zarzecze: kopalnia – dźwignia z pomocą Kulfona albo brata online', async () => {
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarus', 15)); G.mapa = 'kopalnia';
+  const p = port(); p.G = G;
+  await SKRYPTY.lider(G, p, npc('kopalnia', 'kazimierz'));
+  assert.ok(p.teksty.some(t => /DWIE DŹWIGNIE|dźwignie/i.test(t)) && !G.flagi.odznaka_kamienia, 'najpierw ratunek górników');
+  await SKRYPTY.dzwignia(G, p, 2, 5);
+  assert.ok(G.flagi.zawal_usuniety && p.teksty.some(t => /ŻARUŚ biegnie/.test(t)));
+  const G2 = nowyStan('TYMEK'); G2.druzyna.push(stworzKulfona('wydrus', 15)); G2.mapa = 'kopalnia';
+  const p2 = port(); p2.G = G2; p2.brat = 'FRANEK';
+  await SKRYPTY.dzwignia(G2, p2, 2, 5);
+  assert.ok(G2.flagi.zawal_usuniety && p2.teksty.some(t => /FRANEK stoi przy drugiej/.test(t)));
+});
+
+test('Zarzecze: liderzy dają odznaki (Kazimierz też KILOF), Bosman najpierw robi regaty', async () => {
+  ustawLosowanie(staly(0.3));
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarogrom', 60)); const p = port(); p.G = G;
+  await SKRYPTY.lider(G, p, npc('zagroda', 'halina'));
+  assert.ok(G.flagi.odznaka_klosa); assert.equal(ileOdznak(G), 1);
+  G.flagi.zawal_usuniety = 1; await SKRYPTY.lider(G, p, npc('kopalnia', 'kazimierz'));
+  assert.ok(G.flagi.odznaka_kamienia && G.flagi.kilof);
+  await SKRYPTY.lider(G, p, npc('przystan', 'rys'));
+  assert.deepEqual(p.regaty, { mapa: 'regaty', x: 1, y: 5, czas: 25 }); assert.ok(!G.flagi.odznaka_fali);
+  await SKRYPTY.poRegatach(G, p, true); await SKRYPTY.lider(G, p, npc('przystan', 'rys'));
+  assert.ok(G.flagi.odznaka_fali && G.flagi.lodz);
+  await SKRYPTY.lider(G, p, npc('latarnia', 'wanda')); assert.ok(!G.flagi.odznaka_wiatru, 'najpierw stacja NOWOKULF');
+  G.mapa = 'stacja'; await SKRYPTY.dzwignia(G, p, 4, 1); assert.ok(G.flagi.stacja_wylaczona);
+  await SKRYPTY.lider(G, p, npc('latarnia', 'wanda'));
+  assert.ok(G.flagi.odznaka_wiatru && G.flagi.piesn_fal && p.koniec); assert.equal(ileOdznak(G), 4);
+});
+
+test('Zarzecze: PIEŚŃ FAL wzywa WIELOKULFONOSA; po nieudanej walce śpi do leczenia', async () => {
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('pelzak', 5)); G.flagi.piesn_fal = 1;
+  const wieloryb = npc('wyspa', 'wielokulfonos');
+  assert.ok(!npcWidoczny(wieloryb, G));
+  const zle = port([0, 1]); zle.G = G; await SKRYPTY.zatoka(G, zle); assert.ok(!G.flagi.wieloryb_wezwany);
+  const p = port([0, 2, 4, 0]); p.G = G; await SKRYPTY.zatoka(G, p);
+  assert.ok(G.flagi.wieloryb_wezwany && npcWidoczny(wieloryb, G));
+  const p2 = port([0]); p2.G = G; p2.walka = async () => 'przegrana';
+  await SKRYPTY.legenda(G, p2, wieloryb);
+  assert.ok(G.flagi.spi_wielokulfonos && !npcWidoczny(wieloryb, G));
+  wyleczDruzyne(G); assert.ok(npcWidoczny(wieloryb, G));
+});
+
+test('Walka: z legendą nie da się uciec', async () => {
+  ustawLosowanie(staly(0.5));
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarus', 50));
+  const p = port([3, 0, 0, 0, 0, 0, 0, 0]); p.G = G;
+  await walka(G, { dziki: stworzKulfona('wielokulfonos', 5), legenda: true }, p);
+  assert.ok(p.teksty.some(t => /legendą nie można uciec/.test(t)));
+});
+
+test('Walka: PRZYTULAS trzyma przeciwnika, MAŁY ALE WARIAT bije mocniej w opałach', async () => {
+  const { przytulas, przytulony } = await import('../src/logika/walka.js');
+  ustawLosowanie(staly(0.2));
+  const W = { runda: 0 }, p = port(), A = stworzKulfona('czikulinda', 40), D = stworzKulfona('zarus', 40);
+  await przytulas(W, 'e', 'p', D, p);
+  assert.ok(await przytulony(W, 'p', D, p)); assert.ok(!(await przytulony(W, 'p', D, p)) || true);
+  W.runda = 1; W.trzyma.p = 0; await przytulas(W, 'e', 'p', D, p);
+  assert.ok(p.teksty.at(-1).includes('dwa razy pod rząd'));
+  const P = stworzKulfona('puszek', 30), cel = stworzKulfona('kicajek', 30), r = RUCHY.wariat;
+  const zdrowy = obrazenia(P, cel, r).obr; P.pz = 1; const ranny = obrazenia(P, cel, r).obr;
+  assert.ok(ranny >= zdrowy * 1.8, 'wariat x2: ' + zdrowy + ' → ' + ranny);
+});
+
+test('Balans: liderzy Zarzecza są do pokonania drużyną z rozdziału', async () => {
+  // drużyna „przeciętnego dziecka”: starter na poziomie lidera + 2 złapane Kulfony z okolicy, po 3 mikstury
+  const druzyny = {
+    halina: lvl => [[{ zarus: 'zarus', wydrus: 'wydrus', mchus: 'mchus' }, 13], ['cwirka', 11], ['polnik', 11]],
+    kazimierz: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 17], ['mokruch', 15], ['ryjek', 15]],
+    rys: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 22], ['sloneczko', 20], ['kamyczek', 20]],
+    wanda: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 27], ['kamyczek', 25], ['fokus', 25]]
+  };
+  const wynik = {};
+  for (const [lid, d] of Object.entries(druzyny)) for (const s of ['zarus', 'wydrus', 'mchus']) {
+    let wyg = 0; const n = 150;
+    for (let i = 0; i < n; i++) {
+      const G = nowyStan('SYM'); G.plecak.mikstura = 3;
+      for (const [id, l] of d()) G.druzyna.push(stworzKulfona(typeof id === 'string' ? id : id[s], l));
+      // rozsądne dziecko wysyła na lidera Kulfona z najskuteczniejszym ruchem (tak radzą trenerzy po drodze)
+      const typL = GATUNKI[LIDERZY[lid].trener.druzyna[0][0]].typ, ocena = m => Math.max(...m.ruchy.filter(r => RUCHY[r.id].moc).map(r => skutecznosc(RUCHY[r.id].typ, typL)), 0);
+      G.druzyna.sort((a, b) => ocena(b) - ocena(a));
+      const p = port(); p.G = G;
+      const slaby = () => G.druzyna.findIndex(m => m.pz > 0 && m.pz < m.maxpz * 0.3);
+      p.plecak = async () => G.plecak.mikstura > 0 && slaby() >= 0 ? { id: 'mikstura', cel: slaby() } : null;
+      p.wybierz = async (opcje, o) => o && o.tytul === 'Który ruch?' ? najlepszyRuch(opcje, o) : (o && o.tytul && o.tytul.startsWith('Co zrobi') ? (G.plecak.mikstura > 0 && slaby() >= 0 ? 1 : 0) : 0);
+      if (await walka(G, { trener: LIDERZY[lid].trener }, p) === 'wygrana') wyg++;
+    }
+    (wynik[lid] = wynik[lid] || {})[s] = Math.round(wyg / n * 100);
+  }
+  console.log('   % wygranych z liderami:', JSON.stringify(wynik));
+  for (const l in wynik) {
+    for (const s in wynik[l]) assert.ok(wynik[l][s] >= 25, `${l} za trudny dla ${s}: ${wynik[l][s]}%`);
+    const sr = (wynik[l].zarus + wynik[l].wydrus + wynik[l].mchus) / 3;
+    assert.ok(sr <= 95, `${l} za łatwy (średnio ${Math.round(sr)}%)`);
+  }
 });

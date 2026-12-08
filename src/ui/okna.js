@@ -173,13 +173,13 @@ export async function plecak(G, wWalce) {
     if (c < 0) return null;
     const id = ids[c], p = PRZEDMIOTY[id];
     if (p.lapie) { if (!wWalce) { await mow('KULFOKULĘ rzuca się w walce z dzikim Kulfonem.'); continue; } return { id }; }
-    if (p.leczy) { const cel = await druzyna(G, 'cel'); if (cel < 0) continue; return { id, cel }; }
+    if (p.leczy || p.ozywia) { const cel = await druzyna(G, 'cel'); if (cel < 0) continue; return { id, cel }; }
   }
 }
 
 // ------------------------------------------------------------------ sklep
 export async function sklep(G) {
-  const towar = ['kula', 'mikstura'];
+  const towar = Object.keys(PRZEDMIOTY).filter(id => PRZEDMIOTY[id].cena > 0 && (!PRZEDMIOTY[id].od || G.flagi[PRZEDMIOTY[id].od]));   // lepszy towar po zdobyciu odznak
   for (;;) {
     const c = await wybierz([...towar.map(id => PRZEDMIOTY[id].nazwa + '  ' + PRZEDMIOTY[id].cena + ' KD'), 'WYJDŹ'], { tytul: 'Masz ' + G.kd + ' KD. Co kupujesz?', info: i => i < towar.length ? PRZEDMIOTY[towar[i]].opis + ' (w plecaku: ' + (G.plecak[towar[i]] || 0) + ')' : '', klasa: 'szerokie' });
     if (c < 0 || c >= towar.length) return;
@@ -226,6 +226,7 @@ export function kulfodeks(G) {
     const opis = el('div', 'deks-opis'); e.append(opis);
     const rysuj = () => {
       kafle.forEach((k, i) => k.classList.toggle('wybrana', i === wyb));
+      kafle[wyb].scrollIntoView({ block: 'nearest' });   // 63 Kulfony – lista się przewija
       const id = DEKS[wyb], g = GATUNKI[id];
       opis.textContent = G.zlapane[id] ? g.nazwa + ' (' + g.typ + '): ' + g.opis : G.widziane[id] ? g.nazwa + ': widziany, jeszcze nie złapany.' : 'Jeszcze nie spotkany.';
     };

@@ -48,24 +48,35 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     swiat.add(p.root); return p;
   }
 
-  function ustawMape(id, npcList) {
+  // łódka pod graczem na mapach „morze”
+  function lodka(p) {
+    if (!mapa || !mapa.morze || p.lodka) return;
+    const g = new THREE.Group(), mat = c => new THREE.MeshLambertMaterial({ color: c });
+    const kad = (w, h, d, x, y, z, c) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
+    kad(0.9, 0.22, 1.3, 0, -0.05, 0, '#a0642a'); kad(0.8, 0.06, 1.2, 0, 0.07, 0, '#c8884a'); kad(0.5, 0.18, 0.3, 0, 0.02, 0.7, '#a0642a');
+    kad(0.05, 1.2, 0.05, 0.2, 0.6, -0.2, '#6a4a2a'); kad(0.04, 0.7, 0.5, 0.2, 0.75, 0.05, '#f8f8f0');
+    g.position.y = -0.12; p.root.add(g); p.lodka = g;
+  }
+
+  function ustawMape(id, npcList, flagi) {
     if (mapaGrupa) { swiat.remove(mapaGrupa); wyczysc(mapaGrupa); }
     for (const p of postacie.values()) swiat.remove(p.root);
     postacie.clear(); kulfonId = null;
     for (const o of inni.values()) { swiat.remove(o.p.root); if (o.k) swiat.remove(o.k.root); }
     inni.clear();
     mapa = MAPY[id];
-    mapaGrupa = zbudujMape(mapa); swiat.add(mapaGrupa);
+    mapaGrupa = zbudujMape(mapa, flagi); swiat.add(mapaGrupa);
     const niebo = mapa.wnetrze ? '#1a1410' : (mapa.niebo || '#9fd8f0');
     swiat.background = new THREE.Color(niebo); swiat.fog.color.set(niebo);
-    swiat.fog.near = mapa.wnetrze ? 30 : 24; swiat.fog.far = mapa.wnetrze ? 60 : 52;
+    swiat.fog.near = mapa.wnetrze ? 30 : mapa.mgla ? mapa.mgla[0] : 24; swiat.fog.far = mapa.wnetrze ? 60 : mapa.mgla ? mapa.mgla[1] : 52;   // Wyspa Mgieł: gęsta mgła
     hemi.intensity = mapa.wnetrze ? 2.2 : 1.9;
     kam.dystCel = kam.dyst = mapa.wnetrze ? 11.5 : 15;
     for (const n of npcList) {
-      const p = nowaPostac(n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: 0.8 } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
+      const g = n.legenda && GATUNKI[n.legenda[0]];   // legenda: wielki Kulfon na mapie
+      const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: 1.6 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: 0.8 } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
       postacie.set('npc:' + n.id, p);
     }
-    postacie.set('gracz', nowaPostac({ paleta: WYGLAD.gracz }));
+    const gr = nowaPostac({ paleta: WYGLAD.gracz }); lodka(gr); postacie.set('gracz', gr);
   }
 
   // Kulfon, który chodzi za graczem (zmienia się, gdy zmienia się pierwszy Kulfon w drużynie)
@@ -82,7 +93,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       const p = postacie.get(id); if (!p) continue;
       ustawJedna(p, s);
       if (id === 'gracz' && s.paleta && p.paletaKlucz !== s.paleta.join()) {   // wygląd gracza (kolor stroju, tata)
-        swiat.remove(p.root); const n = nowaPostac({ paleta: s.paleta }); n.paletaKlucz = s.paleta.join(); postacie.set('gracz', n); ustawJedna(n, s);
+        swiat.remove(p.root); const n = nowaPostac({ paleta: s.paleta }); n.paletaKlucz = s.paleta.join(); lodka(n); postacie.set('gracz', n); ustawJedna(n, s);
       }
     }
     const g = stan.gracz; if (g) { cel.x += (g.fx - cel.x) * 0.12; cel.z += (g.fy - cel.z) * 0.12; if (!cel.ok) { cel.set(g.fx, 0, g.fy); cel.ok = true; } }

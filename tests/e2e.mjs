@@ -129,11 +129,22 @@ await zrzut('11-warsztat');
 await krok('up', 3); await krok('left', 2); await krok('up', 1);   // (5,3) patrzy na Jacka (5,2); stoły warsztatowe omijamy z prawej
 await klawisz('Space'); await czekaj(200);
 await klikajA(800);
-s = await K(); ok(s.flagi.jacek_pokonany, 'wujek Jacek pokonany – koniec etapu 1');
-// --- połamany most ---
-await teleport('radzyniowo', 21, 8); await czekaj(300); await krok('right', 1); await klawisz('Space'); await czekaj(300);
-s = await K(); ok(s.okna && s.mapa === 'radzyniowo' && s.x === 21, 'most zamknięty – dalej przejść się nie da');
+s = await K(); ok(s.flagi.jacek_pokonany, 'wujek Jacek pokonany – prosi o deski na tratwę');
+// --- połamany most: bez tratwy nie popłyniesz ---
+await teleport('radzyniowo', 22, 8); await czekaj(300); await krok('right', 1); await czekaj(300);
+s = await K(); ok(s.okna && s.mapa === 'radzyniowo' && s.x === 22, 'bez tratwy przez rzekę się nie przepłynie');
 await zrzut('12-most'); await klikajA();
+// --- deski: od babci (na piechotę) i ze sklepiku (flaga – sklep testujemy osobno) ---
+await teleport('radzyniowo', 5, 5); await czekaj(300); await krok('up', 1); await czekaj(500);
+await krok('right', 2); await krok('up', 2); await klawisz('Space'); await czekaj(300); await klikajA();
+await strona.evaluate(() => { window.KULFONY2.G.flagi.deska_sklep = 1; });
+await teleport('warsztat', 7, 6); await czekaj(300);
+await krok('up', 3); await krok('left', 2); await krok('up', 1); await klawisz('Space'); await czekaj(200); await klikajA();
+s = await K(); ok(s.flagi.deska_babcia && s.flagi.tratwa, 'babcia daje deskę, wujek Jacek buduje TRATWĘ');
+await teleport('radzyniowo', 22, 8); await czekaj(300); await krok('right', 1); await czekaj(700);
+s = await K(); ok(s.mapa === 'trzcinowy' && s.x === 0, 'tratwą przez WIELKĄ RZEKĘ na TRZCINOWY SZLAK');
+await zrzut('12b-trzcinowy');
+await teleport('radzyniowo', 12, 8); await czekaj(300);
 
 // --- zapis i wczytanie ---
 await strona.reload(); await strona.waitForFunction(() => window.KULFONY2 && window.KULFONY2.okna, null, { timeout: 30000 });
