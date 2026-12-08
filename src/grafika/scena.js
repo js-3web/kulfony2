@@ -208,6 +208,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       await animuj(0.8, k => { w.scale.setScalar(Math.min(1, k * 4)); });
       p.root.remove(w); w.material.dispose(); return;
     }
+    if (typ === 'trzesienie') { wstrzas = 1.2; return czekaj(1.2); }   // trzęsienie ziemi: kamera drży
     if (tryb !== 'walka' && typ !== 'nowyKulfon') return;
     const s = d.strona;
     if (typ === 'wyslij') { const o = podmienWalczacego(s, d.m), sk = W.dwa ? 0.85 : 1; o.scale.setScalar(0.01); return animuj(0.35, k => o.scale.setScalar(Math.max(0.01, sk * k * (1 + 0.15 * Math.sin(k * Math.PI))))); }
@@ -264,6 +265,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   }
   new ResizeObserver(rozmiar).observe(canvas);
 
+  let wstrzas = 0;
   function klatka(dt) {
     czas += dt;
     for (let i = anim.length - 1; i >= 0; i--) {
@@ -292,6 +294,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     kamera.lookAt(cel.x, 0.4, cel.z);
     slonce.position.set(cel.x - 8, 16, cel.z + 10); slonce.target.position.copy(cel);
     if (mapaGrupa && mapaGrupa.userData.woda) mapaGrupa.userData.woda.position.y = Math.sin(czas * 1.6) * 0.015;
+    if (mapaGrupa && mapaGrupa.userData.lawa) mapaGrupa.userData.lawa.material.color.setScalar(0.85 + 0.15 * Math.sin(czas * 2.2));   // lawa pulsuje
+    if (wstrzas > 0) { wstrzas = Math.max(0, wstrzas - dt); kamera.position.x += Math.sin(czas * 60) * 0.12 * wstrzas; }
     renderer.render(swiat, kamera);
   }
 

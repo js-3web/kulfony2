@@ -25,7 +25,7 @@ export const ODZNAKI = [
   { flaga: 'odznaka_fali', nazwa: 'ODZNAKA FALI', lider: 'Bosman Ryś', miasto: 'Portowo' },
   { flaga: 'odznaka_wiatru', nazwa: 'ODZNAKA WIATRU', lider: 'Latarniczka Wanda', miasto: 'Wyspa Mgieł' },
   { flaga: 'odznaka_metropolii', nazwa: 'ODZNAKA METROPOLII', lider: 'Młody Jarek (z przeszłości)', miasto: 'Hrubieszawa' },
-  { flaga: 'odznaka_ognia', nazwa: 'ODZNAKA OGNIA', lider: '?', miasto: 'Wulkanowo' },
+  { flaga: 'odznaka_ognia', nazwa: 'ODZNAKA OGNIA', lider: 'Kowal Bogdan', miasto: 'Wulkanowo' },
   { flaga: 'odznaka_lodu', nazwa: 'ODZNAKA LODU', lider: '?', miasto: 'Mroźnica' },
   { flaga: 'odznaka_szczytu', nazwa: 'ODZNAKA SZCZYTU', lider: '?', miasto: 'Gniazdowo' }
 ];
@@ -69,6 +69,16 @@ export const LIDERZY = {
     koniec: true
   }
 };
+
+LIDERZY.bogdan = {
+  odznaka: 'odznaka_ognia',
+  trener: { imie: 'KOWAL BOGDAN', kd: 3200, druzyna: [['dymek', 37], ['lawosz', 38], ['zarogad', 40]],
+    przegrana: ['KOWAL BOGDAN: Ho, ho! Twardszy jesteś niż moje kowadło!'], wygrana: ['KOWAL BOGDAN: Za wcześnie wyjąłeś żelazo z ognia. Wróć, gdy się zahartujesz!'] },
+  przed: ['KOWAL BOGDAN: Zgasiliście laboratorium w Hrubieszawie? Słyszałem, słyszałem!', 'Pod Kalderą NOWOKULF wierci w stronę śpiącego smoka. Ja tam nie wejdę – kolano. Ale ty możesz.', 'Najpierw jednak pokaż, ile w tobie ognia. Walczymy o ODZNAKĘ OGNIA!'],
+  po: ['KOWAL BOGDAN: Masz ODZNAKĘ OGNIA. Strażnik wulkanu cię przepuści.', 'W Kalderze stoją trzy stare POCHODNIE. Zapali je tylko Kulfon ognisty – ŻARZYK z pustkowi się nada.', 'Gdy zapłoną wszystkie trzy, smok się obudzi i sam przegoni złodziei. Tak mówi legenda.'],
+  juz: ['KOWAL BOGDAN: Trzy pochodnie, pamiętaj! I uważaj na lawę – lubi buty.']
+};
+const ilePochodni = G => Object.keys(G.flagi).filter(f => f.startsWith('pochodnia_')).length;
 
 LIDERZY.mlody_jarek = {
   odznaka: 'odznaka_metropolii',
@@ -219,6 +229,27 @@ export const SKRYPTY_ZARZECZA = {
       <p>Ciąg dalszy: Dymne Pustkowia (wschodnie wyjście ze Śródmieścia).</p><p class="mrug">naciśnij A</p>`);
   },
 
+  // --- rozdział 6: trzy pochodnie w Smoczej Kalderze ---
+  async pochodnia(G, port, x, y) {
+    const f = 'pochodnia_' + x + '_' + y;
+    if (G.flagi[f]) return port.mow('Pochodnia płonie jasnym, złotym ogniem.' + (G.flagi.smok_obudzony ? '' : ' Zostało jeszcze ' + (3 - ilePochodni(G)) + '.'));
+    const ogien = G.druzyna.find(m => m.pz > 0 && GATUNKI[m.id].typ === 'OGIEŃ');
+    const brat = !ogien && port.innyGraczPrzy(x, y + 1);
+    if (!ogien && !brat) return mowWszystko(port, ['Stara, kamienna POCHODNIA. Od stu lat nikt jej nie zapalił.', 'Zapałki nic nie dają – knot jest zimny jak lód. Potrzebny jest PRAWDZIWY ogień… Kulfon typu OGIEŃ!']);
+    G.flagi[f] = 1; port.odswiezMape();
+    await port.mow(ogien ? ogien.nazwa + ' zieje ogniem – FUUUCH! Pochodnia płonie!' : brat + ' pomaga – jego ognisty Kulfon zapala pochodnię!');
+    const ile = ilePochodni(G);
+    if (ile < 3) return mowWszystko(port, ['Płonące pochodnie: ' + ile + ' z 3.', ile === 2 ? 'Ziemia drży… Coś pod lawą się porusza!' : 'Lawa w kraterze zabulgotała.']);
+    G.flagi.smok_obudzony = 1; delete G.flagi.spi_drakokulfon; port.odswiezMape();
+    await port.anim('trzesienie', {});
+    await mowWszystko(port, ['Trzy ognie płoną! Cała Kaldera świeci na złoto…', 'Z jeziora lawy wynurza się OGROMNY czerwony smok – DRAKOKULFON!', 'Wiertło NOWOKULF topi się jak masło. Ludzie w szarych kombinezonach uciekają, aż się kurzy!',
+      'KIEROWNICZKA ROZA (z daleka): To jeszcze nie koniec! Doktor ma plan na MAMUTA w górach!', 'DRAKOKULFON patrzy na ciebie spokojnie. Jego serce, pełne ISKRY LEGEND, jest bezpieczne.']);
+    port.zapisz();
+    await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 6</h1><p>Brawo, ${esc(G.imie)}! Smok obudzony, a wiertło NOWOKULF stopione.</p>
+      <p>DRAKOKULFON czeka na wyspie pośrodku lawy – możesz spróbować go złapać.</p>
+      <p>Dr Klonowski ruszył w góry. Następny cel: <b>Mroźna Przełęcz</b> i mamut z legendy…</p><p class="mrug">naciśnij A</p>`);
+  },
+
   // --- rozdział 4: zatoka i legenda ---
   async zatoka(G, port) {
     if (G.flagi.zlapany_wielokulfonos) return mowWszystko(port, ['ZATOKA WIELORYBÓW', 'Woda jest spokojna. Gdzieś daleko pluska fontanna w kształcie korony.']);
@@ -244,7 +275,7 @@ export const SKRYPTY_ZARZECZA = {
     if (c !== 0) return;
     const w = await port.walka({ dziki: stworzKulfona(id, lvl), legenda: true });
     if (w === 'zlapany') { G.flagi['zlapany_' + n.id] = 1; await port.mow('Legendarny ' + g.nazwa + ' dołącza do twojej drużyny! Niesamowite!'); }
-    else { G.flagi['spi_' + n.id] = 1; await port.mow(g.nazwa + ' zanurza się w głębinie… Wróci, gdy twoje Kulfony odpoczną w KULFOCENTRUM.'); }
+    else { G.flagi['spi_' + n.id] = 1; await port.mow(n.znika || g.nazwa + ' zanurza się w głębinie… Wróci, gdy twoje Kulfony odpoczną w KULFOCENTRUM.'); }
     port.zapisz();
   }
 };

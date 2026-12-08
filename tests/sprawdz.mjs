@@ -11,5 +11,5 @@ for (const p of pliki) execFileSync(process.execPath, ['--check', p], { stdio: '
 console.log('▶ node --check: ' + pliki.length + ' plików bez błędów składni');
 uruchom('walidator map', ['tests/walidator-map.mjs']);
 uruchom('testy logiki', ['--test', '--test-reporter=spec', 'tests/logika.test.mjs']);
-if (process.argv.includes('--e2e')) { uruchom('test w przeglądarce', ['tests/e2e.mjs']); uruchom('Zarzecze w przeglądarce', ['tests/e2e-zarzecze.mjs']); uruchom('Hrubieszawa w przeglądarce', ['tests/e2e-hrubieszawa.mjs']); uruchom('test gry online (3 karty)', ['tests/e2e-online.mjs']); }
+if (process.argv.includes('--e2e')) { uruchom('test w przeglądarce', ['tests/e2e.mjs']); uruchom('Zarzecze w przeglądarce', ['tests/e2e-zarzecze.mjs']); uruchom('Hrubieszawa w przeglądarce', ['tests/e2e-hrubieszawa.mjs']); uruchom('Wulkanowo w przeglądarce', ['tests/e2e-wulkanowo.mjs']); uruchom('test gry online (3 karty)', ['tests/e2e-online.mjs']); }
 console.log('\nWSZYSTKO OK');
