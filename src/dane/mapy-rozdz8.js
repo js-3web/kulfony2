@@ -66,7 +66,7 @@ export const MAPY_R8 = {
       'R...........=..........R',
       'R...S.......=.....S....R',
       'R..,,,,.....=....,,,,..R',
-      'R..,,,,.....=....,,,,..R',
+      'R..,,,,.....=....,,,,...',
       'R..,,,,.....=....,,,,..R',
       'R...........=..........R',
       'R..BBBB.....=.....ff...R',
@@ -80,6 +80,8 @@ export const MAPY_R8 = {
       { x: 3, y: 11, w: 4, h: 3, dach: '#5a7a4a', drzwi: [4, 13], do: 'dom_gniazdowo', komin: true }],
     przejscia: [
       { x: 12, y: 15, kier: 'down', do: 'orle_szczyty', tx: 10, ty: 0 },
+      { x: 23, y: 8, kier: 'right', do: 'droga_zwyciezcow', tx: 0, ty: 20, wymaga: 'pokonany_klonowski',
+        bez: ['GÓRAL: Na wschód? Tam jest DROGA ZWYCIĘZCÓW do Ligi.', 'Ale najpierw trzeba zrobić porządek z tym doktorem na Orlim Gnieździe!'] },
       { x: 12, y: 0, kier: 'up', do: 'orle_gniazdo', tx: 10, ty: 13, wymaga: 'odznaka_szczytu',
         bez: ['GÓRAL: Na samo Orle Gniazdo? Bez ODZNAKI SZCZYTU od Mistrza Zenona nie puszczę.', 'Tam wiatr zdmuchuje nawet kozice. A ostatnio jeszcze ci w szarych kombinezonach…'] }],
     tabliczki: {

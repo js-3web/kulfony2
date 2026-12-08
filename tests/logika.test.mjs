@@ -23,7 +23,7 @@ function magazyn() {
 function port(wybory = []) {
   const p = {
     teksty: [], anim: async () => {}, mow: async t => { p.teksty.push(t); },
-    wybierz: async (opcje, o) => wybory.length ? wybory.shift() : (o && o.tytul === 'Który ruch?' ? najlepszyRuch(opcje, o) : 0),
+    wybierz: async (opcje, o) => wybory.length ? wybory.shift() : (o && o.tytul === 'Który ruch?' ? najlepszyRuch(opcje.map(t => /  0\//.test(t) ? null : t), o) : 0),   // ruchów bez PP nie wybiera
     druzyna: async (G, tryb) => tryb === 'musisz' ? G.druzyna.findIndex(m => m.pz > 0) : -1,
     odswiezMape: () => {}, innyGraczPrzy: () => p.brat || null, wyscig: o => { p.regaty = o; },
     plecak: async () => null, leczenie: async () => {}, sklep: async () => {}, skrzynka: async () => {}, zapisz: () => {}, koniecEtapu: async () => { p.koniec = true; },
@@ -35,7 +35,7 @@ const staly = v => () => v;
 // „rozsądny gracz”: bardzo skuteczny ruch > zwykły atak > słaby > zmiana statystyk
 function najlepszyRuch(opcje, o) {
   let best = 0, bv = -1;
-  opcje.forEach((_, j) => { const t = o.info(j); const v = /BARDZO/.test(t) ? 3 : /moc/.test(t) ? 2 : /słabo/.test(t) ? 1 : 0; if (v > bv) { bv = v; best = j; } });
+  opcje.forEach((op, j) => { if (op === null) return; const t = o.info(j); const v = /BARDZO/.test(t) ? 3 : /moc/.test(t) ? 2 : /słabo/.test(t) ? 1 : 0; if (v > bv) { bv = v; best = j; } });
   return best;
 }
 
@@ -488,4 +488,53 @@ test('Orle Szczyty: Zenon daje 8. odznakę, finał 2 na 2 z sojusznikiem, ORROS 
   const { walka2, graczKomputer } = await import('../src/logika/walka2.js');
   const A = graczKomputer({ imie: 'FRANEK', druzyna: [['zarogrom', 70], ['glazor', 65]] });
   assert.equal(await walka2({ gracze: [A, graczKomputer(SOJUSZNIK_JAREK)], trener: TRENER_KLONOWSKI }, port()), 'wygrana');
+});
+
+test('Liga: 5 komnat po kolei, przegrana = od nowa, Czempion Jacek, prezenty PUSZEK i CZIKULINDA, rewanż', async () => {
+  ustawLosowanie(staly(0.3));
+  const { LIGA, LIGA_FLAGI } = await import('../src/logika/fabula-zarzecze.js');
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarogrom', 95), stworzKulfona('wydrokrol', 95), stworzKulfona('mchodab', 95));
+  const p = port(); p.G = G;
+  assert.equal(MAPY.gniazdowo.przejscia.find(q => q.do === 'droga_zwyciezcow').wymaga, 'pokonany_klonowski');
+  const kolejnosc = [['liga_1', 'wiktoria'], ['liga_2', 'gerwazy'], ['liga_3', 'lilianna'], ['liga_4', 'boleslaw']];
+  for (const [mapa, id] of kolejnosc) {
+    const drzwi = MAPY[mapa].przejscia.find(q => q.kier === 'up');
+    assert.equal(drzwi.wymaga, LIGA[id].flaga, mapa + ': drzwi dalej dopiero po mistrzu');
+  }
+  await SKRYPTY.liga(G, p, npc('liga_1', 'wiktoria')); await SKRYPTY.liga(G, p, npc('liga_2', 'gerwazy'));
+  assert.ok(G.flagi.liga_1 && G.flagi.liga_2);
+  const przegrany = port(); przegrany.G = G; przegrany.walka = async () => 'przegrana';
+  await SKRYPTY.liga(G, przegrany, npc('liga_3', 'lilianna'));
+  assert.ok(LIGA_FLAGI.every(f => !G.flagi[f]), 'przegrana w Lidze = od pierwszej komnaty');
+  for (const [mapa, id] of kolejnosc) await SKRYPTY.liga(G, p, npc(mapa, id));
+  await SKRYPTY.liga(G, p, npc('liga_mistrz', 'czempion'));
+  assert.ok(G.flagi.czempion && p.koniec, 'Czempion pokonany – Sala Sławy');
+  const ids = [...G.druzyna, ...G.skrzynka].map(m => m.id);
+  assert.ok(ids.includes('puszek') && ids.includes('czikulinda') && G.zlapane.puszek && G.zlapane.czikulinda, 'prezenty: PUSZEK od taty i CZIKULINDA od policji');
+  assert.ok(LIGA_FLAGI.every(f => !G.flagi[f]), 'po finale Liga czeka na rewanże');
+  const ile = G.druzyna.length + G.skrzynka.length; p.teksty = [];
+  for (const [mapa, id] of kolejnosc) await SKRYPTY.liga(G, p, npc(mapa, id));
+  await SKRYPTY.liga(G, p, npc('liga_mistrz', 'czempion'));
+  assert.ok(p.teksty.some(t => /Rewanż/.test(t)) && G.druzyna.length + G.skrzynka.length === ile, 'rewanż bez drugiego kompletu prezentów');
+});
+
+test('Balans: Czempion Jacek do pokonania drużyną z końca gry (6 Kulfonów, 8 mikstur)', async () => {
+  const { LIGA } = await import('../src/logika/fabula-zarzecze.js');
+  const wynik = {};
+  for (const s of ['zarogrom', 'wydrokrol', 'mchodab']) {
+    let wyg = 0; const n = 100;
+    for (let i = 0; i < n; i++) {
+      const G = nowyStan('SYM'); G.plecak.mikstura = 8;
+      for (const [id, l] of [[s, 62], ['kraboss', 60], ['glazor', 60], ['elfira', 60], ['sokolik', 60], ['pingwinor', 60]]) G.druzyna.push(stworzKulfona(id, l));
+      const p = port(); p.G = G;
+      const slaby = () => G.druzyna.findIndex(m => m.pz > 0 && m.pz < m.maxpz * 0.3);
+      p.plecak = async () => G.plecak.mikstura > 0 && slaby() >= 0 ? { id: 'mikstura', cel: slaby() } : null;
+      p.wybierz = async (opcje, o) => o && o.tytul === 'Który ruch?' ? najlepszyRuch(opcje.map((t, j) => /  0\//.test(t) ? null : t), o) : (o && o.tytul && o.tytul.startsWith('Co zrobi') ? (G.plecak.mikstura > 0 && slaby() >= 0 ? 1 : 0) : 0);
+      if (await walka(G, { trener: LIGA.czempion.trener }, p) === 'wygrana') wyg++;
+    }
+    wynik[s] = Math.round(wyg / n * 100);
+  }
+  console.log('   % wygranych z Czempionem:', JSON.stringify(wynik));
+  for (const s in wynik) assert.ok(wynik[s] >= 25, 'Czempion za trudny dla ' + s + ': ' + wynik[s] + '%');
+  assert.ok((wynik.zarogrom + wynik.wydrokrol + wynik.mchodab) / 3 <= 95, 'Czempion za łatwy');
 });
