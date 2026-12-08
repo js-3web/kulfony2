@@ -22,7 +22,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.8.0';   // KULFONY 2, etap 8: Orle Szczyty (rozdział 8)
+export const WERSJA = '2.9.0';   // KULFONY 2, etap 9: Liga Zarzecza i finał (cała gra)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.

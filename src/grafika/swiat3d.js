@@ -132,7 +132,7 @@ function dwor(m, B, D, W) {
 function budynek(b, B, D) {
   const cx = b.x + (b.w - 1) / 2, cz = b.y + (b.h - 1) / 2, fz = b.y + b.h - 0.5, kolor = b.dach;
   const sciana = { warsztat: '#d8d0c0', stodola: '#a83a2a', kopalnia: '#7a6a58', stacja: '#b8c0c8', latarnia: '#f4f0e8', przystan: '#e0e8f0',
-    nowokulf: '#58606c', kuznia: '#5a4c44', lodowisko: '#d8e8f4', arena: '#b8a890', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
+    nowokulf: '#58606c', liga: '#f0e8f8', kuznia: '#5a4c44', lodowisko: '#d8e8f4', arena: '#b8a890', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
   if (MIASTO.includes(b.rodzaj)) return miejski(b, B, D, cx, cz, fz, sciana);
   if (b.rodzaj === 'jaskinia') return jaskinia(b, B, D, cx, cz, fz);
   B.add(cx, WYS_SCIANY / 2, cz, b.w, WYS_SCIANY, b.h, sciana);
@@ -174,7 +174,7 @@ function budynek(b, B, D) {
 
 // Budynki miejskie (Hrubieszawa): wysokie bryły o płaskim dachu, rzędy okien na każdym piętrze.
 // Okna to cienkie płytki w paczce D (bez cieni), więc wieżowiec kosztuje tylko kilkadziesiąt pudełek.
-const MIASTO = ['nowokulf', 'galeria', 'wiezowiec', 'fabryka', 'magazyn'];
+const MIASTO = ['nowokulf', 'galeria', 'wiezowiec', 'fabryka', 'magazyn', 'liga'];
 function miejski(b, B, D, cx, cz, fz, sciana) {
   const H = b.wys || WYS_SCIANY + 0.5, pieter = Math.max(1, Math.floor(H / 1.1));
   B.add(cx, H / 2, cz, b.w, H, b.h, sciana);
@@ -196,6 +196,11 @@ function miejski(b, B, D, cx, cz, fz, sciana) {
   if (b.rodzaj === 'galeria') { D.add(cx, 1.55, fz + 0.05, b.w - 1, 0.35, 0.04, '#e0a030'); for (let i = 0; i < b.w; i++) D.add(b.x + i, 1.25, fz + 0.3, 0.98, 0.06, 0.6, i % 2 ? '#f0f0f0' : '#e04060'); }
   if (b.rodzaj === 'fabryka') { B.add(cx + b.w / 2 - 1, H + 1.2, cz - 0.5, 0.6, 2.2, 0.6, '#8a5040'); B.add(cx + b.w / 2 - 1, H + 2.35, cz - 0.5, 0.7, 0.15, 0.7, '#5a3028'); for (let i = 0; i < b.w; i += 2) B.add(b.x + i + 0.5, H + 0.4, cz, 0.15, 0.5, b.h, '#7a4a3a'); }
   if (b.rodzaj === 'magazyn') D.add(cx, H - 0.35, fz + 0.04, 2, 0.35, 0.04, '#e0c040');
+  if (b.rodzaj === 'liga') {   // Pałac Ligi: kolumny, złoty fronton z gwiazdą i dwie wieżyczki z flagami
+    for (let x = b.x; x < b.x + b.w; x += 2) B.add(x + 0.5, H / 2, fz + 0.3, 0.3, H, 0.3, '#ffffff');
+    B.add(cx, H + 0.5, fz - 0.2, b.w * 0.6, 0.8, 0.6, '#d0a830'); D.add(cx, H + 0.5, fz + 0.12, 0.5, 0.5, 0.04, '#fff8c0');
+    for (const s of [-1, 1]) { const tx = cx + s * (b.w / 2 - 0.6); B.add(tx, H + 0.8, cz, 1.0, 1.6, 1.0, '#e8e0f0'); B.add(tx, H + 1.8, cz, 1.2, 0.4, 1.2, '#d0a830'); B.add(tx, H + 2.4, cz, 0.08, 0.8, 0.08, '#606060'); D.add(tx + 0.3, H + 2.6, cz, 0.5, 0.3, 0.03, s < 0 ? '#e03040' : '#3060c0'); }
+  }
   if (b.rodzaj === 'wiezowiec') B.add(cx, H + 0.4, cz, 1.0, 0.6, 1.0, '#909aa4');   // maszynownia windy
 }
 

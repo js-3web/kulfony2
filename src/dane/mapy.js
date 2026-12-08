@@ -24,6 +24,7 @@ import { MAPY_R5 } from './mapy-rozdz5.js';
 import { MAPY_R6 } from './mapy-rozdz6.js';
 import { MAPY_R7 } from './mapy-rozdz7.js';
 import { MAPY_R8 } from './mapy-rozdz8.js';
+import { MAPY_R9 } from './mapy-rozdz9.js';
 export const PRZEZ_LADE = new Set(['k', 't']);   // przez ladę i stół da się rozmawiać
 
 // Wygląd postaci: [skóra, koszulka, czapka/włosy, spodnie, buty/włosy z boku]
@@ -52,7 +53,9 @@ export const WYGLAD = {
   asystentka: ['#f8c8a0', '#f8f8f8', '#a03040', '#303040', '#a03040'],
   bogdan: ['#e0a880', '#5a3a28', '#202020', '#3a3030', '#202020'],
   ola: ['#f8d0b0', '#40a0e0', '#f8f8f8', '#2a4a8a', '#e8c060'],
-  zenon: ['#e8b088', '#6a8a3a', '#f0f0f0', '#4a3a2a', '#8a8a8a']
+  zenon: ['#e8b088', '#6a8a3a', '#f0f0f0', '#4a3a2a', '#8a8a8a'],
+  wiktoria: ['#f0d0c0', '#302040', '#702080', '#201830', '#101010'],
+  lilianna: ['#f8d8c8', '#f0a0d0', '#f8f0a0', '#c080c0', '#f8e070']
 };
 
 // Stroje graczy do wyboru (kolor koszulki i czapki) – żeby bracia online się odróżniali.
@@ -267,7 +270,7 @@ export const MAPY = {
 };
 
 // --- automatyczne przejścia przez drzwi --------------------------------
-Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5, MAPY_R6, MAPY_R7, MAPY_R8);
+Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5, MAPY_R6, MAPY_R7, MAPY_R8, MAPY_R9);
 for (const [id, m] of Object.entries(MAPY)) {
   m.id = id; m.h = m.kafle.length; m.w = m.kafle[0].length;
   m.przejscia = m.przejscia || []; m.npc = m.npc || []; m.tabliczki = m.tabliczki || {}; m.skrzynie = m.skrzynie || {};

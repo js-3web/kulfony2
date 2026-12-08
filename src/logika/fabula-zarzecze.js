@@ -78,6 +78,33 @@ LIDERZY.bogdan = {
   po: ['KOWAL BOGDAN: Masz ODZNAKĘ OGNIA. Strażnik wulkanu cię przepuści.', 'W Kalderze stoją trzy stare POCHODNIE. Zapali je tylko Kulfon ognisty – ŻARZYK z pustkowi się nada.', 'Gdy zapłoną wszystkie trzy, smok się obudzi i sam przegoni złodziei. Tak mówi legenda.'],
   juz: ['KOWAL BOGDAN: Trzy pochodnie, pamiętaj! I uważaj na lawę – lubi buty.']
 };
+// Finał gry: tytuł Czempiona, prezenty (CZIKULINDA od policji, PUSZEK od taty) i Liga gotowa na rewanże
+async function finalLigi(G, port) {
+  const pierwszy = !G.flagi.czempion;
+  G.flagi.czempion = 1;
+  await port.anim('wygrana', {});
+  await mowWszystko(port, ['CZEMPION JACEK: Gratulacje! Od dziś TY jesteś CZEMPIONEM LIGI ZARZECZA!', 'Twoje imię i twoje Kulfony trafiają do SALI SŁAWY. Na zawsze!']);
+  if (pierwszy) {
+    await mowWszystko(port, ['Do komnaty wchodzi POLICJANT z Hrubieszawy. Na rękach trzyma białą, puchatą kulkę…', 'POLICJANT: Ta mała z laboratorium nie chce zostać z nikim innym. Cały czas piszczy i wypatruje ciebie.', 'POLICJANT: Szef policji zdecydował: CZIKULINDA zostaje z tobą. Opiekuj się nią!']);
+    await port.mow(G.imie + ' otrzymuje ' + dajPrezent(G, 'czikulinda', 50) + '!');
+    await mowWszystko(port, ['A potem dzwoni telefon. To TATA!', 'TATA: Słyszałem, że masz nowy tytuł! Jestem z ciebie dumny!', 'TATA: Wiesz, znalazłem dziś na strychu mój stary kojec. A w nim… śpiącego, biało-czarnego psa. Wygląda jak MÓJ PUSZEK sprzed lat!',
+      'TATA: Nie wiem, jak to możliwe. Może jakaś maszyna czasu? Ha! Bajki. W każdym razie – on chce do ciebie. Wysyłam go Kulfopocztą!']);
+    await port.mow(G.imie + ' otrzymuje ' + dajPrezent(G, 'puszek', 50) + '!');
+  }
+  for (const f of LIGA_FLAGI) delete G.flagi[f];   // Liga czeka na rewanże
+  port.zapisz();
+  await port.koniecEtapu(`<h1>CZEMPION ZARZECZA</h1><p>${esc(G.imie)} – SALA SŁAWY LIGI ZARZECZA</p>
+    <p>${G.druzyna.map(m => esc(m.nazwa) + ' Lv ' + m.lvl).join(' · ')}</p>
+    <p>Dziękujemy za grę w <b>KULFONY 2</b>!</p>
+    <p>Gra trwa dalej: złap legendy (WIELOKULFONOS, DRAKOKULFON, MAMUTONIS, ORROS), uzupełnij KULFODEKS i wróć do Ligi na rewanż.</p><p class="mrug">naciśnij A</p>`);
+}
+// Prezent z fabuły: do drużyny, a gdy pełna – do SKRZYNKI
+function dajPrezent(G, id, lvl) {
+  const k = stworzKulfona(id, lvl);
+  G.widziane[id] = 1; G.zlapane[id] = 1;
+  if (G.druzyna.length < 6) G.druzyna.push(k); else G.skrzynka.push(k);
+  return k.nazwa + (G.druzyna.includes(k) ? '' : ' (trafia do SKRZYNKI)');
+}
 const ilePochodni = G => Object.keys(G.flagi).filter(f => f.startsWith('pochodnia_')).length;
 
 LIDERZY.ola = {
@@ -104,6 +131,27 @@ export const TRENER_KLONOWSKI = { imie: 'DR KLONOWSKI I ROZA', kd: 6000, druzyna
   przegrana: ['DR KLONOWSKI: Niemożliwe… Dzieci… i jakiś chłopak z psem… pokonały ULEPSZACZ!'], wygrana: ['DR KLONOWSKI: Nauka zwycięża! Wracajcie do piaskownicy!'] };
 // Gdy brata nie ma w pobliżu, w finale pomaga MŁODY JAREK z PUSZKIEM (sterowany przez komputer)
 export const SOJUSZNIK_JAREK = { imie: 'MŁODY JAREK', druzyna: [['puszek', 47], ['golabek', 45], ['gackor', 45]] };
+
+// --- LIGA ZARZECZA: 4 mistrzów i Czempion (rozdział 9). Przegrana = od nowa od pierwszej komnaty.
+export const LIGA = {
+  wiktoria: { flaga: 'liga_1', trener: { imie: 'MISTRZYNI MROKU WIKTORIA', kd: 5000, druzyna: [['mglistrach', 56], ['gackor', 56], ['zarogad', 56], ['lawosz', 57], ['mglistrach', 58]],
+      przegrana: ['WIKTORIA: Światło jednak wygrało… Idź dalej.'], wygrana: ['WIKTORIA: Ciemność cię pochłonęła. Wróć od początku!'] },
+    przed: ['MISTRZYNI MROKU WIKTORIA: Witaj w pierwszej komnacie Ligi. Tu zawsze jest noc.', 'Moje Kulfony widzą w ciemności. A ty?'] },
+  gerwazy: { flaga: 'liga_2', trener: { imie: 'MISTRZ KAMIENIA GERWAZY', kd: 5200, druzyna: [['glazor', 56], ['lawosz', 56], ['kraboss', 57], ['kozioron', 58]],
+      przegrana: ['GERWAZY: Skała pękła. Szacunek!'], wygrana: ['GERWAZY: Twardy jak kamień to ja jestem. Od początku!'] },
+    przed: ['MISTRZ KAMIENIA GERWAZY: Byłem górnikiem w Skałkowie, zanim Kazimierz się urodził!', 'Moje Kulfony to góra. Przesuniesz górę?'] },
+  lilianna: { flaga: 'liga_3', trener: { imie: 'MISTRZYNI WRÓŻEK LILIANNA', kd: 5400, druzyna: [['elfira', 56], ['papuzka', 56], ['slonecznik', 57], ['elfira', 58]],
+      przegrana: ['LILIANNA: Czary prysły… ale było pięknie!'], wygrana: ['LILIANNA: Bajka się skończyła. Zacznij od pierwszej strony!'] },
+    przed: ['MISTRZYNI WRÓŻEK LILIANNA: Och, jaki słodki trener! Wróżki cię polubią…', '…a potem rozniosą na brokat!'] },
+  boleslaw: { flaga: 'liga_4', trener: { imie: 'MISTRZ WIATRU BOLESŁAW', kd: 5600, druzyna: [['sokolik', 57], ['mewor', 57], ['papuzka', 57], ['cwiron', 57], ['sokolik', 59]],
+      przegrana: ['BOLESŁAW: Wiatr się zmienił… na twoją korzyść. Czempion czeka.'], wygrana: ['BOLESŁAW: Zdmuchnięty! Od początku!'] },
+    przed: ['MISTRZ WIATRU BOLESŁAW: Ostatnia komnata przed Czempionem. Latam od siedemdziesięciu lat!', 'Uważaj, żeby cię nie zdmuchnęło.'] },
+  czempion: { flaga: 'liga_5', trener: { imie: 'CZEMPION JACEK', kd: 10000, druzyna: [['kicajan', 58], ['ryjowiec', 58], ['kraboss', 59], ['zarogad', 59], ['mchodab', 60]],
+      przegrana: ['CZEMPION JACEK: No proszę… Pokonał mnie ktoś z rodziny. ZNOWU!'], wygrana: ['CZEMPION JACEK: Jeszcze nie teraz, mistrzu. Ale jesteś blisko!'] },
+    przed: ['…', 'WUJEK JACEK?!', 'CZEMPION JACEK: Niespodzianka! Tak, to ja. Czempion Ligi Zarzecza od dziesięciu lat.', 'Pamiętasz walkę na moście w Radzyniowie? Wtedy dałem ci fory.', 'Dziś nie dam. Pokaż, czego nauczyło cię Zarzecze!'],
+    rewanz: ['CZEMPION JACEK: Rewanż? Uwielbiam rewanże! Tym razem się nie dam!'] }
+};
+export const LIGA_FLAGI = ['liga_1', 'liga_2', 'liga_3', 'liga_4', 'liga_5'];
 
 LIDERZY.mlody_jarek = {
   odznaka: 'odznaka_metropolii',
@@ -332,6 +380,21 @@ export const SKRYPTY_ZARZECZA = {
     await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 8</h1><p>Brawo, ${esc(G.imie)}! Dr Klonowski aresztowany, ORROS wolny, a ISKRY LEGEND bezpieczne.</p>
       <p>Masz wszystkie 8 odznak Zarzecza. ORROS czeka na Orlim Gnieździe – możesz spróbować go złapać.</p>
       <p>Przed tobą ostatnie wyzwanie: <b>LIGA ZARZECZA</b>…</p><p class="mrug">naciśnij A</p>`);
+  },
+
+  // --- rozdział 9: Liga Zarzecza ---
+  async liga(G, port, n) {
+    const L = LIGA[n.id];
+    if (G.flagi[L.flaga]) return port.mow(L.trener.przegrana[0] + ' Drzwi są otwarte – idź dalej!');
+    await mowWszystko(port, n.id === 'czempion' && G.flagi.czempion ? L.rewanz : L.przed);
+    if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Wróć do holu i je wylecz!');
+    const c = await port.wybierz(['WALCZ!', 'JESZCZE NIE'], { tytul: 'Walczysz z ' + L.trener.imie + '?' });
+    if (c !== 0) return;
+    const w = await port.walka({ trener: L.trener, flagi: [L.flaga], lider: true });
+    if (w !== 'wygrana') { for (const f of LIGA_FLAGI) delete G.flagi[f]; port.zapisz(); return; }   // przegrana: od nowa
+    G.flagi[L.flaga] = 1; port.zapisz();
+    if (n.id !== 'czempion') return port.mow('Drzwi do następnej komnaty otwierają się ze zgrzytem…');
+    await finalLigi(G, port);
   },
 
   // --- rozdział 4: zatoka i legenda ---
