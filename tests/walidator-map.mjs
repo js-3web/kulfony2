@@ -15,7 +15,7 @@ import { TPL } from '../src/dane/szablony.js';
 import { STARTERY, PREZENTY_FABULY, JESZCZE_NIEDOSTEPNE } from '../src/logika/fabula-dane.js';
 
 const bledy = [], ok = (w, opis) => { if (!w) bledy.push(opis); };
-const ZNANE = new Set('.,=f~mTSBDFKXcg_#Eklstqrhw PpRdbYCZvaou'.split('').filter(c => c !== ' '));
+const ZNANE = new Set('.,=f~mTSBDFKXcg_#Eklstqrhw PpRdbYCZvaouLj'.split('').filter(c => c !== ' '));
 const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const kafel = (m, x, y) => (y >= 0 && y < m.h && x >= 0 && x < m.w) ? m.kafle[y][x] : null;

@@ -54,8 +54,8 @@ export const MAPY_R5 = {
   srodmiescie: {
     nazwa: 'HRUBIESZAWA – ŚRÓDMIEŚCIE', muzyka: 'miasto', niebo: '#b8d8f0',
     kafle: [
-      'TTTTTTTTTTTTTTTTTTTTTTTTTTTT',
-      'TTTTTTTTTTBBBBBBBBTTTTTTTTTT',
+      'TTTTTTTTaTTTTTTTTTTTTTTTTTTT',
+      'TTTTTTTTaTBBBBBBBBTTTTTTTTTT',
       'TaBBBBaaaaBBBBBBBBaaBBBBBBaT',
       'TaBBBBaaaaBBBBBBBBaaBBBBBBaT',
       'TaBBDBaaaaBBBDBBBBaaBBDBBBaT',
@@ -81,9 +81,11 @@ export const MAPY_R5 = {
     przejscia: [
       { x: 13, y: 17, kier: 'down', do: 'szosa', tx: 9, ty: 0 },
       { x: 0, y: 9, kier: 'left', do: 'park', tx: 25, ty: 8 },
-      { x: 27, y: 9, kier: 'right', do: 'fabryczna', tx: 0, ty: 8 }],
+      { x: 27, y: 9, kier: 'right', do: 'fabryczna', tx: 0, ty: 8 },
+      { x: 8, y: 0, kier: 'up', do: 'pustkowia', tx: 9, ty: 25, wymaga: 'lab_zamkniety',
+        bez: ['POLICJANT: Ulica na północ zamknięta! Kontrola drogowa.', 'Szukamy ludzi w szarych kombinezonach. Podobno mają tu gdzieś ukryte laboratorium…'] }],
     tabliczki: {
-      '11,7': ['HRUBIESZAWA – ŚRÓDMIEŚCIE', '← PARK MIEJSKI        DZIELNICA FABRYCZNA →', '↓ SZOSA DO PORTOWA'],
+      '11,7': ['HRUBIESZAWA – ŚRÓDMIEŚCIE', '← PARK MIEJSKI        DZIELNICA FABRYCZNA →', '↑ DYMNE PUSTKOWIA I WULKANOWO   ↓ SZOSA DO PORTOWA'],
       '16,7': ['WIEŻOWIEC NOWOKULF', '„Ulepszamy Kulfony dla Ciebie!”', 'Godziny otwarcia: zawsze. Dzieci: nigdy.']
     },
     npc: [

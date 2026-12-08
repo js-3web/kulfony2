@@ -16,11 +16,12 @@
 //   część 2 (Zarzecze, src/dane/mapy-zarzecze.js):  p piasek   R skała   d pomost   b boja
 //   Y zboże (z ODZNAKĄ KŁOSA)   C pęknięta skała (z KILOFEM)   Z zawał w kopalni   v dźwignia
 //   rozdział 5:  a chodnik   o kapsuła (we wnętrzu)   u schody (we wnętrzu)
-export const SOLIDNE = new Set(['T', '~', 'S', 'B', 'D', 'F', 'K', 'X', 'c', '#', 'k', 't', 'l', 's', 'q', 'r', 'h', 'w', 'P', 'R', 'v', 'o']);
+export const SOLIDNE = new Set(['T', '~', 'S', 'B', 'D', 'F', 'K', 'X', 'c', '#', 'k', 't', 'l', 's', 'q', 'r', 'h', 'w', 'P', 'R', 'v', 'o', 'L', 'j']);
 // kafle, które przestają blokować po zdobyciu flagi
 export const WARUNKOWE = { Y: 'odznaka_klosa', C: 'kilof', Z: 'zawal_usuniety' };
 import { MAPY_ZARZECZA } from './mapy-zarzecze.js';
 import { MAPY_R5 } from './mapy-rozdz5.js';
+import { MAPY_R6 } from './mapy-rozdz6.js';
 export const PRZEZ_LADE = new Set(['k', 't']);   // przez ladę i stół da się rozmawiać
 
 // Wygląd postaci: [skóra, koszulka, czapka/włosy, spodnie, buty/włosy z boku]
@@ -46,7 +47,8 @@ export const WYGLAD = {
   mlody_jarek: ['#f0c098', '#40a0d0', '#3a2a1a', '#3a4a8a', '#3a2a1a'],
   policjant: ['#f0c098', '#2a3a6a', '#2a3a6a', '#202838', '#101010'],
   klonowski: ['#e8c0a0', '#f8f8f8', '#a0a0a8', '#404048', '#a0a0a8'],
-  asystentka: ['#f8c8a0', '#f8f8f8', '#a03040', '#303040', '#a03040']
+  asystentka: ['#f8c8a0', '#f8f8f8', '#a03040', '#303040', '#a03040'],
+  bogdan: ['#e0a880', '#5a3a28', '#202020', '#3a3030', '#202020']
 };
 
 // Stroje graczy do wyboru (kolor koszulki i czapki) – żeby bracia online się odróżniali.
@@ -261,7 +263,7 @@ export const MAPY = {
 };
 
 // --- automatyczne przejścia przez drzwi --------------------------------
-Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5);
+Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5, MAPY_R6);
 for (const [id, m] of Object.entries(MAPY)) {
   m.id = id; m.h = m.kafle.length; m.w = m.kafle[0].length;
   m.przejscia = m.przejscia || []; m.npc = m.npc || []; m.tabliczki = m.tabliczki || {}; m.skrzynie = m.skrzynie || {};

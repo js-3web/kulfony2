@@ -348,7 +348,8 @@ test('Balans: liderzy Zarzecza są do pokonania drużyną z rozdziału', async (
     rys: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 22], ['sloneczko', 20], ['kamyczek', 20]],
     wanda: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 27], ['kamyczek', 25], ['fokus', 25]],
     mlody_jarek: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 32], ['glazor', 30], ['mewor', 30]],
-    asystentka: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 33], ['glazor', 31], ['mewor', 31]]
+    asystentka: () => [[{ zarus: 'zarowiec', wydrus: 'wydrowiec', mchus: 'mcholas' }, 33], ['glazor', 31], ['mewor', 31]],
+    bogdan: () => [[{ zarus: 'zarogrom', wydrus: 'wydrokrol', mchus: 'mchodab' }, 38], ['glazor', 36], ['mewor', 36]]
   };
   const wynik = {};
   for (const [lid, d] of Object.entries(druzyny)) for (const s of ['zarus', 'wydrus', 'mchus']) {
@@ -404,4 +405,24 @@ test('Hrubieszawa: pościg za PUSZKIEM, odznaka u MŁODEGO JARKA, kod od Henryka
   await SKRYPTY.klonowski(G, p, npc('lab2', 'klonowski'));
   assert.ok(G.flagi.lab_zamkniety && p.koniec, 'boss pokonany, koniec rozdziału 5');
   assert.ok(!npcWidoczny(npc('lab2', 'klonowski'), G) && npcWidoczny(npc('lab2', 'policjant_lab'), G));
+});
+
+test('Wulkanowo: ODZNAKA OGNIA otwiera Kalderę, pochodnie zapala tylko ogień, trzy budzą DRAKOKULFONA', async () => {
+  ustawLosowanie(staly(0.3));
+  const G = nowyStan('TYMEK'); G.druzyna.push(stworzKulfona('wydrokrol', 70)); const p = port(); p.G = G;
+  const wyjscie = MAPY.srodmiescie.przejscia.find(q => q.do === 'pustkowia'), kaldera = MAPY.wulkanowo.przejscia.find(q => q.do === 'kaldera');
+  assert.equal(wyjscie.wymaga, 'lab_zamkniety'); assert.equal(kaldera.wymaga, 'odznaka_ognia');
+  await SKRYPTY.lider(G, p, npc('kuznia', 'bogdan')); assert.ok(G.flagi.odznaka_ognia);
+  G.mapa = 'kaldera';
+  const pochodnie = []; MAPY.kaldera.kafle.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'j') pochodnie.push([x, y]); }));
+  assert.equal(pochodnie.length, 3);
+  await SKRYPTY.pochodnia(G, p, ...pochodnie[0]); assert.ok(!G.flagi['pochodnia_' + pochodnie[0].join('_')], 'woda nie zapali pochodni');
+  p.brat = 'FRANEK'; await SKRYPTY.pochodnia(G, p, ...pochodnie[0]); p.brat = null;
+  assert.ok(p.teksty.some(t => /FRANEK pomaga/.test(t)), 'brat online z ognistym Kulfonem pomaga');
+  G.druzyna.push(stworzKulfona('zarzyk', 33));
+  const smok = npc('kaldera', 'drakokulfon'); assert.ok(!npcWidoczny(smok, G));
+  await SKRYPTY.pochodnia(G, p, ...pochodnie[1]); assert.ok(!G.flagi.smok_obudzony);
+  await SKRYPTY.pochodnia(G, p, ...pochodnie[2]);
+  assert.ok(G.flagi.smok_obudzony && p.koniec && npcWidoczny(smok, G), 'smok obudzony, koniec rozdziału 6');
+  assert.ok(!npcWidoczny(npc('kaldera', 'kierownik'), G), 'NOWOKULF uciekł');
 });

@@ -15,19 +15,24 @@ function kafelZ(m, x, y) {   // poza mapą: drogi/woda/piasek ciągną się dale
 }
 
 // flagi gracza: zmieniają wygląd kilku kafli (rozbita skała, odgruzowana kopalnia)
-let F = {};
+let F = {}, LW = null;   // LW: klocki lawy (osobna, świecąca siatka)
 export function zbudujMape(m, flagi = {}) {
   F = flagi;
   const g = new THREE.Group(), B = paczka(), D = paczka(), W = paczka();
+  LW = paczka();
   if (m.wnetrze) wnetrze(m, B, D); else dwor(m, B, D, W);
   g.add(B.build({ cien: true }), D.build({ cien: false }));
   if (W.ile) {
     const woda = W.build({ cien: false, material: new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.78, shininess: 90 }) });
     woda.receiveShadow = true; g.add(woda); g.userData.woda = woda;
   }
+  if (LW.ile) {   // lawa świeci sama (materiał bez cieniowania) – scena lekko ją „pulsuje”
+    const lawa = LW.build({ cien: false, material: new THREE.MeshBasicMaterial() });
+    lawa.receiveShadow = false; g.add(lawa); g.userData.lawa = lawa;
+  }
   // duża płaszczyzna pod spodem (horyzont)
   if (!m.wnetrze) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: '#4a8a3e' }));
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: m.teren === 'popiol' ? '#5a504a' : '#4a8a3e' }));
     p.rotation.x = -Math.PI / 2; p.position.set(m.w / 2, -1.05, m.h / 2); p.receiveShadow = true; g.add(p);
   }
   return g;
@@ -63,7 +68,13 @@ function dwor(m, B, D, W) {
       const h = 0.9 + r * 0.7; B.add(x, h / 2 - 0.5, y, 1, h + 0.5, 1, odcien('#8a8078', r2, 0.12)); B.add(x + (r - 0.5) * 0.3, h, y, 0.6, 0.3, 0.6, odcien('#a09890', r, 0.1));
       continue;
     }
-    const grunt = ch === 'p' ? odcien('#e8d8a0', r, 0.06) : odcien('#80c868', r, 0.12);
+    if (ch === 'L') {   // lawa: ciemne skalne brzegi i świecąca, pomarańczowa tafla
+      B.add(x, -0.8, y, 1, 0.5, 1, '#3a2a24'); LW.add(x, -0.3, y, 1, 0.3, 1, odcien(r > 0.8 ? '#f8c040' : '#f06018', r2, 0.12));
+      if (r > 0.9) LW.add(x + (r2 - 0.5) * 0.5, -0.1, y + (r - 0.9) * 4 - 0.2, 0.25, 0.12, 0.25, '#fff080');   // bąbel
+      continue;
+    }
+    const popiol = m.teren === 'popiol';
+    const grunt = ch === 'p' ? odcien('#e8d8a0', r, 0.06) : popiol ? odcien('#9a9088', r, 0.1) : odcien('#80c868', r, 0.12);
     B.add(x, -0.5, y, 1, 1, 1, grunt);   // trawa albo piasek
     if (ch === 'p' && r > 0.85) D.add(x - 0.2, 0.02, y + 0.1, 0.16, 0.05, 0.12, '#f8f0e0');   // muszelka
     if (ch === 'Y') {   // wysokie zboże: złote kłosy (z ODZNAKĄ KŁOSA da się przez nie przejść)
@@ -74,10 +85,11 @@ function dwor(m, B, D, W) {
       if (F.kilof) for (let i = 0; i < 4; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.06, y - 0.3 + szum(y, x + i) * 0.6, 0.18, 0.12, 0.16, '#8a8078');
       else { B.add(x, 0.45, y, 0.9, 0.9, 0.85, odcien('#9a9088', r, 0.1)); D.add(x, 0.5, y + 0.44, 0.06, 0.7, 0.02, '#403830'); D.add(x - 0.15, 0.6, y + 0.44, 0.3, 0.05, 0.02, '#403830'); D.add(x + 0.15, 0.35, y + 0.44, 0.25, 0.05, 0.02, '#403830'); }
     }
-    if (ch === '.' && r > 0.62) for (let i = 0; i < 3; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.07, y - 0.3 + szum(y, x + i) * 0.6, 0.06, 0.14 + r2 * 0.08, 0.06, '#5aa848');
+    if (ch === '.' && r > 0.62) for (let i = 0; i < 3; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.07, y - 0.3 + szum(y, x + i) * 0.6, 0.06, 0.14 + r2 * 0.08, 0.06, popiol ? '#6a605a' : '#5aa848');
     if (ch === ',') {   // wysoka trawa: gęste źdźbła
-      for (let i = 0; i < 9; i++) { const a = szum(x * 3 + i, y), b = szum(y * 3 + i, x); D.add(x - 0.4 + a * 0.8, 0.2, y - 0.4 + b * 0.8, 0.1, 0.4 + a * 0.2, 0.1, i % 2 ? '#3f9a3a' : '#2f8030'); }
-      B.add(x, 0.1, y, 0.92, 0.2, 0.92, odcien('#3f9a3a', r, 0.1));
+      const k1 = popiol ? '#7a6a60' : '#3f9a3a', k2 = popiol ? '#5a4c44' : '#2f8030';   // na popiele: suche, szare krzaki
+      for (let i = 0; i < 9; i++) { const a = szum(x * 3 + i, y), b = szum(y * 3 + i, x); D.add(x - 0.4 + a * 0.8, 0.2, y - 0.4 + b * 0.8, 0.1, 0.4 + a * 0.2, 0.1, i % 2 ? k1 : k2); }
+      B.add(x, 0.1, y, 0.92, 0.2, 0.92, odcien(k1, r, 0.1));
     }
     if (ch === 'f') [[-0.22, -0.2, '#f86060'], [0.2, 0.15, '#f8e040'], [-0.1, 0.25, '#f8a0d0'], [0.25, -0.25, '#ffffff']].forEach(([a, b, c]) => { D.add(x + a, 0.1, y + b, 0.05, 0.2, 0.05, '#3a8a3a'); D.add(x + a, 0.22, y + b, 0.14, 0.1, 0.14, c); });
     if (ch === 'T' && '=m'.includes(kafelZ(m, x, y - 1))) {   // drzewo tuż pod drogą zasłaniałoby gracza – rośnie tam krzak
@@ -86,6 +98,10 @@ function dwor(m, B, D, W) {
     } else if (ch === 'T') {
       const s = 0.9 + r * 0.25; B.add(x, 0.35, y, 0.28, 0.7, 0.28, '#7a4a2a');
       B.add(x, 0.95, y, 0.98 * s, 0.55, 0.98 * s, odcien('#2f7a3a', r2, 0.1)); B.add(x, 1.4, y, 0.72 * s, 0.42, 0.72 * s, odcien('#3a8a42', r)); B.add(x, 1.74, y, 0.4 * s, 0.3, 0.4 * s, '#4a9a4a');
+    }
+    if (ch === 'j') {   // kamienna pochodnia; po zapaleniu – płomień (żółty środek w świecącej siatce)
+      B.add(x, 0.15, y, 0.6, 0.3, 0.6, '#5a524c'); B.add(x, 0.7, y, 0.3, 0.9, 0.3, '#6a625a'); B.add(x, 1.2, y, 0.5, 0.15, 0.5, '#3a3430');
+      if (F['pochodnia_' + x + '_' + y]) { LW.add(x, 1.45, y, 0.36, 0.4, 0.36, '#f06018'); LW.add(x, 1.6, y, 0.2, 0.4, 0.2, '#f8e040'); }
     }
     if (ch === 'S') { B.add(x, 0.35, y, 0.1, 0.7, 0.1, '#7a4a2a'); B.add(x, 0.72, y, 0.7, 0.42, 0.08, '#c89050'); D.add(x, 0.74, y + 0.05, 0.5, 0.04, 0.02, '#7a4a2a'); D.add(x - 0.05, 0.66, y + 0.05, 0.4, 0.04, 0.02, '#7a4a2a'); }
     if (ch === 'F') {   // płot: deski w poziomie albo w pionie – zależnie od sąsiadów
@@ -110,7 +126,7 @@ function dwor(m, B, D, W) {
 function budynek(b, B, D) {
   const cx = b.x + (b.w - 1) / 2, cz = b.y + (b.h - 1) / 2, fz = b.y + b.h - 0.5, kolor = b.dach;
   const sciana = { warsztat: '#d8d0c0', stodola: '#a83a2a', kopalnia: '#7a6a58', stacja: '#b8c0c8', latarnia: '#f4f0e8', przystan: '#e0e8f0',
-    nowokulf: '#58606c', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
+    nowokulf: '#58606c', kuznia: '#5a4c44', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
   if (MIASTO.includes(b.rodzaj)) return miejski(b, B, D, cx, cz, fz, sciana);
   B.add(cx, WYS_SCIANY / 2, cz, b.w, WYS_SCIANY, b.h, sciana);
   B.add(cx, 0.08, cz, b.w + 0.06, 0.16, b.h + 0.06, '#b0a890');
@@ -133,6 +149,11 @@ function budynek(b, B, D) {
   if (b.rodzaj === 'latarnia') { B.add(cx, WYS_SCIANY + 1.6, cz, 1.4, 3.0, 1.4, '#f4f0e8'); for (let i = 0; i < 3; i++) B.add(cx, WYS_SCIANY + 0.4 + i * 1.0, cz, 1.46, 0.3, 1.46, '#e03030'); B.add(cx, WYS_SCIANY + 3.35, cz, 1.0, 0.5, 1.0, '#f8e870'); B.add(cx, WYS_SCIANY + 3.75, cz, 1.2, 0.3, 1.2, '#303030'); }
   if (b.rodzaj === 'stacja') { B.add(cx + 1, WYS_SCIANY + 1.4, cz, 0.15, 1.6, 0.15, '#606870'); B.add(cx + 1, WYS_SCIANY + 2.25, cz, 0.6, 0.3, 0.6, '#f040a0'); D.add(dx, 1.25, fz + 0.04, 1.6, 0.25, 0.04, '#303840'); D.add(dx, 1.25, fz + 0.07, 1.3, 0.08, 0.02, '#40e0a0'); }
   if (b.rodzaj === 'przystan') { D.add(dx, 1.25, fz + 0.04, 1.2, 0.3, 0.04, '#2a6a9a'); D.add(dx + 1.5, 0.6, fz + 0.1, 0.4, 0.4, 0.06, '#f0f0f0'); D.add(dx + 1.5, 0.6, fz + 0.14, 0.2, 0.2, 0.04, '#e03030'); }
+  if (b.rodzaj === 'kuznia') {   // kowadło przed wejściem, szyld z młotem i żarzące się okienko pieca
+    D.add(dx + 1.6, 0.2, fz + 0.55, 0.3, 0.4, 0.3, '#303030'); D.add(dx + 1.6, 0.45, fz + 0.55, 0.6, 0.15, 0.3, '#404040');
+    D.add(dx, 1.25, fz + 0.04, 1.2, 0.3, 0.04, '#2a2020'); D.add(dx - 0.2, 1.25, fz + 0.07, 0.5, 0.1, 0.02, '#c0c0c0'); D.add(dx + 0.1, 1.25, fz + 0.07, 0.08, 0.25, 0.02, '#a07040');
+    LW.add(dx - 1.5, 0.5, fz + 0.03, 0.5, 0.35, 0.04, '#f07020');
+  }
   if (b.rodzaj === 'warsztat') { D.add(dx - 1.5, 0.3, fz + 0.3, 0.5, 0.6, 0.5, '#a0642a'); D.add(dx - 1.5, 0.62, fz + 0.3, 0.55, 0.06, 0.55, '#7a4a1a'); D.add(dx + 2, 0.2, fz + 0.35, 0.9, 0.12, 0.3, '#c8a070'); D.add(dx + 2, 0.32, fz + 0.35, 0.9, 0.12, 0.3, '#b89060'); }
 }
 
@@ -209,6 +230,7 @@ function wnetrze(m, B, D) {
         }
         if (!F.zawal_usuniety) for (let i = 0; i < 5; i++) B.add(x - 0.3 + szum(x + i, y) * 0.6, 0.2 + i * 0.12, y - 0.2 + szum(y + i, x) * 0.4, 0.5, 0.4, 0.5, odcien('#7a6a58', szum(i, x), 0.15)); else D.add(x, 0.04, y, 0.8, 0.08, 0.6, '#5a4a38'); },
       v: () => { const wl = F[DZWIGNIA_FLAGA[m.id] || 'zawal_usuniety']; B.add(x, 0.4, y, 0.5, 0.8, 0.4, '#707070'); B.add(x, 0.95, y + (wl ? -0.1 : 0.1), 0.08, 0.6, 0.08, '#c0c0c0'); D.add(x, 1.25, y + (wl ? -0.2 : 0.2), 0.16, 0.16, 0.16, wl ? '#40c040' : '#e03030'); },
+      L: () => { B.add(x, -0.6, y, 1, 0.2, 1, '#2a2020'); LW.add(x, -0.25, y, 0.9, 0.3, 0.9, odcien('#f06018', r, 0.15)); },
       o: () => { B.add(x, 0.1, y, 0.8, 0.2, 0.8, '#606870'); B.add(x, 0.75, y, 0.6, 1.1, 0.6, '#a0e0f0'); B.add(x, 1.35, y, 0.8, 0.15, 0.8, '#606870'); D.add(x, 0.75, y, 0.3, 0.3, 0.3, ['#c080ff', '#80e080', '#f0a040'][(x + y) % 3]); },
       P: () => { B.add(x, 0.2, y, 0.4, 0.4, 0.4, '#c06030'); B.add(x, 0.6, y, 0.6, 0.5, 0.6, '#3a9a42'); B.add(x, 0.95, y, 0.35, 0.3, 0.35, '#4aaa4a'); }
     }[ch];
