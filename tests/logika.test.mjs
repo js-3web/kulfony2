@@ -538,3 +538,46 @@ test('Balans: Czempion Jacek do pokonania drużyną z końca gry (6 Kulfonów, 8
   for (const s in wynik) assert.ok(wynik[s] >= 25, 'Czempion za trudny dla ' + s + ': ' + wynik[s] + '%');
   assert.ok((wynik.zarogrom + wynik.wydrokrol + wynik.mchodab) / 3 <= 95, 'Czempion za łatwy');
 });
+
+test('Po finale: rewanż z liderem na poziomie 55–60 raz dziennie, nagroda tylko za wygraną', async () => {
+  ustawLosowanie(staly(0.3));
+  const { LIDERZY, druzynaRewanzu, dzien } = await import('../src/logika/fabula-zarzecze.js');
+  assert.deepEqual(druzynaRewanzu([['sloneczko', 11], ['pelzak', 11], ['slonecznik', 13]]), [['sloneczko', 58], ['pelzak', 58], ['slonecznik', 60]]);
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarogrom', 95), stworzKulfona('wydrokrol', 95));
+  G.flagi.odznaka_klosa = 1;
+  const p = port(); p.G = G; let opis = null; p.walka = async opt => { opis = opt; return 'wygrana'; };
+  const halina = MAPY.zagroda.npc.find(n => n.lider === 'halina');
+  await rozmowa(G, halina, p); assert.equal(opis, null, 'przed finałem: bez rewanżu');
+  G.flagi.czempion = 1; dzien.dzis = () => '2026-12-08';
+  await rozmowa(G, halina, p);
+  assert.ok(opis && opis.trener.druzyna.every(([, l]) => l >= 55 && l <= 60) && opis.trener.kd === LIDERZY.halina.trener.kd * 2);
+  assert.equal(G.plecak.supermikstura, 2);
+  opis = null; await rozmowa(G, halina, p); assert.equal(opis, null, 'drugi raz tego samego dnia – nie');
+  dzien.dzis = () => '2026-12-09'; await rozmowa(G, halina, p); assert.ok(opis, 'następnego dnia – znowu można');
+  dzien.dzis = () => new Date().toLocaleDateString('sv-SE');
+});
+
+test('Po finale: most w Radzyniowie, klony starterów w laboratorium, ZŁOTA KULA za pełny KULFODEKS', async () => {
+  ustawLosowanie(staly(0.3));
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarogrom', 95)); G.flagi.starter = 'zarus';
+  const p = port(); p.G = G;
+  // most: kafle zmieniają się dopiero po finale (tylko wygląd), tabliczka mówi o moście imienia gracza
+  assert.ok(MAPY.radzyniowo.zmiany[0].flaga === 'most_otwarty');
+  G.flagi.most_otwarty = 1; await SKRYPTY.most(G, p); assert.ok(p.teksty.some(t => /MOST IMIENIA FRANEK/.test(t)));
+  // laboratorium: klony widać dopiero po finale
+  const { npcWidoczny } = await import('../src/logika/swiat.js');
+  const klony = MAPY.lab2.npc.filter(n => n.uwolniony);
+  assert.deepEqual(klony.map(n => n.legenda[0]).sort(), ['mchus', 'wydrus', 'zarus']);
+  assert.ok(klony.every(n => !npcWidoczny(n, G)));
+  G.flagi.lab_zamkniety = 1; G.flagi.czempion = 1;
+  assert.ok(klony.every(n => npcWidoczny(n, G)));
+  p.walka = async opt => { assert.ok(!opt.legenda, 'z klonem można uciec'); return 'zlapany'; };
+  await rozmowa(G, klony[0], p); assert.ok(G.flagi['zlapany_' + klony[0].id] && !npcWidoczny(klony[0], G));
+  // profesor: postęp, a za komplet ZŁOTA KULA ×3 (raz)
+  p.teksty = []; await SKRYPTY.profesor(G, p); assert.ok(p.teksty.some(t => /z 63 Kulfonów/.test(t)));
+  for (const id of Object.keys(GATUNKI)) G.zlapane[id] = 1;
+  await SKRYPTY.profesor(G, p); assert.equal(G.plecak.zlotakula, 3); assert.ok(G.flagi.kulfodeks_pelny && p.koniec);
+  await SKRYPTY.profesor(G, p); assert.equal(G.plecak.zlotakula, 3, 'nagroda tylko raz');
+  // ZŁOTA KULA łapie nawet legendę z pełnym zdrowiem
+  for (const id of ['orros', 'drakokulfon', 'mamutonis', 'wielokulfonos']) assert.equal(szansaZlapania(stworzKulfona(id, 50), 255), 1, id);
+});

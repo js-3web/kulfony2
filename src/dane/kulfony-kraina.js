@@ -145,5 +145,6 @@ export const NOWE_NAUKI = {
 export const NOWE_PRZEDMIOTY = {
   superkula: { nazwa: 'SUPERKULA', biernik: 'SUPERKULĘ', cena: 600, opis: 'Łapie dwa razy łatwiej niż KULFOKULA.', lapie: 2, od: 'odznaka_metropolii' },
   supermikstura: { nazwa: 'SUPERMIKSTURA', cena: 700, opis: 'Leczy 60 PŻ jednego Kulfona.', leczy: 60, od: 'odznaka_kamienia' },
-  ozywiacz: { nazwa: 'OŻYWIACZ', cena: 1500, opis: 'Budzi zemdlonego Kulfona (połowa PŻ).', ozywia: 0.5, od: 'odznaka_fali' }
+  ozywiacz: { nazwa: 'OŻYWIACZ', cena: 1500, opis: 'Budzi zemdlonego Kulfona (połowa PŻ).', ozywia: 0.5, od: 'odznaka_fali' },
+  zlotakula: { nazwa: 'ZŁOTA KULA', biernik: 'ZŁOTĄ KULĘ', cena: 0, opis: 'Nagroda profesora. Łapie każdego dzikiego Kulfona za pierwszym razem.', lapie: 255 }
 };

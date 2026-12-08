@@ -90,14 +90,39 @@ async function finalLigi(G, port) {
     await mowWszystko(port, ['A potem dzwoni telefon. To TATA!', 'TATA: Słyszałem, że masz nowy tytuł! Jestem z ciebie dumny!', 'TATA: Wiesz, znalazłem dziś na strychu mój stary kojec. A w nim… śpiącego, biało-czarnego psa. Wygląda jak MÓJ PUSZEK sprzed lat!',
       'TATA: Nie wiem, jak to możliwe. Może jakaś maszyna czasu? Ha! Bajki. W każdym razie – on chce do ciebie. Wysyłam go Kulfopocztą!']);
     await port.mow(G.imie + ' otrzymuje ' + dajPrezent(G, 'puszek', 50) + '!');
+    G.flagi.most_otwarty = 1;
+    await mowWszystko(port, ['Tydzień później w RADZYNIOWIE gra orkiestra.', 'WUJEK JACEK z całą wsią skończył NOWY MOST przez WIELKĄ RZEKĘ!',
+      'MAMA, BABCIA DANUSIA i PROF. GAŁĄZKA przecinają wstęgę.', 'Na tablicy przy moście błyszczy napis: MOST IMIENIA ' + G.imie + '.']);
   }
   for (const f of LIGA_FLAGI) delete G.flagi[f];   // Liga czeka na rewanże
   port.zapisz();
   await port.koniecEtapu(`<h1>CZEMPION ZARZECZA</h1><p>${esc(G.imie)} – SALA SŁAWY LIGI ZARZECZA</p>
     <p>${G.druzyna.map(m => esc(m.nazwa) + ' Lv ' + m.lvl).join(' · ')}</p>
     <p>Dziękujemy za grę w <b>KULFONY 2</b>!</p>
-    <p>Gra trwa dalej: złap legendy (WIELOKULFONOS, DRAKOKULFON, MAMUTONIS, ORROS), uzupełnij KULFODEKS i wróć do Ligi na rewanż.</p><p class="mrug">naciśnij A</p>`);
+    <p>Gra trwa dalej: złap legendy (WIELOKULFONOS, DRAKOKULFON, MAMUTONIS, ORROS), zajrzyj do zamkniętego laboratorium w Hrubieszawie, zrób rewanże z liderami, uzupełnij KULFODEKS u profesora i wróć do Ligi.</p><p class="mrug">naciśnij A</p>`);
 }
+// ---------------------------------------------------------------- gra po finale
+// Dzisiejsza data (rok-miesiąc-dzień) – rewanż z liderem raz dziennie. W testach można ją podmienić.
+export const dzien = { dzis: () => new Date().toLocaleDateString('sv-SE') };
+// Drużyna na rewanż: te same Kulfony, ale najsilniejszy ma poziom 60, a reszta odpowiednio mniej
+export function druzynaRewanzu(druzyna) {
+  const max = Math.max(...druzyna.map(([, l]) => l));
+  return druzyna.map(([id, l]) => [id, Math.max(55, l - max + 60)]);
+}
+async function rewanzLidera(G, port, n, L) {
+  const klucz = 'rewanz_' + n.lider, imie = L.trener.imie;
+  if (G.flagi[klucz] === dzien.dzis()) return port.mow(imie + ': Dzisiaj już walczyliśmy! Wróć jutro – moje Kulfony muszą odpocząć.');
+  if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Najpierw je wylecz!');
+  await port.mow(imie + ': CZEMPION LIGI w moich progach! Moje Kulfony też trenowały. Rewanż?');
+  const c = await port.wybierz(['TAK', 'NIE TERAZ'], { tytul: 'Rewanż z ' + imie + ' (poziom 55–60, raz dziennie)?' });
+  if (c !== 0) return port.mow(imie + ': Jak chcesz. Zapraszam kiedy indziej!');
+  const trener = { ...L.trener, kd: L.trener.kd * 2, druzyna: druzynaRewanzu(L.trener.druzyna) };
+  const w = await port.walka({ trener, lider: true });
+  G.flagi[klucz] = dzien.dzis();   // jedna próba dziennie – wygrana czy nie
+  if (w === 'wygrana') { dodaj(G, 'supermikstura', 2); await port.mow(imie + ': Czempion to czempion! Weź SUPERMIKSTURA ×2 na drogę.'); }
+  port.zapisz();
+}
+
 // Prezent z fabuły: do drużyny, a gdy pełna – do SKRZYNKI
 function dajPrezent(G, id, lvl) {
   const k = stworzKulfona(id, lvl);
@@ -180,6 +205,7 @@ const DZWIGNIE = {
 export const SKRYPTY_ZARZECZA = {
   async lider(G, port, n) {
     const L = LIDERZY[n.lider];
+    if (G.flagi[L.odznaka] && G.flagi.czempion) return rewanzLidera(G, port, n, L);
     if (G.flagi[L.odznaka]) return mowWszystko(port, L.juz);
     if (L.warunek && !G.flagi[L.warunek.flaga]) {
       if (L.warunek.skrypt) return SKRYPTY_ZARZECZA[L.warunek.skrypt](G, port, n);
@@ -415,13 +441,15 @@ export const SKRYPTY_ZARZECZA = {
     port.zapisz();
   },
   async legenda(G, port, n) {
-    const [id, lvl] = n.legenda, g = GATUNKI[id];
-    await mowWszystko(port, [g.nazwa + ' patrzy na ciebie wielkimi, mądrymi oczami.', 'To LEGENDARNY KULFON. Z tej walki nie da się uciec!']);
+    // ta sama zasada dla Kulfonów uwolnionych z kapsuł (n.uwolniony): jedna sztuka, po nieudanej walce wraca po leczeniu
+    const [id, lvl] = n.legenda, g = GATUNKI[id], leg = !n.uwolniony;
+    await mowWszystko(port, leg ? [g.nazwa + ' patrzy na ciebie wielkimi, mądrymi oczami.', 'To LEGENDARNY KULFON. Z tej walki nie da się uciec!']
+      : [g.nazwa + ' wyskakuje z rozbitej kapsuły!', 'To klon z hodowli NOWOKULF. Jest dziki i chce się bawić… w walkę!']);
     if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Najpierw je wylecz!');
     const c = await port.wybierz(['WALCZ!', 'JESZCZE NIE'], { tytul: 'Zmierzysz się z ' + g.nazwa + '?' });
     if (c !== 0) return;
-    const w = await port.walka({ dziki: stworzKulfona(id, lvl), legenda: true });
-    if (w === 'zlapany') { G.flagi['zlapany_' + n.id] = 1; await port.mow('Legendarny ' + g.nazwa + ' dołącza do twojej drużyny! Niesamowite!'); }
+    const w = await port.walka({ dziki: stworzKulfona(id, lvl), legenda: leg });
+    if (w === 'zlapany') { G.flagi['zlapany_' + n.id] = 1; await port.mow(leg ? 'Legendarny ' + g.nazwa + ' dołącza do twojej drużyny! Niesamowite!' : g.nazwa + ' ma wreszcie prawdziwy dom!'); }
     else { G.flagi['spi_' + n.id] = 1; await port.mow(n.znika || g.nazwa + ' zanurza się w głębinie… Wróci, gdy twoje Kulfony odpoczną w KULFOCENTRUM.'); }
     port.zapisz();
   }

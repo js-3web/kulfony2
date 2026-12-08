@@ -63,6 +63,7 @@ export const SKRYPTY = {
     if (!G.flagi.starter) {
       return mowWszystko(port, ['MAMA ANIA: Dzień dobry, śpiochu!', 'Profesor Gałązka dzwonił już dwa razy. Mówi, że ma dla ciebie coś WAŻNEGO.', 'Jego LABORATORIUM to dom z niebieskim dachem, po drugiej stronie drogi.']);
     }
+    if (G.flagi.czempion) await port.mow('MAMA ANIA: Mój CZEMPION! Cała wieś mówi tylko o tobie… i o MOŚCIE IMIENIA ' + G.imie + '!');
     await port.mow('MAMA ANIA: Kochanie, wyglądasz na zmęczonego. Odpocznij chwilę.');
     wyleczDruzyne(G); await port.leczenie();
     await port.mow('Twoje Kulfony są w pełni sił!');
@@ -70,6 +71,7 @@ export const SKRYPTY = {
   },
 
   async profesor(G, port) {
+    if (G.flagi.starter && G.flagi.czempion) return kulfodeks(G, port);
     if (G.flagi.starter) {
       const zl = Object.keys(G.zlapane).length;
       return mowWszystko(port, ['PROF. GAŁĄZKA: Jak tam twój KULFODEKS? Masz już ' + zl + ' z ' + Object.keys(GATUNKI).length + ' Kulfonów z tej okolicy.',
@@ -119,7 +121,7 @@ export const SKRYPTY = {
       await mowWszystko(port, ['BABCIA DANUSIA: ' + G.imie + '! Wnusiu kochany! Jak ty urosłeś!', 'Siadaj, siadaj. Akurat ugotowałam pierogi z jagodami.',
         'A to na drogę – żebyś mi nie chodził głodny.']);
       dodaj(G, 'pierog', 3); await port.mow(G.imie + ' otrzymuje PIERÓG BABCI ×3! (leczy 40 PŻ)');
-    } else await port.mow('BABCIA DANUSIA: Wnusiu! Zjedz pierożka, odpocznij sobie.');
+    } else await port.mow(G.flagi.czempion ? 'BABCIA DANUSIA: Mój wnusio CZEMPIONEM! Wiedziałam! Jedz, jedz – mistrzowie też muszą jeść.' : 'BABCIA DANUSIA: Wnusiu! Zjedz pierożka, odpocznij sobie.');
     if (G.druzyna.length) {
       wyleczDruzyne(G); G.leczenie = { ...MAPY.dom_babci.zewnatrz };
       await port.leczenie(); await port.mow('Twoje Kulfony zjadły po pierogu i są w pełni sił!');
@@ -158,6 +160,7 @@ export const SKRYPTY = {
   },
 
   async tratwa(G, port) {
+    if (G.flagi.czempion) return mowWszystko(port, ['WUJEK JACEK: No i co, mistrzu? Mówiłem, że kiedyś ci opowiem!', 'Teraz wiesz: to ja byłem CZEMPIONEM. Ale ty jesteś lepszy. Most też już stoi – z twoim imieniem!']);
     if (G.flagi.tratwa) return mowWszystko(port, ['WUJEK JACEK: Tratwa czeka przy starym moście. Płyń śmiało do ZARZECZA!', 'I pozdrów ode mnie… eee… nieważne. Kiedyś ci opowiem.']);
     const brak = [!G.flagi.deska_babcia && 'od BABCI DANUSI', !G.flagi.deska_sklep && 'ze SKLEPIKU'].filter(Boolean);
     if (brak.length) return port.mow('WUJEK JACEK: Do tratwy brakuje mi jeszcze desek: ' + brak.join(' i ') + '.');
@@ -175,11 +178,31 @@ export const SKRYPTY = {
   },
 
   async most(G, port) {
+    if (G.flagi.most_otwarty) return mowWszystko(port, ['MOST IMIENIA ' + G.imie + ' – CZEMPIONA LIGI ZARZECZA', 'Zbudowali: wujek Jacek i mieszkańcy Radzyniowa. Wejdź na most i idź w prawo – do ZARZECZA!']);
     if (G.flagi.tratwa) return mowWszystko(port, ['Tratwa wujka Jacka kołysze się przy połamanym moście.', 'Wejdź na pomost i płyń w prawo – do ZARZECZA!']);
     if (G.flagi.jacek_pokonany) return mowWszystko(port, ['Stąd prowadził most przez WIELKĄ RZEKĘ. Zostały tylko połamane pale.', 'Wujek Jacek zbuduje TRATWĘ, jeśli przyniesiesz mu deski: od babci i ze sklepiku.']);
     return mowWszystko(port, ['Stąd prowadził most przez WIELKĄ RZEKĘ. Zostały tylko połamane pale.', 'Wujek Jacek buduje nowy – warsztat z szarym dachem.']);
   }
 };
+
+// Profesor po finale: postęp KULFODEKSU i nagroda za komplet (raz)
+export const brakujace = G => Object.keys(GATUNKI).filter(id => !G.zlapane[id]);
+async function kulfodeks(G, port) {
+  const brak = brakujace(G), wszystkie = Object.keys(GATUNKI).length;
+  if (brak.length) {
+    await port.mow('PROF. GAŁĄZKA: CZEMPION! A KULFODEKS? Masz ' + (wszystkie - brak.length) + ' z ' + wszystkie + ' Kulfonów.');
+    if (brak.length <= 6) await port.mow('Brakuje jeszcze: ' + brak.map(id => G.widziane[id] ? GATUNKI[id].nazwa : '???').join(', ') + '.');
+    return mowWszystko(port, ['Słyszałem, że w zamkniętym laboratorium w HRUBIESZAWIE zostały klony z kapsuł. Policja pozwala je zabrać – mają być w dobrych rękach.',
+      'Złap wszystkie, a dam ci coś wyjątkowego!']);
+  }
+  if (G.flagi.kulfodeks_pelny) return port.mow('PROF. GAŁĄZKA: Pełny KULFODEKS! Wciąż nie mogę w to uwierzyć. Jesteś największym badaczem Zarzecza!');
+  G.flagi.kulfodeks_pelny = 1; dodaj(G, 'zlotakula', 3);
+  await mowWszystko(port, ['PROF. GAŁĄZKA: Co?! WSZYSTKIE ' + wszystkie + ' Kulfony?! Pokaż… tak, wszystkie!', 'Zapiszę twoje imię w wielkiej księdze nauki. A to dla ciebie:',
+    G.imie + ' otrzymuje ZŁOTA KULA ×3! (łapie każdego Kulfona za pierwszym razem)']);
+  port.zapisz();
+  await port.koniecEtapu(`<h1>KULFODEKS UKOŃCZONY</h1><p>${String(G.imie).replace(/[&<>"]/g, '')} złapał wszystkie ${wszystkie} Kulfonów Zarzecza i okolic!</p>
+    <p>Prof. Gałązka wpisuje twoje imię do WIELKIEJ KSIĘGI NAUKI.</p><p class="mrug">naciśnij A</p>`);
+}
 
 export const TRENER_JACEK = {
   imie: 'WUJEK JACEK', przyjazny: true, kd: 500,

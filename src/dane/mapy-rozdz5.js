@@ -222,6 +222,11 @@ export const MAPY_R5 = {
     npc: [
       { id: 'klonowski', x: 6, y: 2, kier: 'down', wyglad: 'klonowski', skrypt: 'klonowski', ukryj: 'lab_zamkniety' },
       { id: 'asystentka', x: 8, y: 2, kier: 'down', wyglad: 'asystentka', mowi: ['ASYSTENTKA: …'], ukryj: 'lab_zamkniety' },
-      { id: 'policjant_lab', x: 6, y: 4, kier: 'down', wyglad: 'policjant', wymaga: 'lab_zamkniety', mowi: ['POLICJANT: Laboratorium zamknięte! Kulfony z kapsuł oddamy do Kulfocentrum.', 'Ta biała puchata… CZIKULINDA… siedzi spokojnie, ale do nikogo poza wami nie podchodzi. Zastanowimy się, co z nią zrobić.'] }]
+      // po finale Ligi: klony starterów w rozbitych kapsułach (dzięki nim KULFODEKS da się skończyć bez wymiany z bratem)
+      { id: 'kapsula_zarus', x: 2, y: 2, kier: 'down', legenda: ['zarus', 40], uwolniony: true, wymaga: 'czempion', znika: 'ŻARUŚ chowa się za kapsułą… Wyjdzie, gdy twoje Kulfony odpoczną w KULFOCENTRUM.' },
+      { id: 'kapsula_wydrus', x: 10, y: 2, kier: 'down', legenda: ['wydrus', 40], uwolniony: true, wymaga: 'czempion', znika: 'WYDRUŚ chowa się za kapsułą… Wyjdzie, gdy twoje Kulfony odpoczną w KULFOCENTRUM.' },
+      { id: 'kapsula_mchus', x: 6, y: 6, kier: 'down', legenda: ['mchus', 40], uwolniony: true, wymaga: 'czempion', znika: 'MCHUŚ chowa się za kapsułą… Wyjdzie, gdy twoje Kulfony odpoczną w KULFOCENTRUM.' },
+      { id: 'policjant_lab', x: 6, y: 4, kier: 'down', wyglad: 'policjant', wymaga: 'lab_zamkniety', ukryj: 'czempion', mowi: ['POLICJANT: Laboratorium zamknięte! Kulfony z kapsuł oddamy do Kulfocentrum.', 'Ta biała puchata… CZIKULINDA… siedzi spokojnie, ale do nikogo poza wami nie podchodzi. Zastanowimy się, co z nią zrobić.'] },
+      { id: 'policjant_lab2', x: 6, y: 4, kier: 'down', wyglad: 'policjant', wymaga: 'czempion', mowi: ['POLICJANT: O, CZEMPION! Jak się miewa CZIKULINDA?', 'W tych kapsułach zostały trzy klony: ŻARUŚ, WYDRUŚ i MCHUŚ. Są dzikie, ale nie złe.', 'Złap je, jeśli chcesz – u ciebie będzie im lepiej niż tutaj.'] }]
   }
 };
