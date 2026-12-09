@@ -2,6 +2,7 @@
 // KULFON – tworzenie, statystyki, poziomy. Czysta logika: bez rysowania,
 // dzięki temu da się to sprawdzić testem w Node (tests/logika.test.mjs).
 // =====================================================================
+import { aktywne } from './wydarzenia.js';
 import { GATUNKI, RUCHY } from '../dane/kulfony.js';
 
 // Losowanie. Domyślnie Math.random, ale testy mogą podstawić „przewidywalne” losowanie.
@@ -40,7 +41,7 @@ export function wylecz(m) {
 
 // Ile PD dostaje zwycięzca (wzór z części 1; trener daje ×1,5)
 export function pdZaWygrana(pokonany, trener) {
-  return Math.max(1, Math.floor(GATUNKI[pokonany.id].pd * pokonany.lvl / 5 * (trener ? 1.5 : 1)));
+  return Math.max(1, Math.floor(GATUNKI[pokonany.id].pd * pokonany.lvl / 5 * (trener ? 1.5 : 1) * (aktywne('xp2') ? 2 : 1)));   // wydarzenie taty: 2× PD
 }
 
 // Dodaje PD i zwraca listę zdarzeń: [{ typ: 'poziom', lvl }, { typ: 'ruch', id }]

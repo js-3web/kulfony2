@@ -4,6 +4,7 @@
 // =====================================================================
 import { MAPY, SOLIDNE, PRZEZ_LADE, WARUNKOWE } from '../dane/mapy.js';
 import { stworzKulfona, rnd, losInt } from './kulfon.js';
+import { aktywne } from './wydarzenia.js';
 
 export const KIER = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const ODWROTNIE = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -77,7 +78,8 @@ export function losujSpotkanie(G) {
   const k = kafel(G.mapa, G.x, G.y), trawa = k === ',' || (m.spotkania && m.spotkania.woda && k === '~');
   if (!m.spotkania || !trawa || !G.druzyna.some(k => k.pz > 0)) return null;
   if (rnd() >= m.spotkania.szansa) return null;
-  const lista = m.spotkania.lista, suma = lista.reduce((s, e) => s + e[3], 0);
+  // wydarzenie taty „rzadkie”: waga odwrócona – najrzadsze gatunki wyskakują najczęściej
+  const lista = aktywne('rzadkie') ? m.spotkania.lista.map(([id, a, b, w]) => [id, a, b, 100 / w]) : m.spotkania.lista, suma = lista.reduce((s, e) => s + e[3], 0);
   let r = rnd() * suma;
   for (const [id, a, b, w] of lista) { if ((r -= w) < 0) return stworzKulfona(id, losInt(a, b)); }
   const [id, a, b] = lista[lista.length - 1]; return stworzKulfona(id, losInt(a, b));
