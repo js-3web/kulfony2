@@ -639,3 +639,27 @@ test('Wydarzenia taty: 2× PD i deszcz rzadkich Kulfonów', async () => {
   WYDARZENIA.rzadkie = Date.now() + 60000; const z = licz(); WYDARZENIA.rzadkie = 0;
   assert.ok((z.rechotek || 0) > (bez.rechotek || 0) * 3, 'rzadki RECHOTEK dużo częściej: ' + JSON.stringify({ bez, z }));
 });
+
+test('Rodzina w Supabase: nagrody, prezenty i wydarzenia tylko z tabel k2_* (osobny postęp od części 1)', async () => {
+  const { rodzinaSupabase } = await import('../src/siec/rodzina.js');
+  const wolania = [];
+  const fake = (dane, blad) => {   // udaje kreator zapytań Supabase: każda metoda zwraca siebie, await daje { data, error }
+    const q = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, nie) => Promise.resolve({ data: dane, error: blad }).then(ok, nie) : (...a) => { wolania.push(k + ':' + JSON.stringify(a[0] ?? '')); return q; } });
+    return q;
+  };
+  const tabele = { chores: [{ id: 1, name: 'Łóżko' }], chore_logs: [{ id: 7, chore_id: 1 }, { id: 8, chore_id: 1 }], k2_bonusy: [{ log_id: 8 }], k2_prezenty: [{ id: 3 }], k2_wydarzenia: [{ klucz: 'xp2', do_kiedy: '2030-01-01T00:00:00Z' }] };
+  const rpc = { k2_odbierz_bonus: 'kula', k2_odbierz_tydzien: null, k2_odbierz_prezent: { kind: 'wiadomosc', payload: { text: 'hej' } } };
+  const sb = { from: t => (wolania.push('from:' + t), fake(tabele[t])), rpc: (n) => (wolania.push('rpc:' + n), fake(rpc[n])), channel: () => ({ on() { return this; }, subscribe() {} }), removeChannel() {} };
+  const r = await rodzinaSupabase(sb, 'u1').odbierz();
+  assert.deepEqual(r.bonusy, [{ bonus: 'kula', nazwa: 'Łóżko' }]);   // log 8 część 2 już wypłaciła – tylko log 7
+  assert.deepEqual(r.prezenty, [{ kind: 'wiadomosc', payload: { text: 'hej' } }]);
+  assert.ok(!wolania.some(w => /take_bonus|claim_week_bonus|claim_gift|from:gifts|bonus_taken/.test(w)), 'nie dotyka nagród ani prezentów części 1');
+  const w = await rodzinaSupabase(sb, 'u1').wydarzenia();
+  assert.deepEqual(w, [{ key: 'xp2', until: '2030-01-01T00:00:00Z' }]);
+  // tabel k2_* jeszcze nie ma – gra działa dalej bez nagród
+  const brak = { from: () => fake(null, { code: 'PGRST205', message: 'Could not find the table' }), rpc: () => fake(null, { code: 'PGRST202', message: 'Could not find the function' }) };
+  brak.from = t => t === 'chores' ? fake([]) : fake(null, { code: 'PGRST205', message: 'Could not find the table' });
+  const r2 = await rodzinaSupabase(brak, 'u1').odbierz();
+  assert.deepEqual(r2, { bonusy: [], tydzien: null, prezenty: [] });
+  assert.deepEqual(await rodzinaSupabase(brak, 'u1').wydarzenia(), []);
+});

@@ -2,13 +2,13 @@
 // RODZINA – obowiązki, nagrody i prezenty od taty (czysta logika, bez sieci).
 //
 // Skąd to się bierze: w części 1 tata potwierdza obowiązki chłopców w panelu,
-// a gra zamienia je na bonusy. Od wersji 2.11 to samo działa w KULFONACH 2 –
-// na tych samych tabelach (chores, chore_logs, gifts, world_events). Bonus
-// odbiera ta gra, do której chłopiec wejdzie pierwszy (decyzja taty z 9.12.2026).
+// a gra zamienia je na bonusy. Od wersji 2.11 to samo działa w KULFONACH 2.
+// Obowiązek zgłasza się raz, ale każda część gry wypłaca nagrodę OSOBNO –
+// to dwie osobne historie (decyzja taty z 9.12.2026).
 //
-// Prezent (wiersz z tabeli gifts albo wiadomość „na żywo”) ma postać
+// Prezent (wiersz z tabeli k2_prezenty albo wiadomość „na żywo”) ma postać
 //   { kind: 'przedmiot'|'kulfon'|'walka'|'wiadomosc'|'teleport'|'leczenie'|'dziki', payload: {...} }
-// – dokładnie jak w części 1. prezentRodziny() zamienia go na zmiany w grze
+// – tak samo jak w części 1. prezentRodziny() zamienia go na zmiany w grze
 // i zwraca, co gra ma jeszcze pokazać (teksty, walkę, dzikiego Kulfona, przeniesienie).
 // =====================================================================
 import { GATUNKI, PRZEDMIOTY } from '../dane/kulfony.js';

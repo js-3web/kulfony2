@@ -488,7 +488,7 @@ async function panelTaty() {
       gra ? 'WRÓĆ DO PODGLĄDU ŚWIATA' : 'GRAJ SWOJĄ POSTACIĄ', 'ZAMKNIJ'];
     const c = await Okna.wybierz(opcje, { tytul: 'PANEL TATY' + (gra ? '' : ' – PODGLĄD ŚWIATA'), klasa: 'szerokie', zapamietaj: 'panel',
       info: i => ({ 'GRACZE…': 'Idź do syna, przywołaj go, ześlij walkę z tatą, dzikiego Kulfona, prezent albo wiadomość.', 'OBOWIĄZKI DO POTWIERDZENIA': 'Zalicz albo odrzuć obowiązki zgłoszone przez chłopców (jak w panelu części 1).',
-        'STAN CHŁOPCÓW': 'Gdzie są, ile mają odznak, czasu gry i jaką drużynę – także gdy nie grają.', 'WYDARZENIA…': '2× PD albo deszcz rzadkich Kulfonów przez 30 minut – dla wszystkich (w obu częściach gry).',
+        'STAN CHŁOPCÓW': 'Gdzie są, ile mają odznak, czasu gry i jaką drużynę – także gdy nie grają.', 'WYDARZENIA…': '2× PD albo deszcz rzadkich Kulfonów przez 30 minut – dla wszystkich w części 2.',
         'DODAJ MI KULFONA': 'Dowolny Kulfon na dowolnym poziomie – dla twojej postaci.', 'GRAJ SWOJĄ POSTACIĄ': 'Przełącza na twoją postać (gra uruchomi się ponownie).',
         'WRÓĆ DO PODGLĄDU ŚWIATA': 'Zapisuje twoją grę i przełącza na niewidzialny podgląd.' })[opcje[i]] || 'Skróty: G – bóg, U – niewidzialny, P – ten panel, 1–9 – oczami syna (w podglądzie).' });
     const co = opcje[c];
@@ -559,7 +559,7 @@ async function menuPrezentu(o) {
   else await wyslijRodzinie(o, g[0], g[1]);
   await Okna.mow('Prezent wysłany do: ' + o.imie + '.');
 }
-// Syn w grze – prezent leci od razu kanałem na żywo; poza grą – czeka w bazie (tabela gifts, jak w części 1)
+// Syn w grze – prezent leci od razu kanałem na żywo; poza grą – czeka w bazie (tabela k2_prezenty, osobna od części 1)
 async function wyslijRodzinie(o, kind, payload) {
   if (!o.poza && Online.aktywny && Online.inni.has(o.id)) Online.dajPrezent(o.id, { g: { kind, payload } });
   else if (rodzina) await rodzina.wyslijPrezent(o.id, kind, payload);

@@ -1,5 +1,5 @@
 // =====================================================================
-// WYDARZENIA ŚWIATA włączane przez tatę (jak w części 1, ta sama tabela world_events):
+// WYDARZENIA ŚWIATA włączane przez tatę (jak w części 1, ale osobna tabela k2_wydarzenia):
 //   xp2     – podwójne PD za wygrane walki
 //   rzadkie – „deszcz rzadkich Kulfonów”: w trawie częściej wyskakują rzadkie gatunki
 // Trzymamy tu tylko czas końca (ms). Gra ustawia go po wczytaniu z serwera.

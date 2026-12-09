@@ -1,7 +1,7 @@
 # KULFONY 2 – Nowa wyprawa
 
 Druga część gry KULFONY dla Franka i Tymka – tym razem w **wokselach** (świat z klocków w 3D), w przeglądarce.
-Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.com/js-3web/kulfony). Gra online używa **tych samych kont** (franek, tymek, tata) i tego samego projektu Supabase, ale **własnych tabel** (`k2_*`) i własnego kanału – tabel części 1 nie dotyka.
+Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.com/js-3web/kulfony). Gra online używa **tych samych kont** (franek, tymek, tata) i tego samego projektu Supabase, ale **własnych tabel** (`k2_*`) i własnego kanału. Z części 1 korzysta tylko z listy obowiązków i ich zgłoszeń (chłopiec zgłasza obowiązek raz, dla obu gier) oraz z czatu rodziny – niczego w nich nie zmienia.
 
 **Zagraj:** https://js-3web.github.io/kulfony2/ (po włączeniu GitHub Pages – patrz niżej)
 
@@ -74,14 +74,14 @@ Strzałki/WASD – chodzenie · Spacja/Z – A (rozmowa, wybór) · X/Esc – B 
 Na ekranie dotykowym pojawia się krzyżak i przyciski A/B/START.
 
 ## Etap 11 – tata jak w części 1
-Wszystko, co tata mógł w jedynce, działa też w dwójce (te same konta i tabele obowiązków, prezentów, wydarzeń i czatu):
-- **Obowiązki**: chłopiec zgłasza je klawiszem **O** albo w START → OBOWIĄZKI; tata zalicza je w panelu (P → OBOWIĄZKI DO POTWIERDZENIA). Bonus za obowiązek wpada do tej gry, w której chłopiec odbierze go pierwszy (KULA = SUPERKULA + 100 KD, MIKSTURA, 100 KD). Nagroda za dobry tydzień (próg liczy baza, tak samo jak w części 1): 5 KULFOKUL, 3 MIKSTURY, 1000 KD i 5 minut telefonu. Co 20 minut przypomnienie, gdy coś na dziś czeka.
+Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu części jest osobny** (dwie osobne historie): wspólne są tylko konta, lista obowiązków, ich zgłoszenia i czat. Nagrody, prezenty i wydarzenia części 2 są w tabelach `k2_*` z pliku `supabase/k2_rodzina.sql` – **tata uruchamia go raz w Supabase → SQL Editor**. Do tego czasu gra działa normalnie, tylko bez nagród, prezentów „na później” i wydarzeń.
+- **Obowiązki**: chłopiec zgłasza je klawiszem **O** albo w START → OBOWIĄZKI; tata zalicza je w panelu (P → OBOWIĄZKI DO POTWIERDZENIA). Obowiązek zgłasza się raz, a nagrodę wypłaca **każda gra osobno** (decyzja taty 9.12): KULA = SUPERKULA + 100 KD, MIKSTURA, 100 KD. Nagroda za dobry tydzień (próg liczy baza, tak samo jak w części 1): 5 KULFOKUL, 3 MIKSTURY, 1000 KD i 5 minut telefonu. Co 20 minut przypomnienie, gdy coś na dziś czeka.
 - **Panel taty → GRACZE → syn**: IDŹ DO NIEGO, PODĄŻAJ, PRZYWOŁAJ DO MNIE, PREZENT, WALKA Z TATĄ (łatwa / średnia / trudna), DZIKI KULFON, WIADOMOŚĆ. Działa też, gdy syn nie gra – dostanie to przy wejściu do gry.
-- **WYDARZENIA**: 2× PD albo deszcz rzadkich Kulfonów na 30 minut (wspólne z częścią 1).
+- **WYDARZENIA**: 2× PD albo deszcz rzadkich Kulfonów na 30 minut (tylko w części 2).
 - **CZAT** (klawisz **T**): krótkie wiadomości widoczne u wszystkich jako dymek.
 - **STAN CHŁOPCÓW**: mapa, odznaki, czas gry i drużyna – także z zapisu, gdy nie grają.
 - W podglądzie świata klawisze **1–9** – oczami syna, **0** – kamera swobodna. Przełączanie: panel → GRAJ SWOJĄ POSTACIĄ / WRÓĆ DO PODGLĄDU ŚWIATA.
-- Uwaga: prezent wysłany synowi, który nie gra, czeka w bazie. Jeśli syn najpierw otworzy **część 1**, może go tam „odebrać” bez efektu (np. walka z tatą albo Kulfon z dwójki). Gdy syn gra w dwójkę na żywo, prezent idzie prosto do niego.
+- Prezent dla syna, który nie gra, czeka w tabeli `k2_prezenty` – część 1 go nie widzi. Gdy syn gra w dwójkę na żywo, prezent idzie prosto do niego.
 
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
@@ -108,6 +108,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi) – sama logika, testowana w Node |
 | `src/online.js`, `src/siec/` | gra online: konto i zapis w chmurze (`konto.js`), kanał na żywo – Supabase albo lokalny do testów (`kanal.js`), widzenie innych graczy i panel taty (`online.js`) |
 | `supabase/k2_schema.sql` | tabela zapisów i reguły bezpieczeństwa części 2 (do wklejenia w SQL Editor) |
+| `supabase/k2_rodzina.sql` | nagrody za obowiązki, prezenty i wydarzenia taty – osobne dla części 2 (do wklejenia w SQL Editor) |
 | `vendor/supabase/` | biblioteka Supabase 2.119 (ta sama co w części 1) |
 | `vendor/three/` | biblioteka Three.js r187 (kopia lokalna – gra nie zależy od cudzych serwerów) |
 | `tests/` | testy (opis niżej) |
