@@ -68,3 +68,94 @@ Object.assign(TPL, {
   elf: sym(['........', 'k.....cc', 'bk...kcc', 'bbk.kaaa', 'bbbkaaaa', 'bbkaawka', 'bbkaakka', 'bkkaaaaa',
     'bbkaaacc', 'bbbkaaaa', '.bbkcccc', '..kccccc', '..kccccc', '...kaaaa', '...kakka', '...kk..k'])
 });
+
+// ---------------------------------------------------------------------
+// Nowe Kulfony (wersja 2.12) – też tylko lewa połowa, prawa to odbicie.
+Object.assign(TPL, {
+  pszczola: sym(['........', '.....k..', '......k.', '.kkk..kk', 'kwwwkkaa', 'kwwwkaaa', '.kwwkwka', '..kkkaaa',
+    '...kbbbb', '..kaaaaa', '..kbbbbb', '..kaaaaa', '...kbbbb', '....kaaa', '.....kkk', '.......k']),
+  grzyb: sym(['........', '....kkkk', '..kkaaaa', '.kaawwaa', 'kaaawwaa', 'kaaaaaaw', 'kawwaaaa', 'kkkkkkkk',
+    '...kbbbb', '...kbwkb', '...kbbbb', '...kbbkk', '...kbbbb', '..kbbbbb', '..kkkkkk', '........']),
+  zolw: sym(['........', '........', '....kkkk', '...kbbbb', '..kbbkbb', '.kbbkbbb', '.kbbbbkk', 'kbbbbkaa',
+    'kbbbkaaa', 'kbbkawka', '.kbkaaaa', '.kbbkaaa', '..kbbkkk', '..kaak..', '..kaak..', '..kkkk..']),
+  kot: sym(['........', '..k.....', '..kk....', '..kak...', '..kaakkk', '..kaaaaa', '.kaawkaa', '.kaaaaaa',
+    '.kaaaaak', '..kaaaaa', '...kkaaa', '....kaab', '...kaabb', '...kaabb', '...kaka.', '....k.k.']),
+  smoczek: sym(['........', '...k....', '...kk...', '....kkkk', '...kaaaa', '..kaawka', '..kaaaaa', '..kaabbb',
+    'kk..kaaa', 'kbk.kaab', 'kbbkaabb', '.kbkaabb', '..kaaabb', '..kaaaaa', '..kaak..', '...kk...']),
+  jez: sym(['........', '...k.k.k', '..kbkbkb', '.kbbbbbb', 'kbbbbbbb', 'kbbkaaaa', 'kbkaawka', 'kbkaaaaa',
+    'kbkaaaak', 'kbbkaaaa', '.kbbkaaa', '.kbbbkkk', '..kbbbbb', '..kbbbbb', '...kak..', '...kk...']),
+  biedronka: sym(['........', '....k...', '.....k..', '....kkkk', '...kbbbb', '...kbwkb', '..kkkkkk', '.kaaaaak',
+    'kaabbaak', 'kabbbaak', 'kaabaaak', 'kaaaabbk', '.kaaabbk', '..kaaaak', '...kkkkk', '........']),
+  krysztal: sym(['.......k', '......ka', '.....kaa', '..k..kaw', '.kak.kaa', '.kaakkaa', '.kaakaaa', '..kkawka',
+    '...kaaaa', '..kbaaaa', '.kbbaaaa', '.kbbbaaa', '..kbbbaa', '...kbbbb', '....kkkk', '........']),
+  osmiornica: sym(['........', '....kkkk', '...kaaaa', '..kaaaaa', '..kaaaaa', '..kawkaa', '..kaaaaa', '..kaaaaa',
+    '...kaaaa', '..kaaaaa', '.kaakaak', '.ka.kaak', '.ka.ka.k', 'ka...ka.', 'k.....k.', '........']),
+  sowa: sym(['........', '.kk.....', '.kak.kkk', '.kaakaaa', '.kawwwaa', '.kawkwab', '.kawwwab', '.kaaaaaa',
+    '.kabbbaa', 'kaabbbba', 'kaabbbbb', 'kaabbbbb', '.kaabbbb', '..kaaaaa', '...kkkkk', '....k..k']),
+  szop: sym(['........', '..kk....', '..kak...', '..kaakkk', '.kaaaaaa', '.kbbbbaa', '.kbwkbba', '.kbbbbaa',
+    '.kaaaaak', '..kaaaaa', '...kkaaa', '...kaaww', '..kaaaww', '..kaaaaa', '...kaak.', '....kk..']),
+  zuk: sym(['..k.....', '...k....', '....kkkk', '...kbbbb', '...kbwkb', '..kkkkkk', 'k.kaaaak', '.kaaaaak',
+    'kkaaaaak', '.kaabaak', 'kkaabaak', '.kaaaaak', 'kkaaaaak', '..kaaaak', '...kkkkk', '........']),
+  lis: sym(['........', '.k......', '.kk.....', '.kak....', '.kaak.kk', '.kaaakaa', '..kaaaaa', '..kawkaa',
+    '..kbaaaa', '...kbbbk', '....kbbb', '....kaab', '...kaabb', '...kaaab', '...kak..', '...kk...']),
+  platek: sym(['.......k', '..k...ka', '..kk..ka', '...kk.ka', '....kkaa', 'kkkkkaaa', 'kaaaawka', 'kkkkkaaa',
+    '....kkaa', '...kk.ka', '..kk..ka', '..k...ka', '.......k', '........', '........', '........']),
+  mrowka: sym(['........', '...k....', '....k...', '....kkkk', '...kaaaa', '...kwkaa', '...kaaaa', '....kkaa',
+    '.k...kaa', '..kkkaaa', '....kaaa', '.k.kaaaa', '..kkaaaa', '...kaaaa', '..k.kkkk', '.k......']),
+  trzcina: sym(['......kk', '.....kbb', '.....kbb', '.....kbb', '.....kbb', '......kk', '.k..kkaa', '.kakaaaa',
+    '..kkawka', '....kaaa', '..kkaaaa', '.kakaaaa', '..k.kaaa', '....kaaa', '...kaaaa', '...kkkkk']),
+  trybik: sym(['......kk', '..kk..ka', '..kakkaa', '...kaaaa', 'kk.kaaaa', 'kaakawka', '.kaaaaaa', '.kaaabbb',
+    '.kaaabkk', 'kaaaabbb', 'kk.kaaaa', '...kaaaa', '..kakkaa', '..kk..ka', '......kk', '........']),
+  balwan: sym(['.....kkk', '....kbbb', '....kbbb', '...kkkkk', '....kaaa', '...kawka', '...kaaad', '....kaaa',
+    '...kkaaa', '..kaaaak', '.kaaaaaa', 'kaaaaaak', 'kaaaaaaa', 'kaaaaaaa', '.kaaaaaa', '..kkkkkk'])
+});
+
+// ---------------------------------------------------------------------
+// OZDOBY EWOLUCJI: forma 2 i 3 dostają na głowie coś nowego (rogi, koronę,
+// płomień…), żeby od razu było widać, że Kulfon „awansował”.
+// Liczymy to z szablonu formy 1 – nie trzeba rysować każdej formy od nowa.
+//   rodzaj: 'rogi' | 'korona' | 'plomien' | 'kolce' | 'czulki' | 'grzywa' | 'liscie' | 'pletwa'
+//   forma:  2 albo 3 (forma 3 ma ozdobę większą)
+export function ozdob(wzor, rodzaj, forma, kolor = 'c') {
+  const R = wzor.map(r => [...r.padEnd(16, '.').slice(0, 16)]), W = 16, c = kolor;
+  while (R.length < 16) R.unshift(Array(W).fill('.'));   // krótsze szablony z części 1 – stawiamy na ziemi
+  const daj = (x, y, ch) => { if (y >= 0 && y < 16 && x >= 0 && x < W && R[y][x] === '.') R[y][x] = ch; };
+  const dajObie = (x, y, ch) => { daj(x, y, ch); daj(W - 1 - x, y, ch); };   // symetrycznie
+  const gora = x => { let y = 0; while (y < 16 && R[y][x] === '.') y++; return y; };   // pierwszy zajęty wiersz w kolumnie
+  // gdy nad głową nie ma miejsca, a pod spodem jest – przesuwamy postać w dół
+  const potrzeba = forma >= 3 ? 3 : 2;
+  let T = 0; while (T < 15 && !/[^.]/.test(R[T].join(''))) T++;
+  let dol = 0; while (dol < 15 && !/[^.]/.test(R[15 - dol].join(''))) dol++;
+  const przesun = Math.max(0, Math.min(potrzeba - T, dol));
+  for (let i = 0; i < przesun; i++) { R.pop(); R.unshift(Array(W).fill('.')); }
+  // „głowa”: pierwszy wiersz, w którym postać ma co najmniej 6 pól szerokości (pomija czułki i uszy)
+  let H = 0; while (H < 15 && R[H].join('').replace(/^\.+|\.+$/g, '').length < 6) H++;
+  const glowa = R[H].join(''), L = Math.min(glowa.search(/[^.]/), 6), P = W - 1 - L;
+  const sr = Math.min(gora(7), gora(8));   // czubek głowy na środku
+  const duza = forma >= 3;
+  // ozdoba stoi na postaci: kolumna x dostaje piksele od swojego czubka w górę
+  const slupek = (x, ile, ch = c) => { const y0 = gora(x); for (let i = 1; i <= ile; i++) daj(x, y0 - i, ch); };
+  const slupekObie = (x, ile, ch = c) => { slupek(x, ile, ch); slupek(W - 1 - x, ile, ch); };
+  if (rodzaj === 'rogi') {
+    slupekObie(L + 1, duza ? 3 : 2); slupekObie(L, duza ? 2 : 1);
+    if (duza) { const y = gora(L + 1); dajObie(L + 1, y - 1, 'k'); }
+  } else if (rodzaj === 'korona') {
+    for (let x = Math.max(L + 1, 4); x <= 7; x++) slupekObie(x, 1);
+    slupekObie(Math.max(L + 1, 4), 2); slupekObie(7, duza ? 3 : 2);
+    if (duza) { slupekObie(Math.max(L + 1, 4) + 1, 2); const y = gora(7); dajObie(7, y - 1, 'w'); }
+  } else if (rodzaj === 'plomien') {
+    slupekObie(7, duza ? 4 : 3); slupekObie(6, duza ? 3 : 2); if (duza) { slupekObie(5, 2); dajObie(7, gora(7) - 1, 'w'); }
+  } else if (rodzaj === 'kolce') {
+    for (let x = 0; x < W; x++) { const y = gora(x); if (y < 16 && (duza ? x % 2 === 0 : x % 3 === 1)) { daj(x, y - 1, c); if (duza) daj(x, y - 2, c); } }
+  } else if (rodzaj === 'czulki') {
+    const y = sr; dajObie(5, y - 1, 'k'); dajObie(4, y - 2, 'k'); dajObie(3, y - 3, c); if (duza) { dajObie(2, y - 3, c); dajObie(3, y - 4, c); dajObie(2, y - 4, c); }
+  } else if (rodzaj === 'liscie') {
+    slupekObie(7, 2); dajObie(5, sr - 2, c); dajObie(6, sr - 1, c); dajObie(4, sr - 2, c);
+    if (duza) { slupekObie(7, 3); dajObie(3, sr - 3, c); dajObie(4, sr - 3, c); }
+  } else if (rodzaj === 'pletwa') {
+    slupekObie(7, duza ? 4 : 3, c); slupekObie(6, duza ? 2 : 1, c);
+  } else {   // grzywa / czub
+    slupekObie(7, duza ? 4 : 3); slupekObie(6, duza ? 3 : 2); slupekObie(5, duza ? 2 : 1);
+  }
+  return R.map(r => r.join(''));
+}

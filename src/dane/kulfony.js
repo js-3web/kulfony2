@@ -93,4 +93,28 @@ Object.assign(GATUNKI, NOWE_GATUNKI);
 for (const [id, e] of Object.entries(NOWE_EWOLUCJE)) GATUNKI[id].ewo = e;
 for (const [id, l] of Object.entries(NOWE_NAUKI)) GATUNKI[id].ucz = [...GATUNKI[id].ucz, ...l];
 Object.assign(PRZEDMIOTY, NOWE_PRZEDMIOTY);
+// ---------------------------------------------------------------- nowe Kulfony (2.12)
+import { NOWE_GATUNKI_212, OZDOBY } from './kulfony-nowe.js';
+import { TPL, ozdob } from './szablony.js';
+Object.assign(GATUNKI, NOWE_GATUNKI_212);
+
+// Która to forma (1 = podstawowa, 2 = po pierwszej ewolucji, 3 = po drugiej)?
+// Liczymy, ile razy trzeba „cofnąć” ewolucję. Formy 2 i 3 są większe i mają ozdobę.
+const poprzednik = {};
+for (const [id, g] of Object.entries(GATUNKI)) if (g.ewo) poprzednik[g.ewo[1]] = id;
+const OZDOBA_TYPU = { 'OGIEŃ': 'plomien', 'WODA': 'pletwa', 'TRAWA': 'liscie', 'KAMIEŃ': 'kolce', 'ZIEMNY': 'kolce', 'LÓD': 'korona', 'MROK': 'rogi',
+  'WRÓŻKA': 'korona', 'SMOK': 'rogi', 'ROBAL': 'czulki', 'LATAJĄCY': 'grzywa', 'NORMALNY': 'grzywa' };
+const jasnyAkcent = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) + (n >> 8 & 255) + (n & 255)) > 640; };
+export const SKALA_FORMY = { 1: 1, 2: 1.2, 3: 1.4 };
+for (const [id, g] of Object.entries(GATUNKI)) {
+  let forma = 1, p = id; while (poprzednik[p]) { forma++; p = poprzednik[p]; }
+  g.forma = forma;
+  g.skala = g.lap <= 3 ? 1.45 : SKALA_FORMY[forma];   // legendy (łatwość złapania 3) też są wielkie
+  if (forma > 1) {
+    const rodzaj = OZDOBY[id] || OZDOBA_TYPU[g.typ] || 'grzywa', klucz = g.szablon + '~' + rodzaj + forma + (jasnyAkcent(g.paleta[2]) ? 'b' : 'c');
+    // kolor ozdoby: akcent palety, chyba że jest prawie biały (wtedy drugi kolor – biel ginie na niebie)
+    if (!TPL[klucz]) TPL[klucz] = ozdob(TPL[g.szablon], rodzaj, forma, jasnyAkcent(g.paleta[2]) ? 'b' : 'c');
+    g.szablonBazowy = g.szablon; g.szablon = klucz;
+  }
+}
 DEKS.splice(0, DEKS.length, ...Object.keys(GATUNKI).sort((a, b) => GATUNKI[a].nr - GATUNKI[b].nr));

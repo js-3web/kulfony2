@@ -574,10 +574,14 @@ test('Po finale: most w Radzyniowie, klony starterów w laboratorium, ZŁOTA KUL
   p.walka = async opt => { assert.ok(!opt.legenda, 'z klonem można uciec'); return 'zlapany'; };
   await rozmowa(G, klony[0], p); assert.ok(G.flagi['zlapany_' + klony[0].id] && !npcWidoczny(klony[0], G));
   // profesor: postęp, a za komplet ZŁOTA KULA ×3 (raz)
-  p.teksty = []; await SKRYPTY.profesor(G, p); assert.ok(p.teksty.some(t => /z 63 Kulfonów/.test(t)));
+  p.teksty = []; await SKRYPTY.profesor(G, p); assert.ok(p.teksty.some(t => t.includes('z ' + Object.keys(GATUNKI).length + ' Kulfonów')));
   for (const id of Object.keys(GATUNKI)) G.zlapane[id] = 1;
   await SKRYPTY.profesor(G, p); assert.equal(G.plecak.zlotakula, 3); assert.ok(G.flagi.kulfodeks_pelny && p.koniec);
   await SKRYPTY.profesor(G, p); assert.equal(G.plecak.zlotakula, 3, 'nagroda tylko raz');
+  // stary zapis (flaga = 1, KULFODEKS miał 63 gatunki): brak nowych Kulfonów → profesor o nich mówi, komplet → nagroda jeszcze raz
+  G.flagi.kulfodeks_pelny = 1; delete G.zlapane.bzyczek; p.teksty = [];
+  await SKRYPTY.profesor(G, p); assert.ok(p.teksty.some(t => /NOWE Kulfony/.test(t))); assert.equal(G.plecak.zlotakula, 3);
+  G.zlapane.bzyczek = 1; await SKRYPTY.profesor(G, p); assert.equal(G.plecak.zlotakula, 6);
   // ZŁOTA KULA łapie nawet legendę z pełnym zdrowiem
   for (const id of ['orros', 'drakokulfon', 'mamutonis', 'wielokulfonos']) assert.equal(szansaZlapania(stworzKulfona(id, 50), 255), 1, id);
 });
@@ -662,4 +666,26 @@ test('Rodzina w Supabase: nagrody, prezenty i wydarzenia tylko z tabel k2_* (oso
   const r2 = await rodzinaSupabase(brak, 'u1').odbierz();
   assert.deepEqual(r2, { bonusy: [], tydzien: null, prezenty: [] });
   assert.deepEqual(await rodzinaSupabase(brak, 'u1').wydarzenia(), []);
+});
+
+test('Nowe Kulfony 2.12: 113 gatunków, formy 1–3, większe ewolucje z ozdobami, każda kraina ma nowe', async () => {
+  const { TPL } = await import('../src/dane/szablony.js');
+  const { NOWE_SPOTKANIA } = await import('../src/dane/kulfony-nowe.js');
+  const ids = Object.keys(GATUNKI);
+  assert.equal(ids.length, 113);
+  assert.deepEqual([...new Set(ids.map(i => GATUNKI[i].nr))].length, 113, 'numery w KULFODEKSIE się nie powtarzają');
+  // linie ewolucji: ile form ma każda linia
+  const cel = new Set(ids.filter(i => GATUNKI[i].ewo).map(i => GATUNKI[i].ewo[1]));
+  const dlugosc = id => { let n = 1; while (GATUNKI[id].ewo) { id = GATUNKI[id].ewo[1]; n++; } return n; };
+  const linie = ids.filter(i => !cel.has(i)).map(dlugosc), ile = n => linie.filter(x => x === n).length;
+  assert.deepEqual([ile(1), ile(2), ile(3)], [29, 30, 8]);
+  for (const [id, g] of Object.entries(GATUNKI)) {
+    assert.equal(g.skala, g.lap <= 3 ? 1.45 : { 1: 1, 2: 1.2, 3: 1.4 }[g.forma], id);
+    const t = TPL[g.szablon]; assert.ok(t && t.length <= 16 && t.every(r => r.length === 16), id + ': szablon 16 szeroki');
+    if (g.forma > 1) assert.notDeepEqual(t, TPL[g.szablonBazowy].map(r => r.padEnd(16, '.')), id + ': forma ' + g.forma + ' ma ozdobę');
+    if (g.ewo) assert.ok(GATUNKI[g.ewo[1]].baza.reduce((a, b) => a + b) > g.baza.reduce((a, b) => a + b), id + ': po ewolucji silniejszy');
+  }
+  // każda mapa z dzikimi Kulfonami ma nowe gatunki, a nowe są na właściwym poziomie krainy
+  for (const [id, m] of Object.entries(MAPY)) if (m.spotkania) assert.ok(m.spotkania.lista.some(([g]) => GATUNKI[g].nr >= 64), id + ': brak nowych Kulfonów');
+  for (const l of Object.values(NOWE_SPOTKANIA)) for (const [g, a, b, w] of l) assert.ok(GATUNKI[g] && a <= b && w > 0, g);
 });

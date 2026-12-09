@@ -192,11 +192,13 @@ async function kulfodeks(G, port) {
   if (brak.length) {
     await port.mow('PROF. GAŁĄZKA: CZEMPION! A KULFODEKS? Masz ' + (wszystkie - brak.length) + ' z ' + wszystkie + ' Kulfonów.');
     if (brak.length <= 6) await port.mow('Brakuje jeszcze: ' + brak.map(id => G.widziane[id] ? GATUNKI[id].nazwa : '???').join(', ') + '.');
+    if (G.flagi.kulfodeks_pelny) await port.mow('Od kiedy skończyłeś KULFODEKS, w całym Zarzeczu odkryto NOWE Kulfony! Szukaj ich w wysokiej trawie – od Radzyniowa po Drogę Zwycięzców.');
     return mowWszystko(port, ['Słyszałem, że w zamkniętym laboratorium w HRUBIESZAWIE zostały klony z kapsuł. Policja pozwala je zabrać – mają być w dobrych rękach.',
       'Złap wszystkie, a dam ci coś wyjątkowego!']);
   }
-  if (G.flagi.kulfodeks_pelny) return port.mow('PROF. GAŁĄZKA: Pełny KULFODEKS! Wciąż nie mogę w to uwierzyć. Jesteś największym badaczem Zarzecza!');
-  G.flagi.kulfodeks_pelny = 1; dodaj(G, 'zlotakula', 3);
+  // flaga = ile Kulfonów liczył KULFODEKS przy nagrodzie (stare zapisy mają 1) – po dopisaniu nowych gatunków nagroda jest znowu do zdobycia
+  if (G.flagi.kulfodeks_pelny >= wszystkie) return port.mow('PROF. GAŁĄZKA: Pełny KULFODEKS! Wciąż nie mogę w to uwierzyć. Jesteś największym badaczem Zarzecza!');
+  G.flagi.kulfodeks_pelny = wszystkie; dodaj(G, 'zlotakula', 3);
   await mowWszystko(port, ['PROF. GAŁĄZKA: Co?! WSZYSTKIE ' + wszystkie + ' Kulfony?! Pokaż… tak, wszystkie!', 'Zapiszę twoje imię w wielkiej księdze nauki. A to dla ciebie:',
     G.imie + ' otrzymuje ZŁOTA KULA ×3! (łapie każdego Kulfona za pierwszym razem)']);
   port.zapisz();

@@ -287,5 +287,9 @@ for (const [id, m] of Object.entries(MAPY)) {
   }
 }
 
+// nowe Kulfony (2.12) – dopisujemy je do list dzikich Kulfonów na mapach
+import { NOWE_SPOTKANIA } from './kulfony-nowe.js';
+for (const [id, l] of Object.entries(NOWE_SPOTKANIA)) MAPY[id].spotkania.lista.push(...l);
+
 export const START = { mapa: 'dom_gracza', x: 3, y: 2, kier: 'down' };
 export const DOM = { mapa: 'dom_gracza', x: 4, y: 5 };    // tu wraca gracz bez innego punktu leczenia

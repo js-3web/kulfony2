@@ -24,7 +24,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.11.0';   // KULFONY 2: funkcje taty jak w części 1 (obowiązki, walka z tatą, wydarzenia, czat…)
+export const WERSJA = '2.12.0';   // KULFONY 2: 50 nowych Kulfonów, większe ewolucje, efekty walki według typu
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -952,7 +952,7 @@ ekranTytulowy();
 // Dla testów automatycznych (Playwright) i dla taty przy szukaniu błędów (konsola przeglądarki).
 window.KULFONY2 = {
   get G() { return G; }, get zajety() { return zajety; }, get idzie() { return R.idzie; }, get tryb() { return tryb; }, get scena() { return scena.tryb; }, get okna() { return Okna.otwarte(); }, info: () => scena.info(), wersja: WERSJA,
-  ustawLosowanie, MAPY, GATUNKI,
+  ustawLosowanie, MAPY, GATUNKI, scena3d: scena,   // scena3d – tylko do testów animacji
   teleport(mapa, x, y) { G.mapa = mapa; G.x = x; G.y = y; wczytajMape(); },
   wylecz() { wyleczDruzyne(G); }, dom: DOM, Online, ukryteNpc,
   dodajKulfona(id, lvl) { przyjmijPrezent(G, { co: 'kulfon', id, lvl }); G.flagi.starter = 1; const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); }

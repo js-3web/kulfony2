@@ -67,7 +67,7 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - **MOST IMIENIA gracza** w Radzyniowie – wujek Jacek z całą wsią odbudował most przez WIELKĄ RZEKĘ.
 - **Rewanże z liderami** (wszystkich 8): drużyna na poziomie 55–60, raz dziennie, za wygraną SUPERMIKSTURA ×2 i podwójne KD.
 - **Zamknięte laboratorium w Hrubieszawie**: w rozbitych kapsułach czekają klony starterów (ŻARUŚ, WYDRUŚ, MCHUŚ, lv 40) – dzięki nim KULFODEKS da się skończyć bez wymiany z bratem.
-- **Profesor Gałązka** liczy KULFODEKS (pod koniec mówi, kogo brakuje). Za wszystkie 63 Kulfony: plansza KULFODEKS UKOŃCZONY i **ZŁOTA KULA ×3** (łapie każdego Kulfona za pierwszym razem).
+- **Profesor Gałązka** liczy KULFODEKS (pod koniec mówi, kogo brakuje). Za wszystkie Kulfony (od 2.12: 113): plansza KULFODEKS UKOŃCZONY i **ZŁOTA KULA ×3** (łapie każdego Kulfona za pierwszym razem).
 - Rodzina w Kulfonowie i Radzyniowie gratuluje Czempionowi.
 
 Strzałki/WASD – chodzenie · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · O – obowiązki · T – czat · kółko myszy – przybliżenie.
@@ -82,6 +82,12 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - **STAN CHŁOPCÓW**: mapa, odznaki, czas gry i drużyna – także z zapisu, gdy nie grają.
 - W podglądzie świata klawisze **1–9** – oczami syna, **0** – kamera swobodna. Przełączanie: panel → GRAJ SWOJĄ POSTACIĄ / WRÓĆ DO PODGLĄDU ŚWIATA.
 - Prezent dla syna, który nie gra, czeka w tabeli `k2_prezenty` – część 1 go nie widzi. Gdy syn gra w dwójkę na żywo, prezent idzie prosto do niego.
+
+## Etap 12 – nowe Kulfony i efekty walki (2.12)
+- **113 Kulfonów** (było 63): 50 nowych w tej samej strukturze – 5 linii z trzema formami (np. BZYCZEK → TRZMIELOT → ULOWIEC, SMOCZĄTKO → SMOKUN → SMOKOWŁADCA), 13 linii z dwiema formami i 9 Kulfonów bez ewolucji. Każda mapa z wysoką trawą ma 2–6 nowych gatunków, dopasowanych poziomem do krainy (`src/dane/kulfony-nowe.js`).
+- **Ewolucje widać od razu**: forma 2 jest o 20% większa, forma 3 o 40%, legendy o 45%. Formy 2 i 3 dostają ozdobę na głowie (rogi, koronę, płomień, kolce, czułki, liście, płetwę albo czub) – liczoną automatycznie z rysunku formy 1 (`ozdob()` w `src/dane/szablony.js`).
+- **Efekty walki według typu** (`src/grafika/efekty.js`): ogień, woda, liście, wiatr, rój, kamienie, wstrząsy, lód, mrok, gwiazdki wróżki, smoczy promień; silne ruchy (moc ≥ 90) mają więcej cząstek, błysk i trzęsienie. Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
+- KULFODEKS liczy teraz 113. Kto już dostał ZŁOTE KULE za 63, może je zdobyć **jeszcze raz** za komplet 113 (profesor mówi o nowych Kulfonach).
 
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
@@ -119,7 +125,7 @@ bez przeglądarki – i łatwo kiedyś zmienić grafikę bez psucia zasad. Walka
 
 ## Testy
 ```
-node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 40 testów logiki (≈4 s)
+node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 42 testy logiki (≈4 s)
 node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9 i gry po finale w przeglądarce test online w 3 kartach i test funkcji taty (Playwright, ≈32 min)
 ```
 - `tests/walidator-map.mjs` – wymiary map, znane kafle, budynki i drzwi, przejścia z drogą powrotną, osiągalność wszystkiego od startu, czy każdy Kulfon da się zdobyć.
