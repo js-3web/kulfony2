@@ -99,9 +99,10 @@ await J.strona.evaluate(u => window.KULFONY2.Online.dajPrezent(u, { co: 'kule' }
 await J.strona.evaluate(u => window.KULFONY2.Online.dajPrezent(u, { co: 'kulfon', id: 'kicajek', lvl: 10 }), uidF);
 await F.czekaj(800); await F.strona.screenshot({ path: path.join(ZRZUTY, '22-online-prezent.png') });
 await F.klikajA();
+for (let i = 0; i < 40 && (await F.K()).plecak.kula !== kulePrzed + 5; i++) { await F.klikajA(); await F.czekaj(250); }   // oba prezenty czekają w kolejce – dajemy grze chwilę
 s = await F.K();
 const druzynaF = await F.strona.evaluate(() => window.KULFONY2.G.druzyna.map(m => m.id + ':' + m.lvl));
-ok(s.plecak.kula === kulePrzed + 5, 'prezent od taty: +5 KULFOKUL');
+ok(s.plecak.kula === kulePrzed + 5, 'prezent od taty: +5 KULFOKUL (' + kulePrzed + ' → ' + s.plecak.kula + ')');
 ok(druzynaF.includes('kicajek:10'), 'prezent od taty: KICAJEK poz. 10 w drużynie');
 
 // tata niewidzialny

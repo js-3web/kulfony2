@@ -581,3 +581,85 @@ test('Po finale: most w Radzyniowie, klony starterów w laboratorium, ZŁOTA KUL
   // ZŁOTA KULA łapie nawet legendę z pełnym zdrowiem
   for (const id of ['orros', 'drakokulfon', 'mamutonis', 'wielokulfonos']) assert.equal(szansaZlapania(stworzKulfona(id, 50), 255), 1, id);
 });
+
+test('Rodzina: bonusy za obowiązki i nagroda tygodnia jak w części 1', async () => {
+  const { nagrodaObowiazku, nagrodaTygodnia, stanObowiazku } = await import('../src/logika/rodzina.js');
+  const G = nowyStan('FRANEK'); const kd = G.kd, kule = G.plecak.kula || 0;
+  const l = nagrodaObowiazku(G, 'kula', 'Pościelić łóżko');
+  assert.equal(G.plecak.superkula, 1); assert.equal(G.kd, kd + 100); assert.ok(/Pościelić łóżko/.test(l[0]));
+  nagrodaObowiazku(G, 'mikstura', 'x'); nagrodaObowiazku(G, 'nieznany', 'x');
+  assert.equal(G.plecak.superkula, 2, 'nieznany bonus = jak „kula”');
+  nagrodaTygodnia(G, 85);
+  assert.equal(G.plecak.kula, kule + 5); assert.equal(G.kd, kd + 1200);
+  const ob = { days: [1, 2, 3, 4, 5] };
+  assert.equal(stanObowiazku(ob, null, 6), 'dziś wolne');
+  assert.equal(stanObowiazku(ob, null, 1), 'zrobione? naciśnij A');
+  assert.equal(stanObowiazku(ob, { status: 'potwierdzone' }, 1), 'zaliczone! ✔');
+});
+
+test('Rodzina: prezenty z panelu części 1 i z dwójki (Kulfon, walka z tatą, dziki, przywołanie, nieznane)', async () => {
+  const { prezentRodziny, walkaTaty, trenerTaty, poziomGracza } = await import('../src/logika/rodzina.js');
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarus', 20));
+  assert.ok(prezentRodziny(G, { kind: 'przedmiot', payload: { id: 'kd', n: 500 } }) && G.kd >= 500);
+  assert.equal(prezentRodziny(G, { kind: 'przedmiot', payload: { id: 'cos_z_jedynki', n: 3 } }), null, 'nieznany przedmiot – pomijamy');
+  prezentRodziny(G, { kind: 'kulfon', payload: { id: 'puszek', lvl: 30 } });
+  assert.ok(G.druzyna.some(k => k.id === 'puszek' && k.lvl === 30) && G.zlapane.puszek);
+  const sk = G.plecak.superkula || 0;
+  const w1 = prezentRodziny(G, { kind: 'kulfon', payload: { id: 'kretodon', lvl: 12 } });   // gatunek z części 1
+  assert.ok(w1 && G.plecak.superkula === sk + 3, 'Kulfon z jedynki → 3 SUPERKULE');
+  const w2 = prezentRodziny(G, { kind: 'walka', payload: { team: [['kretodon', 22], ['plomylis', 22]], money: 300 } });
+  assert.deepEqual(w2.walka.druzyna, [['puszek', 22], ['gackor', 22]], 'gatunki z jedynki zamienione na Kulfony z Zarzecza');
+  assert.equal(w2.walka.imie, 'TATA JAREK'); assert.ok(w2.walka.przyjazny);
+  assert.ok(prezentRodziny(G, { kind: 'dziki', payload: { id: 'elfik', lvl: 15 } }).dziki.id === 'elfik');
+  assert.equal(prezentRodziny(G, { kind: 'teleport', payload: { map: 'mapa_z_jedynki' } }), null);
+  assert.deepEqual(prezentRodziny(G, { kind: 'teleport', payload: { map: 'kulfonowo', x: 5, y: 6, dir: 'up' } }).teleport, { mapa: 'kulfonowo', x: 5, y: 6, kier: 'up' });
+  assert.equal(poziomGracza(G), 30);
+  assert.deepEqual(walkaTaty(30, 0).team, [['puszek', 28], ['gackor', 28]]);
+  assert.equal(walkaTaty(30, 2).team.length, 6); assert.equal(walkaTaty(95, 2).team[0][1], 100, 'poziom najwyżej 100');
+  // walka z tatą naprawdę się toczy (przyjazna: przegrana nie zabiera KD)
+  ustawLosowanie(staly(0.5));
+  const p = port(); p.G = G; G.druzyna.forEach(wylecz);
+  const kdPrzed = G.kd, wynik = await walka(G, { trener: trenerTaty(walkaTaty(5, 0)) }, p);
+  assert.equal(wynik, 'wygrana'); assert.ok(G.kd > kdPrzed);
+});
+
+test('Wydarzenia taty: 2× PD i deszcz rzadkich Kulfonów', async () => {
+  const { WYDARZENIA, ustawWydarzenia, aktywne } = await import('../src/logika/wydarzenia.js');
+  const { pdZaWygrana } = await import('../src/logika/kulfon.js');
+  const E = stworzKulfona('kicajek', 10), zwykle = pdZaWygrana(E, false);
+  ustawWydarzenia([{ key: 'xp2', until: new Date(Date.now() + 60000).toISOString() }]);
+  assert.ok(aktywne('xp2')); assert.equal(pdZaWygrana(E, false), zwykle * 2);
+  ustawWydarzenia([{ key: 'xp2', until: new Date(Date.now() - 1000).toISOString() }]);
+  assert.ok(!aktywne('xp2')); assert.equal(pdZaWygrana(E, false), zwykle);
+  // rzadkie: na drodze do Radzyniowa najrzadszy (waga 5) to RECHOTEK – w deszczu rzadkich wyskakuje najczęściej
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarus', 5)); G.mapa = 'droga';
+  const trawa = MAPY.droga.kafle.findIndex(r => r.includes(',')); G.y = trawa; G.x = MAPY.droga.kafle[trawa].indexOf(',');
+  const licz = () => { const ile = {}; let i = 0; ustawLosowanie(() => (i++ % 2 ? (i * 0.6180339) % 1 : 0)); for (let n = 0; n < 400; n++) { const k = losujSpotkanie(G); if (k) ile[k.id] = (ile[k.id] || 0) + 1; } return ile; };
+  const bez = licz();
+  WYDARZENIA.rzadkie = Date.now() + 60000; const z = licz(); WYDARZENIA.rzadkie = 0;
+  assert.ok((z.rechotek || 0) > (bez.rechotek || 0) * 3, 'rzadki RECHOTEK dużo częściej: ' + JSON.stringify({ bez, z }));
+});
+
+test('Rodzina w Supabase: nagrody, prezenty i wydarzenia tylko z tabel k2_* (osobny postęp od części 1)', async () => {
+  const { rodzinaSupabase } = await import('../src/siec/rodzina.js');
+  const wolania = [];
+  const fake = (dane, blad) => {   // udaje kreator zapytań Supabase: każda metoda zwraca siebie, await daje { data, error }
+    const q = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, nie) => Promise.resolve({ data: dane, error: blad }).then(ok, nie) : (...a) => { wolania.push(k + ':' + JSON.stringify(a[0] ?? '')); return q; } });
+    return q;
+  };
+  const tabele = { chores: [{ id: 1, name: 'Łóżko' }], chore_logs: [{ id: 7, chore_id: 1 }, { id: 8, chore_id: 1 }], k2_bonusy: [{ log_id: 8 }], k2_prezenty: [{ id: 3 }], k2_wydarzenia: [{ klucz: 'xp2', do_kiedy: '2030-01-01T00:00:00Z' }] };
+  const rpc = { k2_odbierz_bonus: 'kula', k2_odbierz_tydzien: null, k2_odbierz_prezent: { kind: 'wiadomosc', payload: { text: 'hej' } } };
+  const sb = { from: t => (wolania.push('from:' + t), fake(tabele[t])), rpc: (n) => (wolania.push('rpc:' + n), fake(rpc[n])), channel: () => ({ on() { return this; }, subscribe() {} }), removeChannel() {} };
+  const r = await rodzinaSupabase(sb, 'u1').odbierz();
+  assert.deepEqual(r.bonusy, [{ bonus: 'kula', nazwa: 'Łóżko' }]);   // log 8 część 2 już wypłaciła – tylko log 7
+  assert.deepEqual(r.prezenty, [{ kind: 'wiadomosc', payload: { text: 'hej' } }]);
+  assert.ok(!wolania.some(w => /take_bonus|claim_week_bonus|claim_gift|from:gifts|bonus_taken/.test(w)), 'nie dotyka nagród ani prezentów części 1');
+  const w = await rodzinaSupabase(sb, 'u1').wydarzenia();
+  assert.deepEqual(w, [{ key: 'xp2', until: '2030-01-01T00:00:00Z' }]);
+  // tabel k2_* jeszcze nie ma – gra działa dalej bez nagród
+  const brak = { from: () => fake(null, { code: 'PGRST205', message: 'Could not find the table' }), rpc: () => fake(null, { code: 'PGRST202', message: 'Could not find the function' }) };
+  brak.from = t => t === 'chores' ? fake([]) : fake(null, { code: 'PGRST205', message: 'Could not find the table' });
+  const r2 = await rodzinaSupabase(brak, 'u1').odbierz();
+  assert.deepEqual(r2, { bonusy: [], tydzien: null, prezenty: [] });
+  assert.deepEqual(await rodzinaSupabase(brak, 'u1').wydarzenia(), []);
+});

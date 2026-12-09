@@ -241,6 +241,23 @@ export function kulfodeks(G) {
   });
 }
 
+// ------------------------------------------------------------------ wpisywanie tekstu (czat, wiadomość od taty)
+// Zwykłe pole <input>: Enter = wyślij, Esc = wróć. Klawisze gry nie działają, gdy kursor jest w polu.
+export function wpisz(tytul, max = 200) {
+  return new Promise(res => {
+    const f = el('form', 'wpisz'), lab = el('label', '', tytul), inp = el('input'), przyciski = el('div', 'imiona');
+    inp.maxLength = max; inp.autocomplete = 'off'; inp.spellcheck = false; inp.id = 'wpisz-pole';
+    const ok = el('button', '', 'WYŚLIJ'), wroc = el('button', '', 'WRÓĆ'); ok.type = 'submit'; wroc.type = 'button';
+    przyciski.append(ok, wroc); f.append(lab, inp, przyciski);
+    const okno = { el: f, klawisz() {} };
+    const koniec = v => { zamknij(okno); Sterowanie.wyczysc(); res(v); };
+    f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); koniec(v || null); };
+    wroc.onclick = () => koniec(null);
+    inp.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); koniec(null); } });
+    otworz(okno); setTimeout(() => inp.focus(), 0);
+  });
+}
+
 // ------------------------------------------------------------------ plansza (np. koniec etapu)
 export function plansza(html) {
   return new Promise(res => {

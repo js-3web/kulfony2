@@ -15,6 +15,8 @@ import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGrac
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { ustawLosowanie, wylecz } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
+import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzienTygodnia, walkaTaty, poziomGracza, TRUDNOSCI, opisZapisu } from './logika/rodzina.js';
+import { ustawWydarzenia, aktywne } from './logika/wydarzenia.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { stworzScene, JAKOSCI } from './grafika/scena.js';
@@ -22,7 +24,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.10.0';   // KULFONY 2, etap 10: gra po finale (most, rewanże, klony w laboratorium, pełny KULFODEKS)
+export const WERSJA = '2.11.0';   // KULFONY 2: funkcje taty jak w części 1 (obowiązki, walka z tatą, wydarzenia, czat…)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -262,10 +264,17 @@ function aktualizujGre(dt) {
   const kier = Sterowanie.kierunek();
   if (Sterowanie.wez('start')) return skrypt(menuStart);
   if (Sterowanie.wez('emo')) { if (Online.aktywny) Online.emotka('♥'); }
+  if (Sterowanie.wez('obowiazki') && mamObowiazki()) return skrypt(ekranObowiazkow);
+  if (Sterowanie.wez('czat') && rodzina) return skrypt(ekranCzatu);
   if (Online.jaTata() && Online.aktywny) {
     if (Sterowanie.wez('bog')) { Online.bog = !Online.bog || Online.tryb === 'podglad'; dymekSystemowy(Online.bog ? 'TRYB BOGA: przez ściany, bez walk.' : 'Tryb boga wyłączony.'); }
     if (Sterowanie.wez('ukryj') && Online.tryb === 'gra') { Online.ustawUkryty(!Online.ukryty); dymekSystemowy(Online.ukryty ? 'Jesteś NIEWIDZIALNY dla chłopców.' : 'Chłopcy znowu cię widzą.'); }
     if (Sterowanie.wez('panel')) return skrypt(panelTaty);
+    for (let d = 0; d <= 9; d++) if (Sterowanie.wez('k' + d) && Online.tryb === 'podglad') {   // jak w części 1: 1–9 oczami gracza, 0 – swobodnie
+      const synowie = Online.lista().filter(o => o.rola !== 'tata'), o = synowie[d - 1];
+      Online.sledzony = d === 0 || !o ? null : o.id;
+      dymekSystemowy(Online.sledzony ? 'Oczami: ' + o.imie : 'Kamera swobodna.');
+    }
   }
   if (Sterowanie.wez('a')) { Sterowanie.wyczysc(); return interakcja(); }
   Sterowanie.wez('b');
@@ -300,7 +309,7 @@ function stanDoRysowania() {
 async function menuStart() {
   for (;;) {
     const ma = G.druzyna.length > 0;
-    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
+    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
     const c = await Okna.wybierz(opcje, { klasa: 'start', zapamietaj: 'start', startZamyka: true });
     const co = opcje[c];
     if (c < 0 || co === 'ZAMKNIJ') return;
@@ -322,6 +331,8 @@ async function menuStart() {
     if (co === 'ODZNAKI') await Okna.plansza(`<h1>ODZNAKI ZARZECZA: ${ileOdznak(G)} / 8</h1><ul class="odznaki">${ODZNAKI.map(o => G.flagi[o.flaga]
       ? `<li class="ma">★ ${o.nazwa} <small>${o.lider}, ${o.miasto}</small></li>` : `<li>☆ ??? <small>${o.miasto}</small></li>`).join('')}</ul><p class="mrug">naciśnij A</p>`);
     if (co === 'GRACZE') await listaGraczy();
+    if (co === 'OBOWIĄZKI') await ekranObowiazkow();
+    if (co === 'CZAT') await ekranCzatu();
     if (co === 'PANEL TATY') { await panelTaty(); return; }
     if (co === 'ZAPISZ') { zapiszGre(true); await Okna.mow(konto ? (Online.tryb === 'podglad' ? 'W trybie podglądu gra się nie zapisuje.' : 'Gra zapisana w chmurze (' + G.imie + ').') : 'Gra zapisana na tym komputerze (' + G.imie + ').'); return; }
     if (co === 'OPCJE') await opcje_();
@@ -362,7 +373,10 @@ async function ekranTytulowy() {
       ? (k.rola === 'tata' ? ['TATA: GRAJ SWOJĄ POSTACIĄ', 'TATA: PODGLĄD ŚWIATA', 'WYLOGUJ (' + k.imie + ')'] : ['GRAJ ONLINE: ' + k.imie, 'WYLOGUJ (' + k.imie + ')'])
       : ['GRA ONLINE – ZALOGUJ SIĘ'];
     opcje.push('GRA BEZ INTERNETU');
-    const c = await Okna.wybierz(opcje, { tytul: 'KULFONY 2', anuluj: false, klasa: 'tytulowe',
+    // tata przełączył tryb w panelu (GRAJ SWOJĄ POSTACIĄ / PODGLĄD ŚWIATA) – gra wraca od razu w nowym trybie
+    const auto = zalogowany && k.rola === 'tata' ? sessionStorage.getItem('kulfony2_tata_tryb') : null;
+    if (auto) sessionStorage.removeItem('kulfony2_tata_tryb');
+    const c = auto ? opcje.indexOf(auto === 'podglad' ? 'TATA: PODGLĄD ŚWIATA' : 'TATA: GRAJ SWOJĄ POSTACIĄ') : await Okna.wybierz(opcje, { tytul: 'KULFONY 2', anuluj: false, klasa: 'tytulowe',
       info: i => /ONLINE|TATA/.test(opcje[i]) ? 'Gra przez internet: widzisz brata na żywo, zapis jest w chmurze.' : opcje[i] === 'GRA BEZ INTERNETU' ? 'Zapis tylko na tym komputerze.' : '' });
     const co = opcje[c];
     try {
@@ -420,6 +434,7 @@ async function grajOnline(k, trybOnline) {
     sledz: () => {}, prezent: (p, od) => zadania.push(() => odbierzPrezent(p, od))
   });
   podlaczDruzyne();
+  rodzina = k.rodzina ? k.rodzina() : null; podlaczRodzine();
   if (!ok) dymekSystemowy('Nie udało się połączyć z innymi graczami – grasz sam. Zapis w chmurze działa.');
   zapiszGre(true);
   return true;
@@ -468,49 +483,200 @@ async function listaGraczy() {
 async function panelTaty() {
   for (;;) {
     const gra = Online.tryb === 'gra';
-    const opcje = ['GRACZE…', ...(gra ? ['TRYB BOGA: ' + (Online.bog ? 'WŁ.' : 'WYŁ.'), 'NIEWIDZIALNY: ' + (Online.ukryty ? 'TAK' : 'NIE'), 'DODAJ MI KULFONA', 'ULECZ MOJĄ DRUŻYNĘ'] : []), 'ZAMKNIJ'];
+    const opcje = ['GRACZE…', ...(rodzina ? ['OBOWIĄZKI DO POTWIERDZENIA', 'STAN CHŁOPCÓW', 'WYDARZENIA…', 'CZAT'] : []),
+      ...(gra ? ['TRYB BOGA: ' + (Online.bog ? 'WŁ.' : 'WYŁ.'), 'NIEWIDZIALNY: ' + (Online.ukryty ? 'TAK' : 'NIE'), 'DODAJ MI KULFONA', 'ULECZ MOJĄ DRUŻYNĘ'] : []),
+      gra ? 'WRÓĆ DO PODGLĄDU ŚWIATA' : 'GRAJ SWOJĄ POSTACIĄ', 'ZAMKNIJ'];
     const c = await Okna.wybierz(opcje, { tytul: 'PANEL TATY' + (gra ? '' : ' – PODGLĄD ŚWIATA'), klasa: 'szerokie', zapamietaj: 'panel',
-      info: i => ({ 'GRACZE…': 'Idź do gracza, podglądaj go albo daj mu prezent.', 'DODAJ MI KULFONA': 'Dowolny Kulfon na dowolnym poziomie – dla twojej postaci.' })[opcje[i]] || 'Skróty: G – bóg, U – niewidzialny, P – ten panel.' });
+      info: i => ({ 'GRACZE…': 'Idź do syna, przywołaj go, ześlij walkę z tatą, dzikiego Kulfona, prezent albo wiadomość.', 'OBOWIĄZKI DO POTWIERDZENIA': 'Zalicz albo odrzuć obowiązki zgłoszone przez chłopców (jak w panelu części 1).',
+        'STAN CHŁOPCÓW': 'Gdzie są, ile mają odznak, czasu gry i jaką drużynę – także gdy nie grają.', 'WYDARZENIA…': '2× PD albo deszcz rzadkich Kulfonów przez 30 minut – dla wszystkich w części 2.',
+        'DODAJ MI KULFONA': 'Dowolny Kulfon na dowolnym poziomie – dla twojej postaci.', 'GRAJ SWOJĄ POSTACIĄ': 'Przełącza na twoją postać (gra uruchomi się ponownie).',
+        'WRÓĆ DO PODGLĄDU ŚWIATA': 'Zapisuje twoją grę i przełącza na niewidzialny podgląd.' })[opcje[i]] || 'Skróty: G – bóg, U – niewidzialny, P – ten panel, 1–9 – oczami syna (w podglądzie).' });
     const co = opcje[c];
     if (c < 0 || co === 'ZAMKNIJ') return;
-    if (co === 'GRACZE…') { const l = Online.lista(); if (!l.length) { await Okna.mow('Teraz nikt inny nie gra.'); continue; } const i = await Okna.wybierz(l.map(o => o.imie + '  ·  ' + (MAPY[o.mapa] ? MAPY[o.mapa].nazwa : '…')), { tytul: 'Który gracz?' }); if (i >= 0) { if (await panelGracza(l[i])) return; } }
-    if (co.startsWith('TRYB BOGA')) Online.bog = !Online.bog;
-    if (co.startsWith('NIEWIDZIALNY')) await Online.ustawUkryty(!Online.ukryty);
-    if (co === 'DODAJ MI KULFONA') { const w = await wybierzKulfona(); if (w) { const opis = przyjmijPrezent(G, { co: 'kulfon', ...w }); const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; zapiszGre(true); await Okna.mow('Dodano: ' + opis + '.'); } }
-    if (co === 'ULECZ MOJĄ DRUŻYNĘ') { for (const m of G.druzyna) wylecz(m); await Okna.mow('Drużyna wyleczona.'); }
+    try {
+      if (co === 'GRACZE…') { if (await wybierzSyna()) return; }
+      if (co === 'OBOWIĄZKI DO POTWIERDZENIA') await potwierdzanieObowiazkow();
+      if (co === 'STAN CHŁOPCÓW') await stanChlopcow();
+      if (co === 'WYDARZENIA…') await menuWydarzen();
+      if (co === 'CZAT') await ekranCzatu();
+      if (co.startsWith('TRYB BOGA')) Online.bog = !Online.bog;
+      if (co.startsWith('NIEWIDZIALNY')) await Online.ustawUkryty(!Online.ukryty);
+      if (co === 'DODAJ MI KULFONA') { const w = await wybierzKulfona(); if (w) { const opis = przyjmijPrezent(G, { co: 'kulfon', ...w }); const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; zapiszGre(true); await Okna.mow('Dodano: ' + opis + '.'); } }
+      if (co === 'ULECZ MOJĄ DRUŻYNĘ') { for (const m of G.druzyna) wylecz(m); await Okna.mow('Drużyna wyleczona.'); }
+      if (co === 'GRAJ SWOJĄ POSTACIĄ' || co === 'WRÓĆ DO PODGLĄDU ŚWIATA') {
+        zapiszGre(true); sessionStorage.setItem('kulfony2_tata_tryb', gra ? 'podglad' : 'gra');
+        await Okna.mow(gra ? 'Zapisuję twoją grę i przełączam na podgląd…' : 'Przełączam na twoją postać…');
+        await new Promise(r => setTimeout(r, gra && konto.rodzaj !== 'lokalny' ? 1700 : 200)); location.reload(); return;
+      }
+    } catch (e) { zglosBlad(e); await Okna.mow('Nie udało się: ' + e.message); }
   }
+}
+
+// Synowie: ci w grze (na żywo) i ci poza grą (prezent czeka w bazie do ich wejścia)
+async function wybierzSyna() {
+  const online = Online.lista().filter(o => o.rola !== 'tata');
+  let wszyscy = online.map(o => ({ id: o.id, imie: o.imie, o }));
+  if (rodzina) try { for (const g of await rodzina.gracze()) if (!wszyscy.some(w => w.id === g.id)) wszyscy.push({ id: g.id, imie: g.imie, o: null }); } catch (e) {}
+  if (!wszyscy.length) { await Okna.mow('Teraz nikt inny nie gra.'); return false; }
+  const i = await Okna.wybierz(wszyscy.map(w => w.imie + '  ·  ' + (w.o ? (MAPY[w.o.mapa] ? MAPY[w.o.mapa].nazwa : '…') : 'poza grą')), { tytul: 'Który syn?' });
+  return i >= 0 ? panelGracza(wszyscy[i].o || { id: wszyscy[i].id, imie: wszyscy[i].imie, poza: true }) : false;
 }
 
 // zwraca true, gdy panel ma się zamknąć (np. po przeniesieniu do gracza)
 async function panelGracza(o) {
-  const podglad = Online.tryb === 'podglad';
-  const opcje = ['IDŹ DO NIEGO', ...(podglad ? [Online.sledzony === o.id ? 'PRZESTAŃ PODĄŻAĆ' : 'PODĄŻAJ ZA NIM'] : []), 'PREZENT…', 'WRÓĆ'];
-  const c = await Okna.wybierz(opcje, { tytul: o.imie });
+  const podglad = Online.tryb === 'podglad', jest = !o.poza;
+  const opcje = [...(jest ? ['IDŹ DO NIEGO'] : []), ...(jest && podglad ? [Online.sledzony === o.id ? 'PRZESTAŃ PODĄŻAĆ' : 'PODĄŻAJ ZA NIM'] : []), ...(jest ? ['PRZYWOŁAJ DO MNIE'] : []),
+    'PREZENT…', ...(rodzina || jest ? ['WALKA Z TATĄ…', 'DZIKI KULFON…', 'WIADOMOŚĆ…'] : []), 'WRÓĆ'];
+  const c = await Okna.wybierz(opcje, { tytul: o.imie + (jest ? '' : ' (poza grą – dostanie to przy wejściu)') });
   const co = opcje[c];
   if (co === 'IDŹ DO NIEGO') { Online.sledzony = null; await idzDo(o); return true; }
   if (co === 'PODĄŻAJ ZA NIM') { Online.sledzony = o.id; return true; }
   if (co === 'PRZESTAŃ PODĄŻAĆ') { Online.sledzony = null; return true; }
+  if (co === 'PRZYWOŁAJ DO MNIE') {
+    const [dx, dy] = [[0, 1], [1, 0], [-1, 0], [0, -1]].find(([a, b]) => moznaWejsc(G.mapa, G.x + a, G.y + b, G)) || [0, 0];
+    await wyslijRodzinie(o, 'teleport', { map: G.mapa, x: G.x + dx, y: G.y + dy, dir: dy > 0 ? 'up' : 'down' }); await Okna.mow(o.imie + ' zaraz tu będzie!');
+  }
   if (co === 'PREZENT…') await menuPrezentu(o);
+  if (co === 'WALKA Z TATĄ…') {
+    const t = await Okna.wybierz([...TRUDNOSCI, 'WRÓĆ'], { tytul: 'Walka z TATĄ dla: ' + o.imie, info: i => ['2 Kulfony, poziom syna −2', '3 Kulfony, poziom syna +3', '6 Kulfonów, poziom syna +12 (nagroda 2000 KD)', ''][i] });
+    if (t < 0 || t > 2) return false;
+    let poziom = 10;
+    if (rodzina) try { const z = (await rodzina.zapisyGraczy()).find(r => r.id === o.id); if (z && z.G) poziom = poziomGracza(z.G); } catch (e) {}
+    const w = walkaTaty(poziom, t);
+    await wyslijRodzinie(o, 'walka', w); await Okna.mow('Walka zesłana (poziom ' + w.team[0][1] + '). Zacznie się, gdy ' + o.imie + ' będzie chodził po mapie.');
+  }
+  if (co === 'DZIKI KULFON…') { const w = await wybierzKulfona(); if (w) { await wyslijRodzinie(o, 'dziki', w); await Okna.mow('Zesłano dzikiego ' + GATUNKI[w.id].nazwa + ' (poz. ' + w.lvl + '). ' + o.imie + ' może go złapać!'); } }
+  if (co === 'WIADOMOŚĆ…') { const t = await Okna.wpisz('Wiadomość dla: ' + o.imie, 200); if (t) { await wyslijRodzinie(o, 'wiadomosc', { text: t }); await Okna.mow('Wiadomość wysłana.'); } }
   return false;
 }
 
 async function menuPrezentu(o) {
-  const opcje = ['5 KULFOKUL', '5 MIKSTUR', '500 KD', 'ULECZ JEGO DRUŻYNĘ', 'KULFON…', 'WRÓĆ'];
+  const opcje = ['5 KULFOKUL', '5 MIKSTUR', '3 SUPERKULE', '500 KD', 'ULECZ JEGO DRUŻYNĘ', 'KULFON…', 'WRÓĆ'];
   const c = await Okna.wybierz(opcje, { tytul: 'Prezent dla: ' + o.imie });
-  const co = [{ co: 'kule' }, { co: 'mikstury' }, { co: 'kd' }, { co: 'lecz' }, 'kulfon'][c];
-  if (!co) return;
-  if (co === 'kulfon') { const w = await wybierzKulfona(); if (!w) return; Online.dajPrezent(o.id, { co: 'kulfon', ...w }); }
-  else Online.dajPrezent(o.id, co);
+  const g = [['przedmiot', { id: 'kula', n: 5 }], ['przedmiot', { id: 'mikstura', n: 5 }], ['przedmiot', { id: 'superkula', n: 3 }], ['przedmiot', { id: 'kd', n: 500 }], ['leczenie', {}], 'kulfon'][c];
+  if (!g) return;
+  if (g === 'kulfon') { const w = await wybierzKulfona(); if (!w) return; await wyslijRodzinie(o, 'kulfon', w); }
+  else await wyslijRodzinie(o, g[0], g[1]);
   await Okna.mow('Prezent wysłany do: ' + o.imie + '.');
+}
+// Syn w grze – prezent leci od razu kanałem na żywo; poza grą – czeka w bazie (tabela k2_prezenty, osobna od części 1)
+async function wyslijRodzinie(o, kind, payload) {
+  if (!o.poza && Online.aktywny && Online.inni.has(o.id)) Online.dajPrezent(o.id, { g: { kind, payload } });
+  else if (rodzina) await rodzina.wyslijPrezent(o.id, kind, payload);
+  else throw new Error('brak połączenia z bazą');
 }
 
 async function wybierzKulfona() {
   const ids = Object.keys(GATUNKI);
   const i = await Okna.wybierz(ids.map(id => GATUNKI[id].nazwa), { tytul: 'Który Kulfon?', kolumny: 2, podglad: j => ids[j] });
   if (i < 0) return null;
-  const poz = [5, 10, 15, 20, 30, 40, 50];
+  const poz = [5, 10, 15, 20, 30, 40, 50, 60, 80, 100];
   const j = await Okna.wybierz(poz.map(p => 'POZIOM ' + p), { tytul: GATUNKI[ids[i]].nazwa + ' – który poziom?' });
   return j < 0 ? null : { id: ids[i], lvl: poz[j] };
+}
+
+// ---------------------------------------------------------------- rodzina: obowiązki, prezenty, wydarzenia, czat
+let rodzina = null;
+const mamObowiazki = () => !!rodzina && !!konto && konto.rola === 'gracz' && Online.tryb === 'gra';
+function podlaczRodzine() {
+  if (!rodzina) return;
+  const wydarzenia = () => rodzina.wydarzenia().then(l => {
+    const bylo = { xp2: aktywne('xp2'), rzadkie: aktywne('rzadkie') };
+    ustawWydarzenia(l);
+    if (aktywne('xp2') && !bylo.xp2) dymekSystemowy('TATA włączył PODWÓJNE PD! (30 minut)');
+    if (aktywne('rzadkie') && !bylo.rzadkie) dymekSystemowy('TATA włączył DESZCZ RZADKICH KULFONÓW! (30 minut)');
+  }).catch(() => {});
+  wydarzenia(); rodzina.nasluchWydarzen(wydarzenia);
+  rodzina.nasluchCzatu(m => { dymekSystemowy('💬 ' + m.kto + ': ' + m.tekst); Dzwiek.efekt('klik'); });
+  if (!mamObowiazki()) return;
+  odbierzRodzine(); rodzina.nasluchuj(() => odbierzRodzine());
+  // przypomnienie co 20 minut, jak w części 1 (tylko gdy coś na dziś czeka na zgłoszenie)
+  setInterval(async () => {
+    if (tryb !== 'gra') return;
+    try { const d = await rodzina.obowiazki(), dz = dzienTygodnia(); if (d.lista.some(o => o.days.includes(dz) && !d.dzis.some(l => l.chore_id === o.id))) dymekSystemowy('Pamiętasz o obowiązkach? Klawisz O albo START → OBOWIĄZKI.'); } catch (e) {}
+  }, 20 * 60000);
+}
+let odbieram = false, odbierzZnowu = false;
+async function odbierzRodzine() {
+  if (!mamObowiazki()) return;
+  if (odbieram) { odbierzZnowu = true; return; }
+  odbieram = true;
+  try {
+    const r = await rodzina.odbierz();
+    for (const b of r.bonusy) { const linie = nagrodaObowiazku(G, b.bonus, b.nazwa); zadania.push(() => pokazPrezentRodziny({ linie })); }
+    if (r.tydzien) { const linie = nagrodaTygodnia(G, r.tydzien.percent); zadania.push(() => pokazPrezentRodziny({ linie })); }
+    for (const g of r.prezenty) { const w = prezentRodziny(G, g); if (w) zadania.push(() => pokazPrezentRodziny(w)); }
+    if (r.bonusy.length || r.tydzien || r.prezenty.length) zapiszGre(true);
+  } catch (e) { zglosBlad(e); }
+  finally { odbieram = false; if (odbierzZnowu) { odbierzZnowu = false; odbierzRodzine(); } }
+}
+async function pokazPrezentRodziny(w) {
+  Dzwiek.efekt('wyzej');
+  for (const t of w.linie) await Okna.mow(t);
+  const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
+  if (w.teleport && MAPY[w.teleport.mapa]) await przenies(w.teleport.mapa, w.teleport.x, w.teleport.y, w.teleport.kier);
+  if (w.dziki && G.druzyna.some(m => m.pz > 0)) await port.walka({ dziki: w.dziki });
+  if (w.walka && G.druzyna.some(m => m.pz > 0)) await port.walka({ trener: w.walka });
+  zapiszGre(true);
+}
+
+async function ekranObowiazkow() {
+  for (;;) {
+    let d;
+    try { d = await zCzasem(rodzina.obowiazki(), 10000); } catch (e) { return Okna.mow('Brak połączenia z serwerem. Spróbuj za chwilę.'); }
+    const dz = dzienTygodnia(), log = id => d.dzis.find(l => l.chore_id === id);
+    const opcje = [...d.lista.map(o => o.name + '  ·  ' + stanObowiazku(o, log(o.id), dz) + '  · +' + o.points), 'WRÓĆ'];
+    const c = await Okna.wybierz(opcje, { tytul: 'OBOWIĄZKI · tydzień: ' + ((d.tydzien && d.tydzien.percent) || 0) + '% (cel: 80%)', klasa: 'szerokie',
+      info: i => i < d.lista.length ? 'Zrobione? Wybierz i potwierdź. TATA zaliczy, a bonus wpadnie do gry.' : 'Za 80% w tygodniu: DUŻA NAGRODA i 5 minut telefonu!' });
+    if (c < 0 || c >= d.lista.length) { odbierzRodzine(); return; }
+    const o = d.lista[c], l = log(o.id);
+    if (!o.days.includes(dz)) await Okna.mow('Dziś ten obowiązek ma wolne!');
+    else if (l) await Okna.mow(l.status === 'zgloszone' ? 'Już zgłoszone. Czekamy, aż TATA potwierdzi.' : l.status === 'potwierdzone' ? 'Zaliczone! Bonus już na ciebie czeka.' : 'Tata tego nie zaliczył. Porozmawiaj z nim.');
+    else if (await Okna.wybierz(['NIE', 'TAK'], { tytul: 'Na pewno zrobione: „' + o.name + '”?' }) === 1) {   // NIE jest pierwsze – dwa A nie zgłoszą niczego przez przypadek
+      try { await rodzina.zglos(o.id); Dzwiek.efekt('wyzej'); await Okna.mow('Zgłoszone! TATA JAREK zobaczy to w panelu.'); } catch (e) { await Okna.mow('Nie udało się zgłosić: ' + e.message); }
+    }
+  }
+}
+
+async function ekranCzatu() {
+  const esc = t => String(t).replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[z]));
+  let l = [];
+  try { l = await zCzasem(rodzina.czat(8), 10000); } catch (e) { return Okna.mow('Brak połączenia z serwerem.'); }
+  await Okna.plansza(`<h1>CZAT RODZINY</h1><ul class="czat">${l.length ? l.map(m => `<li${m.ja ? ' class="ja"' : ''}><b>${esc(m.kto)}:</b> ${esc(m.tekst)}</li>`).join('') : '<li>Na czacie jeszcze cisza.</li>'}</ul><p class="mrug">naciśnij A</p>`);
+  if (await Okna.wybierz(['NAPISZ WIADOMOŚĆ', 'WRÓĆ'], { tytul: 'CZAT (widzą wszyscy: obie części gry)' }) !== 0) return;
+  const t = await Okna.wpisz('Twoja wiadomość:', 200);
+  if (t) try { await rodzina.napisz(t); await Okna.mow('Wysłane!'); } catch (e) { await Okna.mow('Nie udało się: ' + e.message); }
+}
+
+// ---- tylko tata
+async function potwierdzanieObowiazkow() {
+  for (;;) {
+    const l = await zCzasem(rodzina.doPotwierdzenia(), 10000);
+    if (!l.length) return Okna.mow('Nic nie czeka na potwierdzenie.');
+    const opcje = [...l.map(x => x.kto + ' · ' + x.co + ' · ' + x.dzien.slice(8, 10) + '.' + x.dzien.slice(5, 7)), ...(l.length > 1 ? ['✔ ZALICZ WSZYSTKIE (' + l.length + ')'] : []), 'WRÓĆ'];
+    const c = await Okna.wybierz(opcje, { tytul: 'Do potwierdzenia: ' + l.length, klasa: 'szerokie' });
+    if (c < 0 || opcje[c] === 'WRÓĆ') return;
+    if (c >= l.length) { for (const x of l) await rodzina.zdecyduj(x.id, 'potwierdzone'); await Okna.mow('Wszystkie zaliczone – bonusy polecą do gry.'); continue; }
+    const d = await Okna.wybierz(['✔ ZALICZONE', '✖ NIE', 'WRÓĆ'], { tytul: l[c].kto + ': ' + l[c].co });
+    if (d === 0) { await rodzina.zdecyduj(l[c].id, 'potwierdzone'); await Okna.mow('Zaliczone – bonus poleci do gry.'); }
+    if (d === 1) { await rodzina.zdecyduj(l[c].id, 'odrzucone'); await Okna.mow('Niezaliczone.'); }
+  }
+}
+async function stanChlopcow() {
+  const esc = t => String(t).replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[z]));
+  const [gracze, zapisy, tydzien] = await zCzasem(Promise.all([rodzina.gracze(), rodzina.zapisyGraczy(), rodzina.tydzienWszystkich().catch(() => [])]), 10000);
+  const wiersze = gracze.map(g => { const z = zapisy.find(r => r.id === g.id), t = tydzien.find(r => r.imie === g.imie);
+    return `<li>${esc(opisZapisu(g.imie, z && z.G))}${t ? ' · obowiązki: ' + t.procent + '%' : ''}${Online.inni.has(g.id) ? ' · <b>GRA TERAZ</b>' : ''}</li>`; });
+  await Okna.plansza(`<h1>STAN CHŁOPCÓW</h1><ul class="czat">${wiersze.join('')}</ul><p class="mrug">naciśnij A</p>`);
+}
+async function menuWydarzen() {
+  const c = await Okna.wybierz(['2× PD (30 MIN)', 'RZADKIE KULFONY (30 MIN)', 'WYŁĄCZ WSZYSTKO', 'WRÓĆ'], { tytul: 'Wydarzenie dla wszystkich graczy' + (aktywne('xp2') ? ' · teraz: 2× PD' : '') + (aktywne('rzadkie') ? ' · teraz: RZADKIE' : '') });
+  if (c === 0) await rodzina.ustawWydarzenie('xp2', 30);
+  else if (c === 1) await rodzina.ustawWydarzenie('rzadkie', 30);
+  else if (c === 2) { await rodzina.ustawWydarzenie('xp2', 0); await rodzina.ustawWydarzenie('rzadkie', 0); }
+  else return;
+  ustawWydarzenia(await rodzina.wydarzenia());
+  await Okna.mow(c === 0 ? 'PODWÓJNE DOŚWIADCZENIE przez 30 minut!' : c === 1 ? 'DESZCZ RZADKICH KULFONÓW przez 30 minut!' : 'Wydarzenia wyłączone.');
 }
 
 async function idzDo(o) {
@@ -529,6 +695,7 @@ function sledzKamera() {
 
 async function odbierzPrezent(p, od) {
   {
+    if (p.g) { const w = prezentRodziny(G, p.g); if (w) await pokazPrezentRodziny(w); return; }   // prezent w formacie z części 1 (walka, przywołanie…)
     const opis = przyjmijPrezent(G, p); if (!opis) return;
     Dzwiek.efekt('wyzej'); zapiszGre(true);
     const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };

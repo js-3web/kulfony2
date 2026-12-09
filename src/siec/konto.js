@@ -10,6 +10,7 @@
 // =====================================================================
 import { KONFIG } from './config.js';
 import { kanalSupabase, kanalLokalny } from './kanal.js';
+import { rodzinaSupabase, rodzinaLokalna } from './rodzina.js';
 
 // Imię z profilu → imię w grze („TATA JAREK” → „TATA”)
 const imieGry = n => String(n || 'GRACZ').toUpperCase().split(' ')[0].slice(0, 10);
@@ -48,7 +49,8 @@ export function kontoSupabase() {
       const { error } = await sb.from('k2_zapisy').upsert({ gracz: this.uid, dane: G });
       if (error) throw new Error(error.message);
     },
-    kanal() { return kanalSupabase(sb, KONFIG.kanal, this.uid); }
+    kanal() { return kanalSupabase(sb, KONFIG.kanal, this.uid); },
+    rodzina() { return rodzinaSupabase(sb, this.uid); }   // obowiązki, prezenty, wydarzenia, czat (tabele części 1)
   };
   return k;
 }
@@ -63,6 +65,7 @@ export function kontoLokalne(login) {
     async wyloguj() {},
     async wczytajZapis() { const s = localStorage.getItem(kl); return s ? JSON.parse(s) : null; },
     async zapisz(G) { localStorage.setItem(kl, JSON.stringify(G)); },
-    kanal() { return kanalLokalny('kulfony2-lokalny', this.uid); }
+    kanal() { return kanalLokalny('kulfony2-lokalny', this.uid); },
+    rodzina() { return rodzinaLokalna(this.uid); }
   };
 }

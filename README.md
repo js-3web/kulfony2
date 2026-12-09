@@ -1,7 +1,7 @@
 # KULFONY 2 – Nowa wyprawa
 
 Druga część gry KULFONY dla Franka i Tymka – tym razem w **wokselach** (świat z klocków w 3D), w przeglądarce.
-Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.com/js-3web/kulfony). Gra online używa **tych samych kont** (franek, tymek, tata) i tego samego projektu Supabase, ale **własnych tabel** (`k2_*`) i własnego kanału – tabel części 1 nie dotyka.
+Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.com/js-3web/kulfony). Gra online używa **tych samych kont** (franek, tymek, tata) i tego samego projektu Supabase, ale **własnych tabel** (`k2_*`) i własnego kanału. Z części 1 korzysta tylko z listy obowiązków i ich zgłoszeń (chłopiec zgłasza obowiązek raz, dla obu gier) oraz z czatu rodziny – niczego w nich nie zmienia.
 
 **Zagraj:** https://js-3web.github.io/kulfony2/ (po włączeniu GitHub Pages – patrz niżej)
 
@@ -70,8 +70,18 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - **Profesor Gałązka** liczy KULFODEKS (pod koniec mówi, kogo brakuje). Za wszystkie 63 Kulfony: plansza KULFODEKS UKOŃCZONY i **ZŁOTA KULA ×3** (łapie każdego Kulfona za pierwszym razem).
 - Rodzina w Kulfonowie i Radzyniowie gratuluje Czempionowi.
 
-Strzałki/WASD – chodzenie · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · kółko myszy – przybliżenie.
+Strzałki/WASD – chodzenie · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · O – obowiązki · T – czat · kółko myszy – przybliżenie.
 Na ekranie dotykowym pojawia się krzyżak i przyciski A/B/START.
+
+## Etap 11 – tata jak w części 1
+Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu części jest osobny** (dwie osobne historie): wspólne są tylko konta, lista obowiązków, ich zgłoszenia i czat. Nagrody, prezenty i wydarzenia części 2 są w tabelach `k2_*` z pliku `supabase/k2_rodzina.sql` – **tata uruchamia go raz w Supabase → SQL Editor**. Do tego czasu gra działa normalnie, tylko bez nagród, prezentów „na później” i wydarzeń.
+- **Obowiązki**: chłopiec zgłasza je klawiszem **O** albo w START → OBOWIĄZKI; tata zalicza je w panelu (P → OBOWIĄZKI DO POTWIERDZENIA). Obowiązek zgłasza się raz, a nagrodę wypłaca **każda gra osobno** (decyzja taty 9.12): KULA = SUPERKULA + 100 KD, MIKSTURA, 100 KD. Nagroda za dobry tydzień (próg liczy baza, tak samo jak w części 1): 5 KULFOKUL, 3 MIKSTURY, 1000 KD i 5 minut telefonu. Co 20 minut przypomnienie, gdy coś na dziś czeka.
+- **Panel taty → GRACZE → syn**: IDŹ DO NIEGO, PODĄŻAJ, PRZYWOŁAJ DO MNIE, PREZENT, WALKA Z TATĄ (łatwa / średnia / trudna), DZIKI KULFON, WIADOMOŚĆ. Działa też, gdy syn nie gra – dostanie to przy wejściu do gry.
+- **WYDARZENIA**: 2× PD albo deszcz rzadkich Kulfonów na 30 minut (tylko w części 2).
+- **CZAT** (klawisz **T**): krótkie wiadomości widoczne u wszystkich jako dymek.
+- **STAN CHŁOPCÓW**: mapa, odznaki, czas gry i drużyna – także z zapisu, gdy nie grają.
+- W podglądzie świata klawisze **1–9** – oczami syna, **0** – kamera swobodna. Przełączanie: panel → GRAJ SWOJĄ POSTACIĄ / WRÓĆ DO PODGLĄDU ŚWIATA.
+- Prezent dla syna, który nie gra, czeka w tabeli `k2_prezenty` – część 1 go nie widzi. Gdy syn gra w dwójkę na żywo, prezent idzie prosto do niego.
 
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
@@ -98,6 +108,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi) – sama logika, testowana w Node |
 | `src/online.js`, `src/siec/` | gra online: konto i zapis w chmurze (`konto.js`), kanał na żywo – Supabase albo lokalny do testów (`kanal.js`), widzenie innych graczy i panel taty (`online.js`) |
 | `supabase/k2_schema.sql` | tabela zapisów i reguły bezpieczeństwa części 2 (do wklejenia w SQL Editor) |
+| `supabase/k2_rodzina.sql` | nagrody za obowiązki, prezenty i wydarzenia taty – osobne dla części 2 (do wklejenia w SQL Editor) |
 | `vendor/supabase/` | biblioteka Supabase 2.119 (ta sama co w części 1) |
 | `vendor/three/` | biblioteka Three.js r187 (kopia lokalna – gra nie zależy od cudzych serwerów) |
 | `tests/` | testy (opis niżej) |
@@ -108,8 +119,8 @@ bez przeglądarki – i łatwo kiedyś zmienić grafikę bez psucia zasad. Walka
 
 ## Testy
 ```
-node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 37 testów logiki (≈4 s)
-node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9 i gry po finale w przeglądarce i test online w 3 kartach (Playwright, ≈27 min)
+node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 40 testów logiki (≈4 s)
+node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9 i gry po finale w przeglądarce test online w 3 kartach i test funkcji taty (Playwright, ≈32 min)
 ```
 - `tests/walidator-map.mjs` – wymiary map, znane kafle, budynki i drzwi, przejścia z drogą powrotną, osiągalność wszystkiego od startu, czy każdy Kulfon da się zdobyć.
 - `tests/logika.test.mjs` – walka, łapanie, przegrana, zapis i naprawa zepsutych zapisów, trenerzy, fabuła od profesora do wujka Jacka, **symulacja balansu** (czy każdy starter ma szansę z trenerami).
@@ -123,6 +134,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-wulkanowo.mjs` – rozdział 6: zamknięta i otwarta droga na północ, zrzuty i FPS, Kowal Bogdan, strażnik, pochodnie, smok.
 - Balans liderów: test symuluje po 150 walk „rozsądnego dziecka” (starter + 2 Kulfony z okolicy, 3 mikstury) z każdym liderem – każdy starter musi mieć ≥ 25% szans, a lider nie może być za łatwy (średnio ≤ 95%).
 - `tests/e2e-online.mjs` – trzy karty (FRANEK, TYMEK, TATA) na kanale lokalnym: widzą się, ruch brata, NPC taty znika, prezenty, niewidzialność, zapis „w chmurze”, podgląd taty. Prawdziwego Supabase test nie dotyka (adres `?siec=lokalna&konto=franek`).
+- `tests/e2e-tata.mjs` – funkcje taty: obowiązek (zgłoszenie → zaliczenie → bonus), walka z tatą, 2× PD, czat, przywołanie, wiadomość dla syna poza grą, przełączenie na podgląd, klawisz 1, STAN CHŁOPCÓW.
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Uruchomienie u siebie
