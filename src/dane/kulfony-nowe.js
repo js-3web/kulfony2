@@ -65,7 +65,9 @@ export const NOWE_GATUNKI_212 = {
   zebatek: G(110, 'ZĘBATEK', 'NORMALNY', [62, 62, 70, 50], 75, 160, 'trybik', ['#a0a0a8', '#606068', '#f8d040'], [[1, 'szarza'], [1, 'hartowanie'], [27, 'kamyk'], [30, 'tupniecie']], 'Uciekł z maszyny w Dzielnicy Fabrycznej. Kręci się i stuka.'),
   gejzernik: G(111, 'GEJZERNIK', 'WODA', [66, 66, 62, 58], 80, 150, 'duszek', ['#80d0f0', '#4090c0', '#ffffff'], [[1, 'strzal'], [1, 'babelki'], [33, 'fala'], [36, 'iskierka']], 'Wyskakuje z gorących źródeł Wulkanowa w chmurze pary.'),
   balwanek: G(112, 'BAŁWANEK', 'LÓD', [70, 60, 70, 48], 80, 150, 'balwan', ['#f8f8ff', '#303040', '#202020', '#f08020'], [[1, 'szron'], [1, 'hartowanie'], [38, 'sopel'], [42, 'lawina']], 'Ożył, gdy dzieci z Mroźnicy dały mu marchewkowy nos.'),
-  wichrzyk: G(113, 'WICHRZYK', 'LATAJĄCY', [62, 70, 58, 100], 90, 120, 'duszek', ['#e0f0ff', '#a0c0e0', '#ffffff'], [[1, 'skrzydlo'], [1, 'pisk'], [43, 'nurkowanie'], [47, 'czar']], 'Mały wiatr, który się zgubił. Gwiżdże między szczytami.')
+  wichrzyk: G(113, 'WICHRZYK', 'LATAJĄCY', [62, 70, 58, 100], 90, 120, 'duszek', ['#e0f0ff', '#a0c0e0', '#ffffff'], [[1, 'skrzydlo'], [1, 'pisk'], [43, 'nurkowanie'], [47, 'czar']], 'Mały wiatr, który się zgubił. Gwiżdże między szczytami.'),
+  // 2.13 – żyje tylko w Legowisku Chrumasów. Bez MARCHEWKI ucieka z walki (walka.js).
+  chrumas: { przysmak: 'marchewka', ...G(114, 'CHRUMAS', 'NORMALNY', [82, 50, 62, 28], 70, 120, 'swinka', ['#c88a4a', '#f8f0e0', '#f0a0a0'], [[1, 'szarza'], [1, 'pisk'], [18, 'hartowanie'], [22, 'ugryzienie']], 'Otyła świnka morska. Śpi całymi dniami – budzi ją tylko zapach marchewki.') }
 };
 
 // Ozdoby form 2 i 3 – gdy nie ma wpisu, ozdobę dobiera typ (kulfony.js)

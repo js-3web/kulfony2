@@ -186,17 +186,18 @@ export const MAPY_ZARZECZA = {
       'R.BBBB...=.....BBBBB...RRR',
       'R.BBDB...=.....BBDBB....RR',
       'R...=============.====CC==',
-      'R...........S.......RRRRRR',
-      'R..ff..............KRRRRRR',
-      'R....................RRRRR',
-      'R...........=........RRRRR',
+      'R...........S.BBBB..RRRRRR',
+      'R..ff.........BBBB.KRRRRRR',
+      'R.............BBDB...RRRRR',
+      'R...........=.gg.....RRRRR',
       'RR..........=.......RRRRRR',
       'RRRR........=......RRRRRRR',
       'RRRRRRRRRRRR=RRRRRRRRRRRRR'],
     budynki: [
       { x: 7, y: 1, w: 5, h: 3, dach: '#5a5048', rodzaj: 'kopalnia', drzwi: [9, 3], do: 'kopalnia' },
       { x: 2, y: 5, w: 4, h: 3, dach: '#e03040', rodzaj: 'centrum', drzwi: [4, 7], do: 'centrum_skalkowo' },
-      { x: 15, y: 5, w: 5, h: 3, dach: '#7a6a8a', rodzaj: 'dom', drzwi: [17, 7], do: 'dom_skalkowo', komin: true }],
+      { x: 15, y: 5, w: 5, h: 3, dach: '#7a6a8a', rodzaj: 'dom', drzwi: [17, 7], do: 'dom_skalkowo', komin: true },
+      { x: 14, y: 9, w: 4, h: 3, dach: '#e08030', rodzaj: 'sklep', drzwi: [16, 11], do: 'warzywniak' }],   // 2.13: warzywniak (MARCHEWKA)
     przejscia: [
       { x: 12, y: 15, kier: 'down', do: 'wawoz', tx: 9, ty: 0 },
       { x: 25, y: 8, kier: 'right', do: 'nadmorski', tx: 0, ty: 7 }],
@@ -233,9 +234,9 @@ export const MAPY_ZARZECZA = {
   nadmorski: {
     nazwa: 'SZLAK NADMORSKI', muzyka: 'droga', niebo: '#a0d8f8', obrzeze: 'R',
     kafle: [
-      'RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRR=RRRRRRRRRRRRRRRRRRRRRR',
       'RR,,,,RRRR....RRRR,,,,,RRRR...cRRR',
-      'R,,,,,,RR.......RR,,,,,,RR......RR',
+      'R,,,,,,RRS......RR,,,,,,RR......RR',
       'R,,,,,,.....S.........,,,,.......R',
       'R..,,.........K...........,,.....R',
       'R.......f.............f..........R',
@@ -249,11 +250,17 @@ export const MAPY_ZARZECZA = {
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~'],
     przejscia: [
       { x: 0, y: 7, kier: 'left', do: 'skalkowo', tx: 25, ty: 8 },
-      { x: 33, y: 7, kier: 'right', do: 'portowo', tx: 0, ty: 8 }],
-    tabliczki: { '12,3': ['SZLAK NADMORSKI', '← SKAŁKOWO        PORTOWO →', 'Nie zostawiaj frytek bez opieki. MEWKI patrzą.'] },
+      { x: 33, y: 7, kier: 'right', do: 'portowo', tx: 0, ty: 8 },
+      { x: 11, y: 0, kier: 'up', do: 'chrumasowa_sciezka', tx: 6, ty: 15 }],   // 2.13: odnoga do Legowiska Chrumasów
+    tabliczki: { '12,3': ['SZLAK NADMORSKI', '← SKAŁKOWO        PORTOWO →', 'Nie zostawiaj frytek bez opieki. MEWKI patrzą.'],
+      '9,2': ['↑ LEGOWISKO CHRUMASÓW', 'Chrumasy śpią prawie cały dzień. Obudzi je tylko zapach ich ULUBIONEGO JEDZENIA.'] },
     skrzynie: { '30,1': { flaga: 'skrzynia_nadmorski', przedmiot: 'mikstura', ile: 3 } },
     spotkania: { szansa: 0.12, lista: [['mewka', 16, 19, 30], ['piaskus', 16, 19, 25], ['krabek', 16, 18, 20], ['cwirka', 17, 19, 10], ['meduzka', 17, 19, 15]] },
     npc: [
+      // 2.13: ogromny śpiący CHRUMAS zatyka odnogę na północ (zapora – walidator wie, że da się go obudzić)
+      { id: 'chrumas_spi', x: 11, y: 1, kier: 'down', szablon: 'swinka_spi', paleta: ['#c88a4a', '#f8f0e0', '#f0a0a0'], rozmiar: 3.6, spi: true, zapora: true,
+        ukryj: 'chrumas_obudzony', skrypt: 'spiacyChrumas' },
+      { id: 'kuba', x: 14, y: 2, kier: 'left', wyglad: 'chlopiec', skrypt: 'kubaChrumas' },
       { id: 'plazowicz', x: 8, y: 9, kier: 'right', wyglad: 'chlopiec', trener: { imie: 'PLAŻOWICZ TOMEK', wzrok: 4, druzyna: [['piaskus', 17], ['krabek', 17]], kd: 400,
           zaczepka: ['TOMEK: Hej! Zasłaniasz mi słońce! Walka!'], przegrana: ['TOMEK: Dobra, idę się opalać dalej.'] },
         poWalce: ['TOMEK: W Portowie Bosman Ryś robi regaty. Kto go przegoni na wodzie, ten może walczyć o odznakę!'] },

@@ -43,7 +43,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
 
   function nowaPostac(opis) {
     const p = { root: new THREE.Group(), cialo: new THREE.Group(), x: 0, y: 0 };
-    p.root.add(p.cialo, cienPod(opis.kulfon ? 0.9 : 1));
+    p.root.add(p.cialo, cienPod(opis.cien || (opis.kulfon ? 0.9 : 1)));
     if (opis.szablon) { p.model = modelKulfona(opis.szablon, opis.paleta, opis.rozmiar || 0.72); p.cialo.add(p.model); p.bokiem = opis.bokiem; }
     else { const m = modelCzlowieka(opis.paleta); p.przod = m.przod; p.bok = m.bok; p.cialo.add(m.przod, m.bok); }
     swiat.add(p.root); return p;
@@ -61,7 +61,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
 
   function ustawMape(id, npcList, flagi) {
     if (mapaGrupa) { swiat.remove(mapaGrupa); wyczysc(mapaGrupa); }
-    for (const p of postacie.values()) swiat.remove(p.root);
+    for (const p of postacie.values()) { swiat.remove(p.root); if (p.zzz) { p.zzz.material.map.dispose(); p.zzz.material.dispose(); } }
     postacie.clear(); kulfonId = null;
     for (const o of inni.values()) { swiat.remove(o.p.root); if (o.k) swiat.remove(o.k.root); }
     inni.clear();
@@ -74,7 +74,9 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     kam.dystCel = kam.dyst = mapa.wnetrze ? 11.5 : 15;
     for (const n of npcList) {
       const g = n.legenda && GATUNKI[n.legenda[0]];   // legenda: wielki Kulfon na mapie
-      const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: 1.6 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: 0.8 } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
+      const r = n.rozmiar || 0.8;   // np. ogromny śpiący CHRUMAS ma 3.6 (4 razy więcej niż gracz)
+      const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: 1.6 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: r, cien: r > 1 ? r * 1.1 : 1 } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
+      if (n.spi) { p.zzz = chmurka('z z Z'); p.zzzY = (n.szablon ? r : 1) * 0.95 + 0.35; p.zzz.scale.multiplyScalar(Math.max(1, r * 0.45)); p.root.add(p.zzz); }   // chmurka „zzz” nad śpiącym
       postacie.set('npc:' + n.id, p);
     }
     const gr = nowaPostac({ paleta: WYGLAD.gracz }); lodka(gr); postacie.set('gracz', gr);
@@ -111,6 +113,20 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
     s.scale.set(1.6, 0.4, 1); s.position.y = 1.55; s.renderOrder = 10; return s;
+  }
+  // Biała chmurka z tekstem (komiksowa) – jeden sprite, jedno wywołanie rysowania
+  function chmurka(tekst) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = '#ffffff'; x.strokeStyle = '#303040'; x.lineWidth = 5;
+    const kolka = [[70, 70, 42], [128, 56, 52], [188, 70, 42], [100, 88, 34], [160, 88, 34]];
+    for (const [a, b, r] of kolka) { x.beginPath(); x.arc(a, b, r, 0, Math.PI * 2); x.stroke(); }
+    for (const [a, b, r] of kolka) { x.beginPath(); x.arc(a, b, r - 2, 0, Math.PI * 2); x.fill(); }
+    x.beginPath(); x.arc(52, 118, 7, 0, Math.PI * 2); x.fill(); x.stroke();
+    x.fillStyle = '#3050a0'; x.font = 'bold 44px "Courier New",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(tekst, 128, 72);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    s.scale.set(1.2, 0.6, 1); s.renderOrder = 9; return s;
   }
   function ustawInnych(lista) {
     const sa = new Set();
@@ -296,6 +312,9 @@ export function stworzScene(canvas, { onJakosc } = {}) {
         if (i < KOLEJNOSC.length - 1) { ustawJakosc(KOLEJNOSC[i + 1]); fps.niskie = 0; onJakosc && onJakosc(jakosc, true); }
       }
     }
+    if (tryb !== 'walka') for (const p of postacie.values()) if (p.zzz) {   // chmurka „zzz” kołysze się i lekko pulsuje
+      p.zzz.position.set(0.25 * Math.sin(czas * 0.9), p.zzzY + 0.12 * Math.sin(czas * 1.6), 0); p.zzz.material.opacity = 0.75 + 0.25 * Math.sin(czas * 1.6);
+    }
     if (tryb === 'walka') {
       for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + STRONY.indexOf(s)) * 0.03; }
       efekty.klatka(dt);
@@ -327,6 +346,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     ustawMape, ustawPostacie, ustawKulfona, skokKamery, ustawInnych, emotka, polecenie, klatka, info,
     ustawJakosc, get jakosc() { return jakosc; }, get reczna() { return reczna; },
     przybliz(z) { kam.dystCel = Math.min(24, Math.max(8, kam.dystCel * (z > 0 ? 1.1 : 0.9))); },
-    get tryb() { return tryb; }
+    get tryb() { return tryb; },
+    get kulfonId() { return kulfonId; }   // kto chodzi za graczem (do testów)
   };
 }

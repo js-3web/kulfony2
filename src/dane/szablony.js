@@ -116,6 +116,14 @@ Object.assign(TPL, {
 // Liczymy to z szablonu formy 1 – nie trzeba rysować każdej formy od nowa.
 //   rodzaj: 'rogi' | 'korona' | 'plomien' | 'kolce' | 'czulki' | 'grzywa' | 'liscie' | 'pletwa'
 //   forma:  2 albo 3 (forma 3 ma ozdobę większą)
+// CHRUMAS (2.13) – otyła świnka morska: małe uszka, pyzate policzki, wielki brzuszek
+Object.assign(TPL, {
+  swinka: sym(['........', '........', '........', '........', '..cc....', '.kcaaaaa', '.kaaaaaa', 'kaawkaaa',
+    'kaakkaaa', 'kaaaaaak', 'kccaaabb', 'kaabbbbb', 'kabbbbbb', 'kabbbbbb', '.kbbbbbb', '..kckkkk'])
+});
+// ten sam CHRUMAS, ale śpi – zamknięte oczy (kreski)
+TPL.swinka_spi = TPL.swinka.map((r, i) => i === 7 ? 'kaaaaaaaaaaaaaak' : i === 8 ? 'kakkkaaaaaakkkak' : r);
+
 export function ozdob(wzor, rodzaj, forma, kolor = 'c') {
   const R = wzor.map(r => [...r.padEnd(16, '.').slice(0, 16)]), W = 16, c = kolor;
   while (R.length < 16) R.unshift(Array(W).fill('.'));   // krótsze szablony z części 1 – stawiamy na ziemi

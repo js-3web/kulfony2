@@ -668,17 +668,17 @@ test('Rodzina w Supabase: nagrody, prezenty i wydarzenia tylko z tabel k2_* (oso
   assert.deepEqual(await rodzinaSupabase(brak, 'u1').wydarzenia(), []);
 });
 
-test('Nowe Kulfony 2.12: 113 gatunków, formy 1–3, większe ewolucje z ozdobami, każda kraina ma nowe', async () => {
+test('Nowe Kulfony 2.12 (+ CHRUMAS 2.13): 114 gatunków, formy 1–3, większe ewolucje z ozdobami, każda kraina ma nowe', async () => {
   const { TPL } = await import('../src/dane/szablony.js');
   const { NOWE_SPOTKANIA } = await import('../src/dane/kulfony-nowe.js');
   const ids = Object.keys(GATUNKI);
-  assert.equal(ids.length, 113);
-  assert.deepEqual([...new Set(ids.map(i => GATUNKI[i].nr))].length, 113, 'numery w KULFODEKSIE się nie powtarzają');
+  assert.equal(ids.length, 114);
+  assert.deepEqual([...new Set(ids.map(i => GATUNKI[i].nr))].length, 114, 'numery w KULFODEKSIE się nie powtarzają');
   // linie ewolucji: ile form ma każda linia
   const cel = new Set(ids.filter(i => GATUNKI[i].ewo).map(i => GATUNKI[i].ewo[1]));
   const dlugosc = id => { let n = 1; while (GATUNKI[id].ewo) { id = GATUNKI[id].ewo[1]; n++; } return n; };
   const linie = ids.filter(i => !cel.has(i)).map(dlugosc), ile = n => linie.filter(x => x === n).length;
-  assert.deepEqual([ile(1), ile(2), ile(3)], [29, 30, 8]);
+  assert.deepEqual([ile(1), ile(2), ile(3)], [30, 30, 8]);
   for (const [id, g] of Object.entries(GATUNKI)) {
     assert.equal(g.skala, g.lap <= 3 ? 1.45 : { 1: 1, 2: 1.2, 3: 1.4 }[g.forma], id);
     const t = TPL[g.szablon]; assert.ok(t && t.length <= 16 && t.every(r => r.length === 16), id + ': szablon 16 szeroki');
@@ -688,4 +688,69 @@ test('Nowe Kulfony 2.12: 113 gatunków, formy 1–3, większe ewolucje z ozdobam
   // każda mapa z dzikimi Kulfonami ma nowe gatunki, a nowe są na właściwym poziomie krainy
   for (const [id, m] of Object.entries(MAPY)) if (m.spotkania) assert.ok(m.spotkania.lista.some(([g]) => GATUNKI[g].nr >= 64), id + ': brak nowych Kulfonów');
   for (const l of Object.values(NOWE_SPOTKANIA)) for (const [g, a, b, w] of l) assert.ok(GATUNKI[g] && a <= b && w > 0, g);
+});
+
+// ---------------------------------------------------------------- 2.13: zagadka z CHRUMASEM
+import { kulfonZaGraczem, towarzyszDostepny } from '../src/logika/swiat.js';
+test('Chrumas: śpiący olbrzym zatyka odnogę, budzi go tylko MARCHEWKA (podpowiedzi coraz wyraźniejsze)', async () => {
+  const G = nowyStan('FRANEK'); G.mapa = 'nadmorski'; G.x = 11; G.y = 2; G.kier = 'up';
+  const olbrzym = MAPY.nadmorski.npc.find(n => n.id === 'chrumas_spi');
+  assert.ok(olbrzym.rozmiar >= 3.6 && olbrzym.spi, 'ogromny i z chmurką zzz');
+  assert.equal(moznaWejsc('nadmorski', 11, 1, G), false, 'śpiący CHRUMAS blokuje przejście');
+  // bez marchewki: szturchanie i wołanie nic nie dają; za 3. razem podpowiedź o warzywach
+  for (let i = 0; i < 3; i++) { const p = port([i % 2]); p.G = G; await rozmowa(G, olbrzym, p); if (i === 2) assert.ok(p.teksty.some(t => /WARZYW/.test(t))); }
+  assert.ok(!G.flagi.chrumas_obudzony);
+  const kuba = MAPY.nadmorski.npc.find(n => n.id === 'kuba'), pk = port(); pk.G = G; await rozmowa(G, kuba, pk);
+  assert.ok(pk.teksty.some(t => /SKAŁKOWIE/.test(t) && /WARZYWNIAK/.test(t)), 'Kuba po kilku próbach mówi, gdzie są warzywa');
+  // warzywniak: zwykły sklep nie ma marchewki, warzywniak sprzedaje tylko ją; bez pieniędzy jedna gratis
+  assert.ok(PRZEDMIOTY.marchewka.tylkoWarzywniak && PRZEDMIOTY.marchewka.cena > 0);
+  G.kd = 0; const pw = port(); pw.G = G; let lista = null; pw.sklep = async (g, l) => { lista = l; };
+  await SKRYPTY.warzywniak(G, pw);
+  assert.equal(G.plecak.marchewka, 1, 'bez KD marchewka za darmo – nie da się utknąć');
+  G.kd = 500; await SKRYPTY.warzywniak(G, pw); assert.deepEqual(lista, ['marchewka']);
+  assert.equal(G.plecak.marchewka, 1, 'drugiej darmowej nie ma, gdy ma się pieniądze');
+  // z marchewką: DAJ MU MARCHEWKĘ → budzi się, znika, przejście wolne
+  const p2 = port([0]); p2.G = G; await rozmowa(G, olbrzym, p2);
+  assert.ok(G.flagi.chrumas_obudzony); assert.equal(G.plecak.marchewka, 0);
+  assert.equal(npcWidoczny(olbrzym, G), false); assert.equal(moznaWejsc('nadmorski', 11, 1, G), true);
+  const przej = MAPY.nadmorski.przejscia.find(q => q.do === 'chrumasowa_sciezka'); assert.ok(przej && MAPY.chrumasowa_sciezka.przejscia.some(q => q.do === 'legowisko'));
+});
+import { PRZEDMIOTY } from '../src/dane/kulfony.js';
+test('Chrumas: w walce bez MARCHEWKI od razu ucieka, po marchewce zostaje i da się go złapać', async () => {
+  ustawLosowanie(staly(0));
+  // 1) atak bez marchewki → ucieka, nic nie przepada, hodowczyni daje wyraźną podpowiedź
+  let G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarus', 20)); G.plecak.kula = 3; G.mapa = 'legowisko';
+  let p = port(); p.G = G;
+  assert.equal(await walka(G, { dziki: stworzKulfona('chrumas', 18) }, p), 'ucieczka');
+  assert.ok(p.teksty.some(t => /głodnego/.test(t)), 'na starcie walki podpowiedź: jest głodny');
+  assert.ok(G.flagi.chrumas_uciekl); assert.equal(G.plecak.kula, 3);
+  p = port([1]); p.G = G; p.plecak = async () => ({ id: 'kula' });
+  assert.equal(await walka(G, { dziki: stworzKulfona('chrumas', 18) }, p), 'ucieczka', 'kula bez marchewki też go płoszy');
+  assert.equal(G.plecak.kula, 3);
+  const zosia = MAPY.legowisko.npc.find(n => n.id === 'zosia'), pz = port(); pz.G = G; await rozmowa(G, zosia, pz);
+  assert.ok(pz.teksty.some(t => /PLECAK/.test(t) && /MARCHEWK/.test(t))); assert.equal(G.plecak.marchewka, 1, 'Zosia daje marchewkę, gdy nie masz');
+  // 2) najpierw MARCHEWKA (PLECAK), potem KULFOKULA → złapany
+  const kolejka = [{ id: 'marchewka' }, { id: 'kula' }];
+  p = port([1, 1]); p.G = G; p.plecak = async () => kolejka.shift();
+  assert.equal(await walka(G, { dziki: stworzKulfona('chrumas', 18) }, p), 'zlapany');
+  assert.ok(p.teksty.some(t => /chrupie/.test(t))); assert.equal(G.plecak.marchewka, 0); assert.ok(G.zlapane.chrumas);
+  // 3) inne Kulfony marchewka nie interesuje, a zwykłe walki działają jak dawniej
+  G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarus', 20)); G.plecak.marchewka = 1;
+  p = port([1]); p.G = G; p.plecak = async () => ({ id: 'marchewka' });
+  ustawLosowanie(staly(0.5));
+  assert.equal(await walka(G, { dziki: stworzKulfona('kicajek', 3) }, p), 'wygrana');
+  assert.ok(p.teksty.some(t => /nie zwraca uwagi/.test(t)));
+  ustawLosowanie();
+});
+test('Chrumas: TOWARZYSZ na stałe tylko dla TYMKA i tylko po złapaniu CHRUMASA', () => {
+  const T = nowyStan('TYMEK'); T.druzyna.push(stworzKulfona('zarus', 20));
+  assert.equal(towarzyszDostepny(T), false, 'bez złapanego CHRUMASA nie ma opcji');
+  T.zlapane.chrumas = 1; T.druzyna.push(stworzKulfona('chrumas', 18));
+  assert.equal(towarzyszDostepny(T), true);
+  assert.equal(kulfonZaGraczem(T), 'zarus', 'bez wyboru idzie pierwszy z drużyny');
+  T.flagi.towarzysz = 'chrumas'; assert.equal(kulfonZaGraczem(T), 'chrumas');
+  T.druzyna.reverse(); T.druzyna.push(stworzKulfona('wydrus', 5)); assert.equal(kulfonZaGraczem(T), 'chrumas', 'niezależnie od drużyny');
+  const r = napraw(JSON.parse(JSON.stringify(T))).G; assert.equal(kulfonZaGraczem(r), 'chrumas', 'wybór zostaje po wczytaniu zapisu');
+  const F = nowyStan('FRANEK'); F.druzyna.push(stworzKulfona('zarus', 20)); F.zlapane.chrumas = 1; F.flagi.towarzysz = 'chrumas';
+  assert.equal(towarzyszDostepny(F), false); assert.equal(kulfonZaGraczem(F), 'zarus', 'u Franka opcji nie ma');
 });

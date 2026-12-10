@@ -11,7 +11,7 @@ import { walka, nauczRuchu } from './logika/walka.js';
 import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomputer } from './logika/walka2.js';
 import { RUCHY } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
-import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie } from './logika/swiat.js';
+import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { ustawLosowanie, wylecz } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
@@ -24,7 +24,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.12.0';   // KULFONY 2: 50 nowych Kulfonów, większe ewolucje, efekty walki według typu
+export const WERSJA = '2.13.0';   // KULFONY 2: zagadka z CHRUMASEM (Legowisko Chrumasów, warzywniak, MARCHEWKA), towarzysz Tymka
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -60,6 +60,16 @@ let fpsWidoczny = mag.getItem('kulfony2_fps') !== '0';
 function dymekSystemowy(t) { const d = $('komunikat'); d.textContent = t; d.hidden = false; clearTimeout(d._t); d._t = setTimeout(() => d.hidden = true, 6000); }
 function pokazFps() { const i = scena.info(); $('fps').hidden = !fpsWidoczny; $('fps').textContent = i.fps + ' FPS · ' + JAKOSCI[i.jakosc].opis; }
 
+// TOWARZYSZ (Tymek): CHRUMAS chodzi za nim zawsze, bez względu na to, kto prowadzi drużynę
+async function wybierzTowarzysza() {
+  const jest = G.flagi.towarzysz === 'chrumas';
+  const c = await Okna.wybierz(['USTAW CHRUMASA JAKO TOWARZYSZA NA STAŁE', 'BEZ TOWARZYSZA (idzie pierwszy z drużyny)'], { tytul: jest ? 'Teraz za tobą chodzi CHRUMAS.' : 'Kto ma za tobą chodzić?', klasa: 'szerokie' });
+  if (c === 0) { G.flagi.towarzysz = 'chrumas'; await Okna.mow('Chrum! CHRUMAS będzie teraz chodził za tobą wszędzie!'); }
+  else if (c === 1) { delete G.flagi.towarzysz; await Okna.mow('Za tobą znowu idzie pierwszy Kulfon z drużyny.'); }
+  else return;
+  scena.ustawKulfona(kulfonZaGraczem(G)); zapiszGre(true);
+}
+
 // ---------------------------------------------------------------- mapa
 function wczytajMape() {
   let m = MAPY[G.mapa];
@@ -69,7 +79,7 @@ function wczytajMape() {
   R.fx = G.x; R.fy = G.y; R.idzie = false;
   const k = prowadzacy(G);
   R.kulfon = k ? { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false } : null;
-  scena.ustawKulfona(k ? k.id : null); scena.skokKamery(G.x, G.y);
+  scena.ustawKulfona(kulfonZaGraczem(G)); scena.skokKamery(G.x, G.y);
   $('nazwa-mapy').textContent = m.nazwa; $('nazwa-mapy').classList.remove('pokaz'); void $('nazwa-mapy').offsetWidth; $('nazwa-mapy').classList.add('pokaz');
   Dzwiek.graj(m.muzyka);
   Online.nowaMapa();
@@ -128,7 +138,7 @@ const port = {
     if (typ === 'mdleje') { await scena.polecenie(typ, d); Okna.HUD.ukryjStrone(d.strona, true); return; }
     if (typ === 'ewolucja') { Okna.HUD.ukryj(); Dzwiek.graj('leczenie'); }
     if (typ === 'koniec') Okna.HUD.ukryj();
-    if (typ === 'nowyKulfon') { const k = prowadzacy(G); if (k && !R.kulfon) { R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; } scena.ustawKulfona(k ? k.id : null); return; }
+    if (typ === 'nowyKulfon') { const k = prowadzacy(G); if (k && !R.kulfon) { R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; } scena.ustawKulfona(kulfonZaGraczem(G)); return; }
     if (typ === 'nuta') { Dzwiek.efekt(d.i); return new Promise(r => setTimeout(r, 450)); }
     return scena.polecenie(typ, d);
   },
@@ -159,7 +169,7 @@ const port = {
     await zaslona(true, 250);
     const doDomu = wynik === 'przegrana' && !(opt.trener && opt.trener.przyjazny);
     if (doDomu) { G.mapa = G.leczenie.mapa; G.x = G.leczenie.x; G.y = G.leczenie.y; G.kier = 'down'; wczytajMape(); }
-    else { Dzwiek.graj(MAPY[G.mapa].muzyka); const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; }
+    else { Dzwiek.graj(MAPY[G.mapa].muzyka); const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; }
     zapiszGre(true);
     await zaslona(false, 250);
     if (doDomu) await Okna.mow('Twoje Kulfony odpoczęły i są w pełni sił.');
@@ -309,11 +319,11 @@ function stanDoRysowania() {
 async function menuStart() {
   for (;;) {
     const ma = G.druzyna.length > 0;
-    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
+    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(towarzyszDostepny(G) ? ['TOWARZYSZ'] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
     const c = await Okna.wybierz(opcje, { klasa: 'start', zapamietaj: 'start', startZamyka: true });
     const co = opcje[c];
     if (c < 0 || co === 'ZAMKNIJ') return;
-    if (co === 'KULFONY') { await Okna.druzyna(G, 'pole'); const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); }
+    if (co === 'KULFONY') { await Okna.druzyna(G, 'pole'); const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); }
     if (co === 'PLECAK') {
       const r = await Okna.plecak(G, false);
       if (r && PRZEDMIOTY[r.id].ozywia) {
@@ -328,6 +338,7 @@ async function menuStart() {
       }
     }
     if (co === 'KULFODEKS') await Okna.kulfodeks(G);
+    if (co === 'TOWARZYSZ') await wybierzTowarzysza();
     if (co === 'ODZNAKI') await Okna.plansza(`<h1>ODZNAKI ZARZECZA: ${ileOdznak(G)} / 8</h1><ul class="odznaki">${ODZNAKI.map(o => G.flagi[o.flaga]
       ? `<li class="ma">★ ${o.nazwa} <small>${o.lider}, ${o.miasto}</small></li>` : `<li>☆ ??? <small>${o.miasto}</small></li>`).join('')}</ul><p class="mrug">naciśnij A</p>`);
     if (co === 'GRACZE') await listaGraczy();
@@ -430,7 +441,7 @@ async function grajOnline(k, trybOnline) {
   konto = k;
   const ok = await Online.start(k, trybOnline, {
     G: () => G, scena, dymek: dymekSystemowy, dzwiek: n => Dzwiek.efekt(n),
-    kulfon: () => { const p = prowadzacy(G); return p ? p.id : null; },
+    kulfon: () => kulfonZaGraczem(G),
     sledz: () => {}, prezent: (p, od) => zadania.push(() => odbierzPrezent(p, od))
   });
   podlaczDruzyne();
@@ -501,7 +512,7 @@ async function panelTaty() {
       if (co === 'CZAT') await ekranCzatu();
       if (co.startsWith('TRYB BOGA')) Online.bog = !Online.bog;
       if (co.startsWith('NIEWIDZIALNY')) await Online.ustawUkryty(!Online.ukryty);
-      if (co === 'DODAJ MI KULFONA') { const w = await wybierzKulfona(); if (w) { const opis = przyjmijPrezent(G, { co: 'kulfon', ...w }); const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; zapiszGre(true); await Okna.mow('Dodano: ' + opis + '.'); } }
+      if (co === 'DODAJ MI KULFONA') { const w = await wybierzKulfona(); if (w) { const opis = przyjmijPrezent(G, { co: 'kulfon', ...w }); const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; zapiszGre(true); await Okna.mow('Dodano: ' + opis + '.'); } }
       if (co === 'ULECZ MOJĄ DRUŻYNĘ') { for (const m of G.druzyna) wylecz(m); await Okna.mow('Drużyna wyleczona.'); }
       if (co === 'GRAJ SWOJĄ POSTACIĄ' || co === 'WRÓĆ DO PODGLĄDU ŚWIATA') {
         zapiszGre(true); sessionStorage.setItem('kulfony2_tata_tryb', gra ? 'podglad' : 'gra');
@@ -613,7 +624,7 @@ async function odbierzRodzine() {
 async function pokazPrezentRodziny(w) {
   Dzwiek.efekt('wyzej');
   for (const t of w.linie) await Okna.mow(t);
-  const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
+  const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
   if (w.teleport && MAPY[w.teleport.mapa]) await przenies(w.teleport.mapa, w.teleport.x, w.teleport.y, w.teleport.kier);
   if (w.dziki && G.druzyna.some(m => m.pz > 0)) await port.walka({ dziki: w.dziki });
   if (w.walka && G.druzyna.some(m => m.pz > 0)) await port.walka({ trener: w.walka });
@@ -698,7 +709,7 @@ async function odbierzPrezent(p, od) {
     if (p.g) { const w = prezentRodziny(G, p.g); if (w) await pokazPrezentRodziny(w); return; }   // prezent w formacie z części 1 (walka, przywołanie…)
     const opis = przyjmijPrezent(G, p); if (!opis) return;
     Dzwiek.efekt('wyzej'); zapiszGre(true);
-    const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
+    const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
     await Okna.mow(od + ' przysyła ci prezent: ' + opis + '!');
   }
 }
@@ -772,7 +783,7 @@ async function wymiana(o) {
   if (j < 0) return Okna.mow('Coś się zmieniło w drużynie – wymiana przerwana.');
   G.druzyna[j] = jego; G.widziane[jego.id] = 1; G.zlapane[jego.id] = 1;
   Online.wyslijDo(o.id, 'wymianaOk', { id: odp.id });
-  scena.ustawKulfona(prowadzacy(G) ? prowadzacy(G).id : null); zapiszGre(true); Dzwiek.graj('leczenie');
+  scena.ustawKulfona(kulfonZaGraczem(G)); zapiszGre(true); Dzwiek.graj('leczenie');
   await Okna.mow('Wymiana! ' + opisK(moj) + ' idzie do ' + o.imie + ', a ty dostajesz ' + opisK(jego) + '!');
 }
 const wymianyCzekaja = new Map();
@@ -809,7 +820,7 @@ function podlaczDruzyne() {
     wymianyCzekaja.delete(d.id);
     const j = G.druzyna.findIndex(m => tenSam(m, w.moj)); if (j < 0) return;
     G.druzyna[j] = w.jego; G.widziane[w.jego.id] = 1; G.zlapane[w.jego.id] = 1;
-    scena.ustawKulfona(prowadzacy(G) ? prowadzacy(G).id : null); zapiszGre(true); Dzwiek.graj('leczenie');
+    scena.ustawKulfona(kulfonZaGraczem(G)); zapiszGre(true); Dzwiek.graj('leczenie');
     await Okna.mow('Wymiana! ' + opisK(w.moj) + ' idzie do ' + w.od + ', a ty dostajesz ' + opisK(w.jego) + '!');
   });
   Online.na.druzynaKoniec = (d, od) => { if (Online.partner === od) { Online.partner = null; dymekSystemowy('Drużyna rozwiązana.'); } };
@@ -923,7 +934,7 @@ async function lustroWalki() {
     if (koniec.wynik === 'przegrana' && !koniec.przyjazny) { G.mapa = G.leczenie.mapa; G.x = G.leczenie.x; G.y = G.leczenie.y; G.kier = 'down'; wczytajMape(); }
   }
   Dzwiek.graj(MAPY[G.mapa].muzyka);
-  const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
+  const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
   zapiszGre(true);
   await zaslona(false, 250);
   if (!koniec) await Okna.mow('Połączenie z bratem się urwało – walka przerwana.');
@@ -955,5 +966,5 @@ window.KULFONY2 = {
   ustawLosowanie, MAPY, GATUNKI, scena3d: scena,   // scena3d – tylko do testów animacji
   teleport(mapa, x, y) { G.mapa = mapa; G.x = x; G.y = y; wczytajMape(); },
   wylecz() { wyleczDruzyne(G); }, dom: DOM, Online, ukryteNpc,
-  dodajKulfona(id, lvl) { przyjmijPrezent(G, { co: 'kulfon', id, lvl }); G.flagi.starter = 1; const k = prowadzacy(G); scena.ustawKulfona(k ? k.id : null); }
+  dodajKulfona(id, lvl) { przyjmijPrezent(G, { co: 'kulfon', id, lvl }); G.flagi.starter = 1; const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); }
 };

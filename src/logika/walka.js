@@ -46,8 +46,29 @@ async function petla(G, W, port) {
   }
   await port.anim('wyslij', { strona: 'p' });
   await port.mow('Naprzód, ' + W.P.nazwa + '!');
+  // Wybredny Kulfon (CHRUMAS): bez swojego przysmaku od razu ucieka z walki
+  const przysmak = W.dziki && !W.legenda && GATUNKI[W.E.id].przysmak;
+  W.glodny = !!przysmak;
+  if (W.glodny) await port.mow(W.E.nazwa + ' węszy nerwowo i rozgląda się… Wygląda na BARDZO głodnego!');
   for (;;) {
     const akcja = await menuWalki(G, W, port);
+    if (akcja.t === 'przysmak') {
+      G.plecak[akcja.id]--;
+      await port.mow(G.imie + ' rzuca ' + (PRZEDMIOTY[akcja.id].biernik || PRZEDMIOTY[akcja.id].nazwa) + '!');
+      if (W.glodny && akcja.id === przysmak) {
+        W.glodny = false; W.nakarmiony = true;
+        await port.anim('status', { strona: 'e', w_gore: true });   // podskakuje z radości
+        await port.mow(W.E.nazwa + ' chrupie… chrum, chrum! Jest zachwycony i już nie ucieknie!');
+        await port.mow('(Teraz osłab go w walce i rzuć KULFOKULĘ.)');
+        W.runda++; continue;   // je – w tej turze nie atakuje
+      }
+      await port.mow(W.E.nazwa + ' nie zwraca uwagi na ' + (PRZEDMIOTY[akcja.id].biernik || PRZEDMIOTY[akcja.id].nazwa) + '.');
+    } else if (W.glodny && akcja.t !== 'ucieczka') {
+      // nic nie zużywamy – tylko uczymy, że trzeba go najpierw nakarmić
+      G.flagi[W.E.id + '_uciekl'] = 1;   // np. chrumas_uciekl – hodowczyni da wtedy wyraźniejszą podpowiedź
+      await port.mow(W.E.nazwa + ' nie wyczuł nic do jedzenia… i UCIEKŁ w krzaki!');
+      return 'ucieczka';
+    }
     if (akcja.t === 'ucieczka') {
       if (!W.dziki) { await port.mow('Z walki z trenerem nie można uciec!'); continue; }
       if (W.legenda) { await port.mow('Z walki z legendą nie można uciec!'); continue; }
@@ -108,6 +129,10 @@ async function menuWalki(G, W, port) {
         if (!m || m.pz <= 0) { await port.mow('Ten Kulfon zemdlał – mikstura go nie obudzi.'); continue; }
         if (m.pz >= m.maxpz) { await port.mow(m.nazwa + ' ma pełne PŻ.'); continue; }
         return { t: 'leczenie', id: r.id, cel: r.cel };
+      }
+      if (PRZEDMIOTY[r.id].przysmak) {
+        if (!W.dziki) { await port.mow('W walce z trenerem nie ma czasu na przekąski!'); continue; }
+        return { t: 'przysmak', id: r.id };
       }
       continue;
     }

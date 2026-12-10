@@ -174,12 +174,14 @@ export async function plecak(G, wWalce) {
     const id = ids[c], p = PRZEDMIOTY[id];
     if (p.lapie) { if (!wWalce) { await mow('KULFOKULĘ rzuca się w walce z dzikim Kulfonem.'); continue; } return { id }; }
     if (p.leczy || p.ozywia) { const cel = await druzyna(G, 'cel'); if (cel < 0) continue; return { id, cel }; }
+    if (p.przysmak) { if (!wWalce) { await mow('Mniam… ale to nie dla ciebie! Ktoś inny przepada za MARCHEWKĄ. Poczęstuj go – w walce albo gdy zaśnie na drodze.'); continue; } return { id }; }
   }
 }
 
 // ------------------------------------------------------------------ sklep
-export async function sklep(G) {
-  const towar = Object.keys(PRZEDMIOTY).filter(id => PRZEDMIOTY[id].cena > 0 && (!PRZEDMIOTY[id].od || G.flagi[PRZEDMIOTY[id].od]));   // lepszy towar po zdobyciu odznak
+// lista = tylko te towary (warzywniak); bez listy – zwykły sklep (bez towarów „tylkoWarzywniak”)
+export async function sklep(G, lista) {
+  const towar = lista || Object.keys(PRZEDMIOTY).filter(id => PRZEDMIOTY[id].cena > 0 && !PRZEDMIOTY[id].tylkoWarzywniak && (!PRZEDMIOTY[id].od || G.flagi[PRZEDMIOTY[id].od]));   // lepszy towar po zdobyciu odznak
   for (;;) {
     const c = await wybierz([...towar.map(id => PRZEDMIOTY[id].nazwa + '  ' + PRZEDMIOTY[id].cena + ' KD'), 'WYJDŹ'], { tytul: 'Masz ' + G.kd + ' KD. Co kupujesz?', info: i => i < towar.length ? PRZEDMIOTY[towar[i]].opis + ' (w plecaku: ' + (G.plecak[towar[i]] || 0) + ')' : '', klasa: 'szerokie' });
     if (c < 0 || c >= towar.length) return;
