@@ -799,3 +799,29 @@ test('menu: linia ewolucji do opisu „forma 2 z 3”', async () => {
     assert.equal(l.indexOf(id) + 1, GATUNKI[id].forma, id + ': numer formy zgodny z G.forma');
   }
 });
+
+// ---------------------------------------------------------------- poprawki z przeglądu 10.12 (2.15.1)
+test('Pomocnik w walce 2 na 2: finał Ligi, teksty bossów, przegrana kasuje Ligę; utknięte zapisy się naprawiają', async () => {
+  const { poWalcePomocnika, LIGA_FLAGI } = await import('../src/logika/fabula-zarzecze.js');
+  // brat pomógł pokonać Czempiona: dostaje flagi Ligi z walki i od razu finał (tytuł, PUSZEK, CZIKULINDA, most)
+  const G = nowyStan('TYMEK'); G.druzyna.push(stworzKulfona('mchodab', 60));
+  const p = port(); p.G = G;
+  for (const f of LIGA_FLAGI) G.flagi[f] = 1;
+  await poWalcePomocnika(G, p, { wynik: 'wygrana', teksty: [] });
+  assert.ok(G.flagi.czempion && G.flagi.most_otwarty, 'pomocnik zostaje CZEMPIONEM');
+  assert.ok(G.zlapane.puszek && G.zlapane.czikulinda, 'i dostaje prezenty');
+  assert.ok(LIGA_FLAGI.every(f => !G.flagi[f]), 'Liga czeka na rewanż');
+  // przegrana w Lidze kasuje komnaty także u pomocnika
+  G.flagi.liga_1 = G.flagi.liga_2 = 1;
+  await poWalcePomocnika(G, p, { wynik: 'przegrana', kasuj: LIGA_FLAGI });
+  assert.ok(!G.flagi.liga_1 && !G.flagi.liga_2);
+  // teksty bossa po wygranej
+  p.teksty = [];
+  await poWalcePomocnika(G, p, { wynik: 'wygrana', teksty: ['ULEPSZACZ iskrzy'] });
+  assert.deepEqual(p.teksty, ['ULEPSZACZ iskrzy']);
+  // zapis, który utknął przed 2.15.1 (liga_1…5 bez tytułu): rozmowa z Czempionem kończy Ligę
+  const S = nowyStan('FRANEK'); S.druzyna.push(stworzKulfona('zarogrom', 60)); for (const f of LIGA_FLAGI) S.flagi[f] = 1;
+  const q = port(); q.G = S;
+  await SKRYPTY.liga(S, q, MAPY.liga_mistrz.npc.find(n => n.skrypt === 'liga'));
+  assert.ok(S.flagi.czempion, 'utknięty zapis naprawiony');
+});

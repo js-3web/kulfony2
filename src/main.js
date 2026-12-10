@@ -6,7 +6,7 @@
 import { MAPY, DOM, STROJE, WYGLAD } from './dane/mapy.js';
 import { GATUNKI, PRZEDMIOTY } from './dane/kulfony.js';
 import { ETAP } from './logika/fabula-dane.js';
-import { ODZNAKI, ileOdznak } from './logika/fabula-zarzecze.js';
+import { ODZNAKI, ileOdznak, poWalcePomocnika } from './logika/fabula-zarzecze.js';
 import { walka, nauczRuchu } from './logika/walka.js';
 import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomputer } from './logika/walka2.js';
 import { RUCHY } from './dane/kulfony.js';
@@ -888,7 +888,8 @@ async function walkaDruzyny(opt, P) {
   try { wynik = await walka2({ gracze: [A, B], trener: opt.trener }, portL); }
   finally {
     const g = P.G;
-    Online.wyslijDo(P.uid, 'w2koniec', { wynik, druzyna: g.druzyna, plecak: g.plecak, kd: g.kd, widziane: g.widziane, flagi: wynik === 'wygrana' ? (opt.flagi || []) : [], przyjazny: !!opt.trener.przyjazny });
+    Online.wyslijDo(P.uid, 'w2koniec', { wynik, druzyna: g.druzyna, plecak: g.plecak, kd: g.kd, widziane: g.widziane, flagi: wynik === 'wygrana' ? (opt.flagi || []) : [], przyjazny: !!opt.trener.przyjazny,
+      teksty: wynik === 'wygrana' ? (opt.teksty || []) : [], kasuj: wynik === 'wygrana' ? [] : (opt.kasuj || []) });
   }
   return wynik;
 }
@@ -945,6 +946,7 @@ async function lustroWalki() {
   await zaslona(false, 250);
   if (!koniec) await Okna.mow('Połączenie z bratem się urwało – walka przerwana.');
   else if (koniec.wynik === 'wygrana') await Okna.mow('Wygraliście razem!');
+  if (koniec) { if (koniec.wynik === 'wygrana') port.odswiezMape(); await poWalcePomocnika(G, port, koniec); zapiszGre(true); }   // fabuła i finał Ligi także u pomocnika
 }
 
 function pasekOnline() {
