@@ -870,7 +870,7 @@ async function walkaDruzyny(opt, P) {
       return port.anim(a, d);
     }
   };
-  const ruchOk = (a, m) => a && ((a.t === 'ruch' && Number.isInteger(a.i) && a.i >= -1 && a.i < m.ruchy.length) || a.t === 'zmiana' || a.t === 'leczenie') ? a : null;
+  const ruchOk = (a, m) => a && ((a.t === 'ruch' && Number.isInteger(a.i) && a.i >= -1 && a.i < m.ruchy.length) || a.t === 'zmiana' || a.t === 'leczenie' || a.t === 'ozyw') ? a : null;
   const A = { G, imie: G.imie,
     akcja: async (W, s) => { const a = await menuWalki2(G, W.sloty[s], celeDla(W, s), port, G.imie); if (W.sloty.p2) dymekSystemowy('Czekam na wybór: ' + P.G.imie + '…'); return a; },
     zmiana: async () => port.druzyna(G, 'musisz') };

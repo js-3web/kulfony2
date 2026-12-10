@@ -825,3 +825,24 @@ test('Pomocnik w walce 2 na 2: finał Ligi, teksty bossów, przegrana kasuje Lig
   await SKRYPTY.liga(S, q, MAPY.liga_mistrz.npc.find(n => n.skrypt === 'liga'));
   assert.ok(S.flagi.czempion, 'utknięty zapis naprawiony');
 });
+test('Walka 2 na 2: OŻYWIACZ budzi zemdlonego Kulfona, przekąski są odrzucane', async () => {
+  ustawLosowanie(staly(0.3));
+  const G = nowyStan('X'); G.druzyna.push(stworzKulfona('zarus', 12), stworzKulfona('kicajek', 5)); G.druzyna[1].pz = 0;
+  G.plecak.ozywiacz = 1; G.plecak.marchewka = 1;
+  const cele = [{ s: 'e', nazwa: 'A', id: 'mchus' }];
+  // menu: PLECAK → OŻYWIACZ na zemdlonym (cel 1)
+  let a = await menuWalki2(G, G.druzyna[0], cele, { ...port([1]), plecak: async () => ({ id: 'ozywiacz', cel: 1 }) });
+  assert.deepEqual(a, { t: 'ozyw', id: 'ozywiacz', cel: 1 });
+  // OŻYWIACZ na Kulfonie, który stoi – odmowa (zamiast cichej straty tury); przekąska – odmowa
+  let n = 0; const q = { ...port([1, 1, 0, 0]), plecak: async () => (++n === 1 ? { id: 'ozywiacz', cel: 0 } : { id: 'marchewka' }) };
+  assert.equal((await menuWalki2(G, G.druzyna[0], cele, q)).t, 'ruch', 'po odmowach gracz wybiera ruch');
+  assert.ok(q.teksty.includes('OŻYWIACZ działa tylko na zemdlonego Kulfona.') && q.teksty.includes('W walce z trenerem nie ma czasu na przekąski!'));
+  // w walce: gracz A najpierw ożywia, potem walczy automatem
+  const B = nowyStan('Y'); B.druzyna.push(stworzKulfona('wydrus', 12));
+  let pierwszy = true;
+  const A = { G, imie: 'X', akcja: async (W, s) => pierwszy ? (pierwszy = false, { t: 'ozyw', id: 'ozywiacz', cel: 1 }) : automat(W, s), zmiana: async (W, s) => G.druzyna.findIndex(m => m.pz > 0 && !Object.values(W.sloty).includes(m)) };
+  const p = port();
+  await walka2({ gracze: [A, graczAuto(B, 'Y')], trener: { imie: 'T', druzyna: [['kicajek', 6], ['pelzak', 6]], kd: 10 } }, p);
+  assert.equal(G.plecak.ozywiacz, 0);
+  assert.ok(p.teksty.some(t => /KICAJEK budzi się/.test(t)));
+});
