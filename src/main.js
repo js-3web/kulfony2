@@ -14,7 +14,7 @@ import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logi
 import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, maPeleryne } from './logika/fabula-miluch.js';
-import { ustawLosowanie, wylecz } from './logika/kulfon.js';
+import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
 import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzienTygodnia, walkaTaty, poziomGracza, TRUDNOSCI, opisZapisu } from './logika/rodzina.js';
 import { ustawWydarzenia, aktywne } from './logika/wydarzenia.js';
@@ -25,7 +25,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.14.0';   // KULFONY 2: MILUCH Franka wraca (zagadka z mewkami), leczenie MILUCHEM i CHRUMASEM
+export const WERSJA = '2.15.0';   // KULFONY 2: stałe menu, podmenu na wierzchu, podgląd statystyk i formy Kulfona (2.15.0)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -584,10 +584,11 @@ async function wyslijRodzinie(o, kind, payload) {
 
 async function wybierzKulfona() {
   const ids = Object.keys(GATUNKI);
-  const i = await Okna.wybierz(ids.map(id => GATUNKI[id].nazwa), { tytul: 'Który Kulfon?', kolumny: 2, podglad: j => ids[j] });
+  // karta = podgląd statystyk i formy ewolucji (np. „Forma 2 z 3”) wybranego Kulfona
+  const i = await Okna.wybierz(ids.map(id => GATUNKI[id].nazwa), { tytul: 'Który Kulfon?', kolumny: 2, karta: j => ids[j], klasa: 'kulfon-wybor' });
   if (i < 0) return null;
   const poz = [5, 10, 15, 20, 30, 40, 50, 60, 80, 100];
-  const j = await Okna.wybierz(poz.map(p => 'POZIOM ' + p), { tytul: GATUNKI[ids[i]].nazwa + ' – który poziom?' });
+  const j = await Okna.wybierz(poz.map(p => 'POZIOM ' + p), { tytul: GATUNKI[ids[i]].nazwa + ' – który poziom?', karta: k => stworzKulfona(ids[i], poz[k]), klasa: 'kulfon-wybor' });
   return j < 0 ? null : { id: ids[i], lvl: poz[j] };
 }
 

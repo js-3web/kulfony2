@@ -4,7 +4,7 @@
 // Każde okno to obietnica (Promise): gra czeka, aż gracz coś wybierze.
 // Otwarte okna leżą na STOSIE – klawisze trafiają do okna na wierzchu.
 // =====================================================================
-import { GATUNKI, RUCHY, PRZEDMIOTY, DEKS } from '../dane/kulfony.js';
+import { GATUNKI, RUCHY, PRZEDMIOTY, DEKS, liniaEwolucji } from '../dane/kulfony.js';
 import { TPL } from '../dane/szablony.js';
 import { pdNaPoziom } from '../logika/kulfon.js';
 import { Sterowanie } from './sterowanie.js';
@@ -22,7 +22,9 @@ export function obsluzKlawisze() {
     stos[stos.length - 1].klawisz(k);
   }
 }
-function otworz(okno) { stos.push(okno); $('ui').appendChild(okno.el); }
+// Każde nowe okno dostaje wyższą warstwę (z-index) niż poprzednie – podmenu nigdy nie chowa się pod panelem.
+const warstwa = () => 10 + stos.length * 2;
+function otworz(okno) { stos.push(okno); okno.el.style.zIndex = warstwa(); $('ui').appendChild(okno.el); }
 function zamknij(okno) { const i = stos.indexOf(okno); if (i >= 0) stos.splice(i, 1); okno.el.remove(); }
 
 // Rysuje Kulfona/postać z pikseli na zwykłym <canvas> (ikonki w menu)
@@ -33,6 +35,36 @@ export function obrazek(szablon, pal, px = 4, cien = false) {
   return c;
 }
 const obrazekKulfona = (id, px, cien) => obrazek(GATUNKI[id].szablon, GATUNKI[id].paleta, px, cien);
+
+// ------------------------------------------------------------------ karta Kulfona (podgląd statystyk)
+// k = id gatunku (np. 'zarus') albo konkretny Kulfon z drużyny ({ id, lvl, atk, … }).
+// Paski pokazują, jak silny jest GATUNEK (wartości bazowe), liczby – prawdziwe statystyki na danym poziomie.
+const STATY = [['PŻ', 0, 'maxpz'], ['ATAK', 1, 'atk'], ['OBRONA', 2, 'obr'], ['SZYBKOŚĆ', 3, 'szyb']];
+export function opisFormy(id, lvl = 0) {
+  const l = liniaEwolucji(id), i = l.indexOf(id), g = GATUNKI[id];
+  const dalej = !g.ewo ? (l.length > 1 ? 'Ostatnia forma – już nie ewoluuje' : '')
+    : lvl >= g.ewo[0] ? 'Gotowy! Ewoluuje w ' + GATUNKI[g.ewo[1]].nazwa + ' po najbliższej wygranej walce'   // ewolucja jest sprawdzana po walce
+    : 'Ewoluuje na poziomie ' + g.ewo[0] + ' w ' + GATUNKI[g.ewo[1]].nazwa;
+  return { forma: l.length > 1 ? 'Forma ' + (i + 1) + ' z ' + l.length : 'Jedyna forma (nie ewoluuje)', linia: l.length > 1 ? l.map(x => GATUNKI[x].nazwa).join(' → ') : '', dalej };
+}
+export function kartaKulfona(k) {
+  const m = typeof k === 'string' ? null : k, id = m ? m.id : k, g = GATUNKI[id], f = opisFormy(id, m ? m.lvl : 0);
+  const e = el('div', 'karta'), prawa = el('div', 'karta-prawa'), naglowek = el('div', 'karta-naglowek');
+  naglowek.append(el('b', '', m ? m.nazwa : g.nazwa), el('span', 'typ typ-' + g.typ, g.typ));
+  if (g.lap <= 3) naglowek.append(el('span', 'typ legenda', 'LEGENDA'));
+  if (m) naglowek.append(el('span', 'lvl', 'Lv ' + m.lvl));
+  const forma = el('div', 'karta-forma'); forma.append(el('b', '', f.forma)); if (f.linia) forma.append(el('span', '', '  ·  ' + f.linia));
+  const st = el('div', 'karta-staty');
+  for (const [n, b, pole] of STATY) {
+    const pasek = el('div', 'karta-pasek'), w = el('div', 'karta-pasek-w'); w.style.width = Math.min(100, g.baza[b] / 1.3) + '%'; pasek.append(w);
+    st.append(el('span', '', n), pasek, el('b', '', m ? (pole === 'maxpz' ? m.pz + '/' + m.maxpz : m[pole]) : g.baza[b]));
+  }
+  prawa.append(naglowek, forma, el('div', 'karta-ewo', f.dalej || '\u00a0'), st);
+  if (m) prawa.append(el('div', 'karta-ruchy', 'Ruchy: ' + m.ruchy.map(r => RUCHY[r.id].nazwa).join(', ')));
+  else prawa.append(el('div', 'karta-ruchy', 'Statystyki bazowe gatunku (im dłuższy pasek, tym silniejszy).'));
+  e.append(obrazekKulfona(id, 4), prawa);
+  return e;
+}
 
 // ------------------------------------------------------------------ dymek
 let szybkoscTekstu = 60;   // znaków na sekundę
@@ -69,15 +101,21 @@ export function wybierz(opcje, o = {}) {
     const e = el('div', 'menu' + (o.kolumny === 2 ? ' dwie' : '') + (o.klasa ? ' ' + o.klasa : ''));
     let tytul = null;
     if (o.tytul) { tytul = el('div', 'dymek tytul'); tytul.append(el('div', 'dymek-tekst', o.tytul)); }
-    const lista = el('div', 'menu-lista'), info = el('div', 'menu-info'), podglad = el('div', 'menu-podglad');
-    const pozycje = opcje.map((t, i) => { const p = el('div', 'menu-poz', t); p.addEventListener('pointerdown', ev => { ev.preventDefault(); wyb = i; rysuj(); okno.klawisz('a'); }); lista.append(p); return p; });
-    e.append(lista); if (o.info) e.append(info); if (o.podglad) e.prepend(podglad);
+    const lista = el('div', 'menu-lista'), info = el('div', 'menu-info'), podglad = el('div', 'menu-podglad'), karta = el('div', 'menu-karta');
+    const pozycje = opcje.map((t, i) => {
+      const p = el('div', 'menu-poz', t); lista.append(p);
+      p.addEventListener('pointerdown', ev => { ev.preventDefault(); wyb = i; rysuj(); okno.klawisz('a'); });
+      p.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && wyb !== i) { wyb = i; rysuj(); } });   // najechanie myszką = podgląd
+      return p;
+    });
+    e.append(lista); if (o.info) e.append(info); if (o.podglad) e.prepend(podglad); if (o.karta) e.prepend(karta);
     let wyb = Math.min(pamietane[o.zapamietaj] || 0, opcje.length - 1);
     const rysuj = () => {
       pozycje.forEach((p, i) => p.classList.toggle('wybrana', i === wyb));
       if (pozycje[wyb] && pozycje[wyb].scrollIntoView) pozycje[wyb].scrollIntoView({ block: 'nearest' });
       if (o.info) info.textContent = o.info(wyb) || '';
       if (o.podglad) { podglad.textContent = ''; const id = o.podglad(wyb); if (id) podglad.append(obrazekKulfona(id, 6)); }
+      if (o.karta) { karta.textContent = ''; const k = o.karta(wyb); if (k) karta.append(kartaKulfona(k)); }
     };
     const kol = o.kolumny || 1;
     const okno = {
@@ -92,8 +130,10 @@ export function wybierz(opcje, o = {}) {
         rysuj();
       }
     };
-    if (tytul) $('ui').appendChild(tytul);
+    if (tytul) { tytul.style.zIndex = warstwa() + 1; $('ui').appendChild(tytul); }
     rysuj(); otworz(okno);
+    // Opis pod listą ma stałą wysokość (najdłuższy z opisów) – menu nie „skacze” przy chodzeniu góra/dół.
+    if (o.info) { let h = 0; for (let i = 0; i < opcje.length; i++) { info.textContent = o.info(i) || ''; h = Math.max(h, info.offsetHeight); } info.style.minHeight = h + 'px'; rysuj(); }
   });
 }
 
@@ -110,16 +150,18 @@ export function druzyna(G, tryb = 'pole', tytulTekst) {
   return new Promise(res => {
     const e = el('div', 'panel druzyna');
     const naglowek = el('div', 'panel-tytul', tytulTekst || (tryb === 'musisz' ? 'Wybierz kolejnego Kulfona' : tryb === 'cel' ? 'Na którego Kulfona?' : 'KULFONY'));
-    const lista = el('div', 'druzyna-lista'); e.append(naglowek, lista);
+    const lista = el('div', 'druzyna-lista'), karta = el('div', 'druzyna-karta'); e.append(naglowek, lista, karta);
     let wyb = 0, zamiana = -1;
     const rysuj = () => {
-      lista.textContent = '';
+      lista.textContent = ''; karta.textContent = '';
+      if (G.druzyna[wyb]) karta.append(kartaKulfona(G.druzyna[wyb]));
       G.druzyna.forEach((m, i) => {
         const r = el('div', 'druzyna-poz' + (i === wyb ? ' wybrana' : '') + (m.pz <= 0 ? ' zemdlal' : '') + (i === zamiana ? ' zamiana' : ''));
         const opis = el('div', 'druzyna-opis');
         opis.append(el('b', '', m.nazwa), el('span', 'lvl', ' Lv ' + m.lvl), pasekPZ(m.pz, m.maxpz), el('span', 'pz-liczby', m.pz + '/' + m.maxpz));
         r.append(obrazekKulfona(m.id, 3), opis);
         r.addEventListener('pointerdown', ev => { ev.preventDefault(); wyb = i; rysuj(); okno.klawisz('a'); });
+        r.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && wyb !== i) { wyb = i; rysuj(); } });   // najechanie = podgląd statystyk
         lista.append(r);
       });
       if (!G.druzyna.length) lista.append(el('div', 'pusto', 'Nie masz jeszcze żadnego Kulfona.'));

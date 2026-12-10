@@ -789,3 +789,13 @@ test('Leczenie: MILUCH (Franek) i CHRUMAS (Tymek) – 30% całej drużyny, zemdl
   p = port(); p.G = T; assert.equal(await uzyjUmiejetnosci(T, p, 1e12), true); assert.ok(p.teksty.some(t => /CHRUMASA/.test(t)));
   const F2 = nowyStan('FRANEK'); F2.zlapane.chrumas = 1; assert.equal(umiejetnosc(F2), null, 'Franek z Chrumasem nie ma przytulania (to umiejętność Tymka)');
 });
+test('menu: linia ewolucji do opisu „forma 2 z 3”', async () => {
+  const { liniaEwolucji } = await import('../src/dane/kulfony.js');
+  assert.deepEqual(liniaEwolucji('zarowiec'), ['zarus', 'zarowiec', 'zarogrom']);
+  assert.deepEqual(liniaEwolucji('zarus'), liniaEwolucji('zarogrom'), 'ta sama linia z każdej formy');
+  for (const id of Object.keys(GATUNKI)) {
+    const l = liniaEwolucji(id);
+    assert.ok(l.includes(id) && l.length <= 3, id + ': ' + l.join('→'));
+    assert.equal(l.indexOf(id) + 1, GATUNKI[id].forma, id + ': numer formy zgodny z G.forma');
+  }
+});

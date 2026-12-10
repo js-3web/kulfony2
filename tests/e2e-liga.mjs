@@ -103,12 +103,16 @@ for (const [mapa, flaga, nast, n] of [['liga_1', 'liga_1', 'liga_2', 'l03-komnat
 }
 await teleport('liga_mistrz', 6, 1); await czekaj(1200); wyniki.liga_mistrz = await strona.evaluate(() => window.KULFONY2.info()); await zrzut('l07-komnata-czempiona');
 await naPrzod(PRZOD.liga_mistrz); await teleport('liga_mistrz', 6, 1); await czekaj(300); await krok('right', 1); await klawisz('Space'); await czekaj(300);
-for (let i = 0; i < 250; i++) {   // walka z 5 Kulfonami Czempiona i długi finał – sprawdzamy co 15 naciśnięć
-  if (await strona.evaluate(() => document.body.innerText.includes('CZEMPION ZARZECZA'))) { await czekaj(500); await zrzut('l08-sala-slawy'); break; }
+// walka z 5 Kulfonami Czempiona i długi finał. Plansza SALI SŁAWY sprawdzana po KAŻDYM naciśnięciu:
+// przy sprawdzaniu co 15 naciśnięć test ją przeskakiwał, a spacja zaczynała rozmowę (i rewanż) z Czempionem od nowa.
+const salaSlawy = () => strona.evaluate(() => document.body.innerText.includes('CZEMPION ZARZECZA'));
+let sala = false;
+for (let i = 0; i < 250 && !sala; i++) {
   // test sprawdza przebieg finału, nie balans (balans: tests/logika.test.mjs) – leczymy drużynę między seriami
   await strona.evaluate(() => { for (const m of window.KULFONY2.G.druzyna) { m.pz = m.maxpz; for (const r of m.ruchy) r.pp = 99; } });
-  for (let j = 0; j < 15; j++) { await strona.keyboard.press('Space'); await czekaj(90); }
+  for (let j = 0; j < 15; j++) { if ((sala = await salaSlawy())) break; await strona.keyboard.press('Space'); await czekaj(90); }
 }
+ok(sala, 'plansza CZEMPION ZARZECZA się pokazuje'); await czekaj(500); await zrzut('l08-sala-slawy');
 await klikajA(); s = await K();
 ok(s.flagi.czempion, 'Czempion Jacek pokonany – SALA SŁAWY');
 const ma = await strona.evaluate(() => [...window.KULFONY2.G.druzyna, ...window.KULFONY2.G.skrzynka].map(m => m.id));

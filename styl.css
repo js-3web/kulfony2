@@ -53,8 +53,9 @@ kbd { background: var(--krawedz); border: 1px solid #2f5d50; border-radius: 4px;
 .dymek.tytul { z-index: 1; }
 @keyframes mrug { 50% { opacity: 0; } }
 .mrug { animation: mrug 1s steps(2) infinite; }
-.menu { position: absolute; right: 2%; bottom: calc(3% + 21% + 10px); min-width: 30%; max-width: 60%; max-height: 70%; overflow: auto; background: var(--papier); color: var(--tekst);
+.menu { position: absolute; right: 2%; bottom: calc(3% + 21% + 10px); min-width: 30%; max-width: 60%; max-height: 70%; overflow: hidden; display: flex; flex-direction: column; background: var(--papier); color: var(--tekst);
   border: 4px solid var(--ramka); border-radius: 8px; padding: 8px 10px; font: 700 clamp(13px, 1.7vw, 19px)/1.3 var(--mono); box-shadow: 0 4px 0 #0005; z-index: 2; }
+.menu-lista { overflow: auto; min-height: 0; flex: 0 1 auto; }   /* przewija się tylko lista – opis i karta zostają na miejscu */
 .menu.dwie .menu-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .menu.start { top: 3%; bottom: auto; min-width: 24%; }
 .menu.szerokie { min-width: 46%; }
@@ -64,9 +65,28 @@ kbd { background: var(--krawedz); border: 1px solid #2f5d50; border-radius: 4px;
 .menu-poz { padding: 6px 8px 6px 26px; position: relative; border-radius: 4px; cursor: pointer; white-space: nowrap; }
 .menu-poz.wybrana::before { content: "▶"; position: absolute; left: 6px; }
 .menu-poz.wybrana { background: #f8e8a0; }
-.menu-info { border-top: 2px dashed #c8c0a8; margin-top: 6px; padding-top: 6px; font-size: 0.8em; color: #504838; white-space: normal; }
-.menu-podglad { display: flex; justify-content: center; margin-bottom: 4px; }
+.menu-info { border-top: 2px dashed #c8c0a8; margin-top: 6px; padding-top: 6px; font-size: 0.8em; color: #504838; white-space: normal; flex: none;
+  width: 0; min-width: 100%; }   /* opis nie poszerza menu: szerokość wyznacza lista, więc menu nie zmienia rozmiaru przy chodzeniu góra/dół */
+.menu-karta { flex: none; width: 0; min-width: 100%; margin-bottom: 6px; }
+.menu.kulfon-wybor { min-width: 58%; max-height: 74%; }
+.menu-podglad { flex: none; display: flex; justify-content: center; margin-bottom: 4px; }
 canvas.piksele { image-rendering: pixelated; display: block; }
+
+/* karta Kulfona – podgląd statystyk i formy ewolucji */
+.karta { display: flex; gap: 12px; align-items: center; padding: 6px 8px; border: 3px solid #d8d0b8; border-radius: 8px; background: #fffbe8; font-size: 0.82em; line-height: 1.3; }
+.karta canvas { flex: none; }
+.karta-prawa { flex: 1; min-width: 0; }
+.karta-prawa > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.karta-naglowek { display: flex; gap: 8px; align-items: center; font-size: 1.1em; }
+.karta-naglowek .typ { margin: 0; }
+.karta-naglowek .lvl { margin-left: auto; }
+.typ.legenda { background: #a070d0; }
+.karta-ewo, .karta-ruchy { color: #605840; }
+.karta-staty { display: grid !important; grid-template-columns: auto 1fr auto; gap: 1px 8px; align-items: center; margin: 3px 0; }
+.karta-pasek { height: 8px; background: #e0d8c0; border-radius: 4px; overflow: hidden; }
+.karta-pasek-w { height: 100%; background: #e08a30; }
+.druzyna-karta { margin-top: 10px; }
+.druzyna-karta .karta { font-size: 0.9em; }
 
 /* paski PŻ i PD */
 .pz { display: flex; align-items: center; gap: 6px; height: 14px; background: #404040; border: 2px solid var(--ramka); border-radius: 7px; padding: 0 3px 0 0; overflow: hidden; }
@@ -107,7 +127,7 @@ canvas.piksele { image-rendering: pixelated; display: block; }
 .staty { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 14px; margin-top: 6px; }
 .typ { display: inline-block; padding: 1px 8px; border-radius: 6px; color: #fff; font-size: 0.85em; margin: 4px 0; background: #888; }
 .typ-OGIEŃ { background: #e06030; } .typ-WODA { background: #3080e0; } .typ-TRAWA { background: #40a040; } .typ-NORMALNY { background: #908870; }
-.typ-LATAJĄCY { background: #7090e0; } .typ-ROBAL { background: #90a020; } .typ-ZIEMNY { background: #b08040; }
+.typ-LATAJĄCY { background: #7090e0; } .typ-ROBAL { background: #90a020; } .typ-ZIEMNY { background: #b08040; } .typ-KAMIEŃ { background: #8a8070; } .typ-LÓD { background: #50b8d0; } .typ-MROK { background: #504070; } .typ-WRÓŻKA { background: #e070b0; } .typ-SMOK { background: #6050d0; }
 .deks-siatka { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 52vh; overflow-y: auto; padding-right: 4px; }
 .deks-poz { border: 3px solid #d8d0b8; border-radius: 8px; padding: 4px; display: flex; flex-direction: column; align-items: center; font-size: 0.8em; }
 .deks-poz.wybrana { border-color: var(--ramka); background: #f8e8a0; }
