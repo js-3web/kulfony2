@@ -72,7 +72,7 @@ export const LIDERZY = {
 
 LIDERZY.bogdan = {
   odznaka: 'odznaka_ognia',
-  trener: { imie: 'KOWAL BOGDAN', kd: 3200, druzyna: [['dymek', 37], ['lawosz', 38], ['zarogad', 40]],
+  trener: { imie: 'KOWAL BOGDAN', kd: 3200, druzyna: [['dymek', 36], ['lawosz', 37], ['zarogad', 38]],
     przegrana: ['KOWAL BOGDAN: Ho, ho! Twardszy jesteś niż moje kowadło!'], wygrana: ['KOWAL BOGDAN: Za wcześnie wyjąłeś żelazo z ognia. Wróć, gdy się zahartujesz!'] },
   przed: ['KOWAL BOGDAN: Zgasiliście laboratorium w Hrubieszawie? Słyszałem, słyszałem!', 'Pod Kalderą NOWOKULF wierci w stronę śpiącego smoka. Ja tam nie wejdę – kolano. Ale ty możesz.', 'Najpierw jednak pokaż, ile w tobie ognia. Walczymy o ODZNAKĘ OGNIA!'],
   po: ['KOWAL BOGDAN: Masz ODZNAKĘ OGNIA. Strażnik wulkanu cię przepuści.', 'W Kalderze stoją trzy stare POCHODNIE. Zapali je tylko Kulfon ognisty – ŻARZYK z pustkowi się nada.', 'Gdy zapłoną wszystkie trzy, smok się obudzi i sam przegoni złodziei. Tak mówi legenda.'],
@@ -145,7 +145,7 @@ export const TRENER_ROZA2 = { imie: 'KIEROWNICZKA ROZA', kd: 2400, druzyna: [['g
 
 LIDERZY.zenon = {
   odznaka: 'odznaka_szczytu',
-  trener: { imie: 'MISTRZ GÓR ZENON', kd: 4000, druzyna: [['sokolik', 46], ['elfira', 47], ['kozioron', 48]],
+  trener: { imie: 'MISTRZ GÓR ZENON', kd: 4000, druzyna: [['sokolik', 45], ['elfira', 46], ['kozioron', 46]],
     przegrana: ['MISTRZ GÓR ZENON: Wszedłeś na mój szczyt. Pierwszy od trzydziestu lat!'], wygrana: ['MISTRZ GÓR ZENON: Góry uczą pokory. Wróć, gdy złapiesz oddech.'] },
   przed: ['MISTRZ GÓR ZENON: Smok, mamut… a teraz orzeł. Zbierasz legendy jak znaczki?', 'Na Orlim Gnieździe dr Klonowski zamknął ORROSA w klatce. Kto tam pójdzie, musi być naprawdę silny.', 'Sprawdźmy, czy jesteś gotów. Walczymy o ODZNAKĘ SZCZYTU – ostatnią z ośmiu!'],
   po: ['MISTRZ GÓR ZENON: Masz ODZNAKĘ SZCZYTU. Masz wszystkie osiem! Góral przepuści cię na Orle Gniazdo.', 'Doktor nie będzie sam. Na szczycie walczy się we dwóch – weź brata, jeśli możesz.', 'A jak nie… góry czasem przysyłają pomoc. Zobaczysz.'],
@@ -180,7 +180,7 @@ export const LIGA_FLAGI = ['liga_1', 'liga_2', 'liga_3', 'liga_4', 'liga_5'];
 
 LIDERZY.mlody_jarek = {
   odznaka: 'odznaka_metropolii',
-  trener: { imie: 'MŁODY JAREK', kd: 2600, druzyna: [['golabek', 29], ['gackor', 29], ['puszek', 32]],
+  trener: { imie: 'MŁODY JAREK', kd: 2600, druzyna: [['golabek', 29], ['gackor', 29], ['puszek', 30]],
     przegrana: ['MŁODY JAREK: Ha! Pokonaliście nawet PUSZKA! Tego jeszcze nikt nie zrobił!'], wygrana: ['MŁODY JAREK: PUSZEK jest mały, ale wariat. Wróćcie silniejsi!'] },
   warunek: { flaga: 'puszek_zlapany', tekst: ['MŁODY JAREK: Hej! Widziałeś małego biało-czarnego psa?', 'To PUSZEK – znowu mi zwiał! Lubi się bawić w berka po całym parku.', 'Pomóż mi go złapać, a potem zawalczymy o ODZNAKĘ METROPOLII. Uczciwie!'] },
   przed: ['MŁODY JAREK: Złapałeś PUSZKA! Dzięki, stary.', 'Dziwna sprawa… Obudziłem się w tym parku tydzień temu. Pamiętam tylko szare kombinezony i błysk maszyny.', 'Ludzie mówią, że jestem tu liderem. No to jestem! Walczymy o ODZNAKĘ METROPOLII!'],
