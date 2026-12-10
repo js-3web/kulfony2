@@ -464,7 +464,14 @@ async function grajBezInternetu() {
     if (c < 0 || opcje[c] === 'WRÓĆ') return false;
     try {
       if (c < zapisy.length) { const r = wczytaj(zapisy[c].imie, mag); G = r.G; for (const u of r.uwagi) await Okna.mow(u); return true; }
-      if (opcje[c] === 'NOWA GRA') { const imie = await podajImie(); if (!imie) continue; G = nowyStan(imie); G.flagi.nowa = 1; return true; }
+      if (opcje[c] === 'NOWA GRA') {
+        const imie = await podajImie(); if (!imie) continue;
+        // 2.15.1: to samo imię = nadpisanie starej gry – najpierw pytamy (NIE jest pierwsze, żeby dwa A niczego nie skasowały)
+        const stara = zapisy.find(z => String(z.imie).toUpperCase() === imie);
+        if (stara && await Okna.wybierz(['NIE, WRÓĆ', 'TAK, ZACZNIJ OD NOWA'], { tytul: 'Gra ' + imie + ' już jest' + (stara.uszkodzony ? '' : ' (Kulfony: ' + stara.kulfony + ', ' + Math.floor(stara.czas / 60) + ' min)') + '. Skasować ją i zacząć od nowa?', anuluj: false }) !== 1) continue;
+        if (stara) try { pobierz(imie.toLowerCase() + '-kulfony2-stary-zapis.json', doPliku(wczytaj(imie, mag).G)); } catch (e) {}   // kopia starej gry w Pobranych – na wszelki wypadek
+        G = nowyStan(imie); G.flagi.nowa = 1; return true;
+      }
       const t = await wczytajPlik(); if (!t) continue;
       const r = zPliku(t); G = r.G; for (const u of r.uwagi) await Okna.mow(u);
       zapisz(G, mag); await Okna.mow('Wczytano zapis gracza ' + G.imie + '.'); return true;
