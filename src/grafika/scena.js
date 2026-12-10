@@ -49,6 +49,22 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     swiat.add(p.root); return p;
   }
 
+  // MILUCH (2.14): zielono-biała peleryna Franka – jeden płaski kawałek z teksturą pasów (1 wywołanie rysowania).
+  // Grupa obraca się z kierunkiem postaci; płachta zaczepiona przy szyi, dół odchylony do tyłu i faluje (klatka()).
+  let teksturaPeleryny = null;
+  function peleryna(p) {
+    if (p.pel) return;
+    if (!teksturaPeleryny) {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+      for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#f8f8f8' : '#30a848'; x.fillRect(i * 64 / 6, 0, 64 / 6 + 1, 64); }
+      teksturaPeleryny = new THREE.CanvasTexture(c); teksturaPeleryny.colorSpace = THREE.SRGBColorSpace; teksturaPeleryny.magFilter = THREE.NearestFilter;
+    }
+    const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), new THREE.MeshLambertMaterial({ map: teksturaPeleryny, side: THREE.DoubleSide }));
+    m.position.set(0, -0.21, 0); m.castShadow = true; g.add(m); g.position.set(0, 0.5, 0); g.rotation.order = 'YXZ'; g.userData.z = -0.17;
+    p.root.add(g); p.pel = g;
+  }
+  function bezPeleryny(p) { if (!p.pel) return; p.root.remove(p.pel); p.pel.children[0].geometry.dispose(); p.pel.children[0].material.dispose(); p.pel = null; }
+
   // łódka pod graczem na mapach „morze”
   function lodka(p) {
     if (!mapa || !mapa.morze || p.lodka) return;
@@ -98,6 +114,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       if (id === 'gracz' && s.paleta && p.paletaKlucz !== s.paleta.join()) {   // wygląd gracza (kolor stroju, tata)
         swiat.remove(p.root); const n = nowaPostac({ paleta: s.paleta }); n.paletaKlucz = s.paleta.join(); lodka(n); postacie.set('gracz', n); ustawJedna(n, s);
       }
+      if (id === 'gracz') { const q = postacie.get('gracz'); if (s.peleryna && !q.pel) { peleryna(q); ustawJedna(q, s); } else if (!s.peleryna && q.pel) bezPeleryny(q); }
     }
     const g = stan.gracz; if (g) { cel.x += (g.fx - cel.x) * 0.12; cel.z += (g.fy - cel.z) * 0.12; if (!cel.ok) { cel.set(g.fx, 0, g.fy); cel.ok = true; } }
   }
@@ -133,9 +150,10 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     for (const o of lista) {
       sa.add(o.id);
       let w = inni.get(o.id);
-      if (!w || w.klucz !== o.paleta.join() + o.imie) {
+      if (!w || w.klucz !== o.paleta.join() + o.imie + !!o.peleryna) {
         if (w) { swiat.remove(w.p.root); if (w.k) swiat.remove(w.k.root); }
-        w = { klucz: o.paleta.join() + o.imie, p: nowaPostac({ paleta: o.paleta }), k: null, kId: null };
+        w = { klucz: o.paleta.join() + o.imie + !!o.peleryna, p: nowaPostac({ paleta: o.paleta }), k: null, kId: null };
+        if (o.peleryna) peleryna(w.p);
         w.p.root.add(etykieta(o.imie, o.kolorImienia)); inni.set(o.id, w);
       }
       const kid = o.kulfon ? o.kulfon.id : null;
@@ -156,6 +174,10 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     const bokiem = s.kier === 'left' || s.kier === 'right';
     if (p.przod) { p.przod.visible = !bokiem; p.bok.visible = bokiem; p.cialo.rotation.y = KAT[s.kier] + (bokiem ? Math.PI / 2 : 0); }
     else p.cialo.rotation.y = KAT[s.kier] + (p.bokiem ? Math.PI / 2 : 0);
+    if (p.pel) {   // peleryna za plecami: obracamy z kierunkiem, przy chodzeniu mocniej powiewa
+      const k = KAT[s.kier]; p.pel.rotation.y = k; p.pel.position.x = Math.sin(k) * p.pel.userData.z; p.pel.position.z = Math.cos(k) * p.pel.userData.z;
+      p.pel.position.y = 0.5 + p.cialo.position.y; p.pel.rotation.x = (s.idzie ? 0.5 : 0.18) + Math.sin(czas * (s.idzie ? 9 : 2.5) + s.fx) * (s.idzie ? 0.15 : 0.06);
+    }
   }
   // Emotka (serduszko, machanie…) nad głową postaci: id = 'gracz' albo id innego gracza
   async function emotka(id, znak) {

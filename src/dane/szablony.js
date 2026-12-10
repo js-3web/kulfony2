@@ -121,6 +121,10 @@ Object.assign(TPL, {
   swinka: sym(['........', '........', '........', '........', '..cc....', '.kcaaaaa', '.kaaaaaa', 'kaawkaaa',
     'kaakkaaa', 'kaaaaaak', 'kccaaabb', 'kaabbbbb', 'kabbbbbb', 'kabbbbbb', '.kbbbbbb', '..kckkkk'])
 });
+// GNIAZDO MEWEK (2.14) – a/b plecionka z patyków, c/d pasy MILUCHA (zielony/biały) wystające z gniazda
+TPL.gniazdo = ['................', '................', '................', '................', '................', '................', '................',
+  '.....cdcdc......', '....cdcdcdc.....', '..kkkcdcdckkkk..', '.kbababababababk', 'kabababababababk', 'kbababababababak', '.kababababababk.', '..kkkkkkkkkkkk..', '................'];
+TPL.gniazdo_puste = TPL.gniazdo.map(r => r.replace(/[cd]/g, '.'));   // to samo gniazdo bez peleryny
 // ten sam CHRUMAS, ale śpi – zamknięte oczy (kreski)
 TPL.swinka_spi = TPL.swinka.map((r, i) => i === 7 ? 'kaaaaaaaaaaaaaak' : i === 8 ? 'kakkkaaaaaakkkak' : r);
 

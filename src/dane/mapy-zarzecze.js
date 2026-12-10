@@ -261,6 +261,11 @@ export const MAPY_ZARZECZA = {
       { id: 'chrumas_spi', x: 11, y: 1, kier: 'down', szablon: 'swinka_spi', paleta: ['#c88a4a', '#f8f0e0', '#f0a0a0'], rozmiar: 3.6, spi: true, zapora: true,
         ukryj: 'chrumas_obudzony', skrypt: 'spiacyChrumas' },
       { id: 'kuba', x: 14, y: 2, kier: 'left', wyglad: 'chlopiec', skrypt: 'kubaChrumas' },
+      // 2.14: gniazdo mewek – tu wiatr zanosi pelerynę MILUCHA Franka
+      { id: 'gniazdo_mewek', x: 28, y: 1, kier: 'down', szablon: 'gniazdo', paleta: ['#8a6038', '#c09060', '#30a848', '#f8f8f8'], rozmiar: 0.9, skrypt: 'gniazdoMewek', ukryj: 'miluch' },
+      { id: 'gniazdo_puste', x: 28, y: 1, kier: 'down', szablon: 'gniazdo_puste', paleta: ['#8a6038', '#c09060', '#30a848', '#f8f8f8'], rozmiar: 0.9, skrypt: 'gniazdoMewek', wymaga: 'miluch' },
+      { id: 'mewka_straz1', x: 27, y: 1, kier: 'right', szablon: 'bird', paleta: ['#f0f0f0', '#a0a8b0', '#f8c030'], skrypt: 'mewkaStraz' },
+      { id: 'mewka_straz2', x: 29, y: 1, kier: 'left', szablon: 'bird', paleta: ['#f0f0f0', '#a0a8b0', '#f8c030'], skrypt: 'mewkaStraz' },
       { id: 'plazowicz', x: 8, y: 9, kier: 'right', wyglad: 'chlopiec', trener: { imie: 'PLAŻOWICZ TOMEK', wzrok: 4, druzyna: [['piaskus', 17], ['krabek', 17]], kd: 400,
           zaczepka: ['TOMEK: Hej! Zasłaniasz mi słońce! Walka!'], przegrana: ['TOMEK: Dobra, idę się opalać dalej.'] },
         poWalce: ['TOMEK: W Portowie Bosman Ryś robi regaty. Kto go przegoni na wodzie, ten może walczyć o odznakę!'] },
@@ -302,7 +307,7 @@ export const MAPY_ZARZECZA = {
     tabliczki: { '8,1': ['PORTOWO – miasto rybaków.', 'PRZYSTAŃ BOSMANA RYSIA – niebieski dach.', '→ POMOST: kuter na WYSPĘ MGIEŁ (tylko z ODZNAKĄ FALI).'] },
     spotkania: { szansa: 0.1, lista: [['mewka', 17, 19, 50], ['krabek', 17, 19, 30], ['piaskus', 17, 19, 20]] },
     npc: [
-      { id: 'rybak_portowo', x: 17, y: 9, kier: 'up', wyglad: 'rybak', mowi: ['RYBAK: Kuter „Radzynianka” to najszybsza łódź w Portowie.', 'Bosman Ryś pożycza go tylko tym, którzy pokonają go w regatach i w walce!'] },
+      { id: 'rybak_portowo', x: 17, y: 9, kier: 'up', wyglad: 'rybak', skrypt: 'rybakPortowo', mowi: ['RYBAK: Kuter „Radzynianka” to najszybsza łódź w Portowie.', 'Bosman Ryś pożycza go tylko tym, którzy pokonają go w regatach i w walce!'] },
       { id: 'mewa_turysta', x: 9, y: 13, kier: 'right', wyglad: 'chlopiec', trener: { imie: 'TURYSTA JUREK', wzrok: 3, druzyna: [['mewka', 18], ['rechotas', 19]], kd: 440,
           zaczepka: ['JUREK: MEWKA ukradła mi frytki! Muszę się na kimś wyżyć! Walka!'], przegrana: ['JUREK: Nie dość, że bez frytek, to jeszcze przegrałem…'] },
         poWalce: ['JUREK: Bosman Ryś walczy KULFONAMI WODNYMI. Przyda się coś TRAWIASTEGO.'] }
