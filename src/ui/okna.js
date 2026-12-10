@@ -216,7 +216,7 @@ export async function plecak(G, wWalce) {
     const id = ids[c], p = PRZEDMIOTY[id];
     if (p.lapie) { if (!wWalce) { await mow('KULFOKULĘ rzuca się w walce z dzikim Kulfonem.'); continue; } return { id }; }
     if (p.leczy || p.ozywia) { const cel = await druzyna(G, 'cel'); if (cel < 0) continue; return { id, cel }; }
-    if (p.przysmak) { if (!wWalce) { await mow('Mniam… ale to nie dla ciebie! Ktoś inny przepada za MARCHEWKĄ. Poczęstuj go – w walce albo gdy zaśnie na drodze.'); continue; } return { id }; }
+    if (p.przysmak) { if (!wWalce) { await mow(id === 'ryba' ? 'Fuj, surowa ryba! Ale ktoś na pewno by się na nią połakomił… Ktoś, kto ma dziób?' : 'Mniam… ale to nie dla ciebie! Ktoś inny przepada za MARCHEWKĄ. Poczęstuj go – w walce albo gdy zaśnie na drodze.'); continue; } return { id }; }
   }
 }
 

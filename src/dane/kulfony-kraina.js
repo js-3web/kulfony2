@@ -148,5 +148,7 @@ export const NOWE_PRZEDMIOTY = {
   ozywiacz: { nazwa: 'OŻYWIACZ', cena: 1500, opis: 'Budzi zemdlonego Kulfona (połowa PŻ).', ozywia: 0.5, od: 'odznaka_fali' },
   // 2.13 – przysmak Chrumasów; sprzedaje go tylko warzywniak w Skałkowie
   marchewka: { nazwa: 'MARCHEWKA', biernik: 'MARCHEWKĘ', cena: 50, opis: 'Chrupiąca marchew z warzywniaka. Podobno ktoś za nią przepada…', przysmak: true, tylkoWarzywniak: true },
+  // 2.14 – od rybaka z Portowa; mewki oddadzą za nią pelerynę MILUCHA
+  ryba: { nazwa: 'ŚWIEŻA RYBA', biernik: 'ŚWIEŻĄ RYBĘ', cena: 0, opis: 'Pachnie morzem na kilometr. Mewki by za nią oszalały!', przysmak: true },
   zlotakula: { nazwa: 'ZŁOTA KULA', biernik: 'ZŁOTĄ KULĘ', cena: 0, opis: 'Nagroda profesora. Łapie każdego dzikiego Kulfona za pierwszym razem.', lapie: 255 }
 };

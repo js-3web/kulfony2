@@ -6,7 +6,7 @@ import { Dzwiek } from '../dzwiek.js';
 
 const MAPA = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Space: 'a', KeyZ: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', Enter: 'start', KeyM: 'cisza', KeyF: 'fps',
-  KeyQ: 'emo', KeyG: 'bog', KeyU: 'ukryj', KeyP: 'panel', KeyO: 'obowiazki', KeyT: 'czat',   // Q – pomachaj; G, U, P – tylko tata; O – obowiązki; T – czat
+  KeyQ: 'emo', KeyG: 'bog', KeyU: 'ukryj', KeyP: 'panel', KeyO: 'obowiazki', KeyT: 'czat', KeyL: 'leczenie',   // Q – pomachaj; G, U, P – tylko tata; O – obowiązki; T – czat; L – leczenie MILUCHEM / CHRUMASEM
   Digit0: 'k0', Digit1: 'k1', Digit2: 'k2', Digit3: 'k3', Digit4: 'k4', Digit5: 'k5', Digit6: 'k6', Digit7: 'k7', Digit8: 'k8', Digit9: 'k9' };   // tata w podglądzie: oczami gracza 1–9, 0 – swobodnie
 const KIERUNKI = ['up', 'down', 'left', 'right'];
 
