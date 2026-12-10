@@ -109,6 +109,28 @@ ok((await F.strona.evaluate(() => window.KULFONY2.G.kd)) > kdPrzed, 'wygrana z t
 await panel(J, 'WYDARZENIA…', '2× PD'); await zamknij(J);
 ok(await czekajNa(F, /PODWÓJNE PD/), 'FRANEK widzi: TATA włączył PODWÓJNE PD');
 
+// --- 3b. menu wyboru Kulfona (prezent): karta ze statystykami i formą ewolucji, stała szerokość menu ---
+await panel(J, 'GRACZE…', 'FRANEK', 'PREZENT…', 'KULFON…');
+{
+  const wymiary = [];
+  for (let i = 0; i < 6; i++) { wymiary.push(await J.strona.evaluate(() => { const r = document.querySelector('.menu').getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); })); await J.strona.keyboard.press('ArrowDown'); await J.czekaj(120); }
+  ok(new Set(wymiary).size === 1, 'menu wyboru Kulfona nie zmienia rozmiaru przy chodzeniu w dół (' + wymiary[0] + ')');
+  const karta = await J.strona.evaluate(() => (document.querySelector('.menu .karta') || {}).innerText || '');
+  ok(/Forma \d z \d|Jedyna forma/.test(karta) && /ATAK/.test(karta), 'karta Kulfona pokazuje formę ewolucji i statystyki');
+  await J.strona.keyboard.press('Space'); await J.czekaj(400);
+  const karta2 = await J.strona.evaluate(() => (document.querySelector('.menu .karta') || {}).innerText || '');
+  ok(/Lv 5/.test(karta2), 'przy wyborze poziomu karta pokazuje statystyki na tym poziomie');
+}
+await zamknij(J);
+// panel taty: opis pod menu nie zmienia jego rozmiaru
+await J.strona.bringToFront(); await J.strona.keyboard.press('KeyP'); await J.czekaj(500);
+{
+  const wymiary = [];
+  for (let i = 0; i < 8; i++) { wymiary.push(await J.strona.evaluate(() => { const r = document.querySelector('.menu').getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); })); await J.strona.keyboard.press('ArrowDown'); await J.czekaj(120); }
+  ok(new Set(wymiary).size === 1, 'PANEL TATY ma stały rozmiar przy chodzeniu góra/dół (' + [...new Set(wymiary)].join(', ') + ')');
+}
+await zamknij(J);
+
 // --- 4. czat ---
 await J.strona.bringToFront(); await J.strona.keyboard.press('KeyT'); await J.czekaj(600);
 await J.strona.keyboard.press('Space'); await J.czekaj(300); await J.opcja('NAPISZ');

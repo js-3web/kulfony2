@@ -754,3 +754,13 @@ test('Chrumas: TOWARZYSZ na stałe tylko dla TYMKA i tylko po złapaniu CHRUMASA
   const F = nowyStan('FRANEK'); F.druzyna.push(stworzKulfona('zarus', 20)); F.zlapane.chrumas = 1; F.flagi.towarzysz = 'chrumas';
   assert.equal(towarzyszDostepny(F), false); assert.equal(kulfonZaGraczem(F), 'zarus', 'u Franka opcji nie ma');
 });
+test('menu: linia ewolucji do opisu „forma 2 z 3”', async () => {
+  const { liniaEwolucji } = await import('../src/dane/kulfony.js');
+  assert.deepEqual(liniaEwolucji('zarowiec'), ['zarus', 'zarowiec', 'zarogrom']);
+  assert.deepEqual(liniaEwolucji('zarus'), liniaEwolucji('zarogrom'), 'ta sama linia z każdej formy');
+  for (const id of Object.keys(GATUNKI)) {
+    const l = liniaEwolucji(id);
+    assert.ok(l.includes(id) && l.length <= 3, id + ': ' + l.join('→'));
+    assert.equal(l.indexOf(id) + 1, GATUNKI[id].forma, id + ': numer formy zgodny z G.forma');
+  }
+});

@@ -117,4 +117,10 @@ for (const [id, g] of Object.entries(GATUNKI)) {
     g.szablonBazowy = g.szablon; g.szablon = klucz;
   }
 }
+// Cała linia ewolucji danego Kulfona, np. ['zarus', 'zarowiec', 'zarogon'] – do opisu „forma 2 z 3” w menu.
+export function liniaEwolucji(id) {
+  let p = id; while (poprzednik[p]) p = poprzednik[p];
+  const l = [p]; while (GATUNKI[l[l.length - 1]].ewo) l.push(GATUNKI[l[l.length - 1]].ewo[1]);
+  return l;
+}
 DEKS.splice(0, DEKS.length, ...Object.keys(GATUNKI).sort((a, b) => GATUNKI[a].nr - GATUNKI[b].nr));
