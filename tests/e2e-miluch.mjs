@@ -60,14 +60,16 @@ const opcja = tekst => strona.locator('.menu-poz', { hasText: tekst }).last();
 async function kliknij(tekst) {
   for (let i = 0; i < 80; i++) {
     if (await opcja(tekst).isVisible()) { await opcja(tekst).dispatchEvent('pointerdown'); await czekaj(350); return true; }
-    if (!(await strona.locator('.menu-poz').first().isVisible().catch(() => false))) await strona.keyboard.press('Space');
+    const pisze = await strona.evaluate(() => { const d = document.querySelector('.dymek-dalej'); return !!d && d.style.visibility === 'hidden'; });   // tekst jeszcze się „pisze” – czekamy, żeby go nie przeskoczyć
+    if (!pisze && !(await strona.locator('.menu-poz').first().isVisible().catch(() => false))) await strona.keyboard.press('Space');
     await czekaj(150);
   }
   throw new Error('Nie ma opcji ' + tekst);
 }
 // spacja, aż na ekranie pojawi się tekst
 async function spacjaDo(re) {
-  for (let i = 0; i < 60; i++) { if (re.test(await strona.evaluate(() => document.body.innerText))) return true; if (!(await strona.locator('.menu-poz').first().isVisible().catch(() => false))) await strona.keyboard.press('Space'); await czekaj(150); }
+  for (let i = 0; i < 60; i++) { if (re.test(await strona.evaluate(() => document.body.innerText))) return true; const pisze = await strona.evaluate(() => { const d = document.querySelector('.dymek-dalej'); return !!d && d.style.visibility === 'hidden'; });   // tekst jeszcze się „pisze” – czekamy, żeby go nie przeskoczyć
+    if (!pisze && !(await strona.locator('.menu-poz').first().isVisible().catch(() => false))) await strona.keyboard.press('Space'); await czekaj(150); }
   return false;
 }
 
