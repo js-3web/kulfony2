@@ -103,6 +103,15 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - **CHRUMAS Tymka** ma tę samą umiejętność: po złapaniu CHRUMASA klawisz L albo PRZYTUL CHRUMASA w menu START (decyzja Jarka 10.12).
 - Test: `node tests/e2e-miluch.mjs`.
 
+## Poprawki z przeglądu (2.15.1)
+- **Liga 2 na 2:** brat, który pomógł pokonać Czempiona, też zostaje CZEMPIONEM (prezenty, most, rewanże). Zapisy, które wcześniej utknęły, naprawiają się przy rozmowie z Czempionem.
+- Po bossach (asystentka, dr Klonowski) pomocnik dostaje te same teksty i postęp fabuły – nie musi walczyć drugi raz.
+- **OŻYWIACZ** działa w walce 2 na 2; przekąski (MARCHEWKA, RYBA) są tam odrzucane z komunikatem.
+- **Mniej nabijania poziomów przed Ligą:** po finale z dr. Klonowskim Kulfony, które nie walczyły, dostają połowę PD; dzikie Kulfony na Drodze Zwycięzców mają poziom 51–55.
+- Balans: ostatni Kulfon Młodego Jarka, Kowala Bogdana i Zenona jest niższy.
+- Gra bez internetu: NOWA GRA z imieniem, które już ma zapis, najpierw pyta i zapisuje starą grę do pliku.
+- Przywołanie przez tatę: syn zawsze trafia na wolne pole (nigdy w ścianę ani wodę).
+
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
 - Gra zapisuje się sama: po zmianie mapy, walce, leczeniu, przy zamknięciu karty. Jest też START → ZAPISZ.
@@ -155,6 +164,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Balans liderów: test symuluje po 150 walk „rozsądnego dziecka” (starter + 2 Kulfony z okolicy, 3 mikstury) z każdym liderem – każdy starter musi mieć ≥ 25% szans, a lider nie może być za łatwy (średnio ≤ 95%).
 - `tests/e2e-online.mjs` – trzy karty (FRANEK, TYMEK, TATA) na kanale lokalnym: widzą się, ruch brata, NPC taty znika, prezenty, niewidzialność, zapis „w chmurze”, podgląd taty. Prawdziwego Supabase test nie dotyka (adres `?siec=lokalna&konto=franek`).
 - `tests/e2e-tata.mjs` – funkcje taty: obowiązek (zgłoszenie → zaliczenie → bonus), walka z tatą, 2× PD, czat, przywołanie, wiadomość dla syna poza grą, przełączenie na podgląd, klawisz 1, STAN CHŁOPCÓW.
+- `tests/e2e-poprawki.mjs` – poprawki z przeglądu 2.15.1: bracia razem pokonują Czempiona 2 na 2 i OBAJ zostają Czempionami, przywołanie do ściany ląduje na wolnym polu, NOWA GRA z zajętym imieniem pyta przed nadpisaniem.
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Uruchomienie u siebie

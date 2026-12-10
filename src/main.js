@@ -25,7 +25,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.15.0';   // KULFONY 2: stałe menu, podmenu na wierzchu, podgląd statystyk i formy Kulfona (2.15.0)
+export const WERSJA = '2.15.1';   // KULFONY 2: poprawki z przeglądu – Liga 2 na 2, OŻYWIACZ, balans, zapis, przywołanie (2.15.1)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
