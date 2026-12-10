@@ -8,6 +8,7 @@ import { MAPY, WYGLAD } from '../dane/mapy.js';
 import { GATUNKI } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
 import { modelCzlowieka, modelKulfona, cienPod, paczka, szum, odcien } from './woksele.js';
+import { stworzEfekty } from './efekty.js';
 
 const KAT = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
 export const JAKOSCI = {
@@ -84,7 +85,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (id === kulfonId) return;
     const stary = postacie.get('kulfon'); if (stary) swiat.remove(stary.root);
     postacie.delete('kulfon'); kulfonId = id;
-    if (id) { const g = GATUNKI[id]; postacie.set('kulfon', nowaPostac({ szablon: g.szablon, paleta: g.paleta, kulfon: true, bokiem: g.szablon === 'caterpillar' })); }
+    if (id) { const g = GATUNKI[id]; postacie.set('kulfon', nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: 0.72 * (g.skala || 1), kulfon: true, bokiem: g.szablon === 'caterpillar' })); }
   }
 
   // stan = { id: { fx, fy, kier, idzie, widoczny } }
@@ -125,7 +126,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       if (kid !== w.kId) {
         if (w.k) swiat.remove(w.k.root);
         w.k = null; w.kId = kid;
-        if (kid && GATUNKI[kid]) { const g = GATUNKI[kid]; w.k = nowaPostac({ szablon: g.szablon, paleta: g.paleta, kulfon: true, bokiem: g.szablon === 'caterpillar' }); }
+        if (kid && GATUNKI[kid]) { const g = GATUNKI[kid]; w.k = nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: 0.72 * (g.skala || 1), kulfon: true, bokiem: g.szablon === 'caterpillar' }); }
       }
       ustawJedna(w.p, o);
       if (w.k) ustawJedna(w.k, o.kulfon);
@@ -180,8 +181,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   let tryb = 'swiat', W = null;
 
   function modelWalczacego(m, strona) {
-    const g = GATUNKI[m.id], grp = new THREE.Group(), model = modelKulfona(g.szablon, g.paleta, 1.5);
-    grp.add(model, cienPod(2.2)); grp.position.copy(stanowisko[strona]);
+    const g = GATUNKI[m.id], grp = new THREE.Group(), model = modelKulfona(g.szablon, g.paleta, 1.5 * (g.skala || 1));
+    grp.add(model, cienPod(2.2 * (g.skala || 1))); grp.userData.skala = g.skala || 1; grp.position.copy(stanowisko[strona]);
     grp.rotation.y = strona.startsWith('e') ? -0.45 : 0.55;
     if (W && W.dwa) grp.scale.setScalar(0.85);   // oba Kulfony lekko zwrócone do siebie, ale twarzą do kamery
     return grp;
@@ -197,10 +198,13 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const anim = [];
   function animuj(czasTrwania, fn) { return new Promise(res => anim.push({ t: 0, czas: czasTrwania, fn, res })); }
   const czekaj = s => animuj(s, () => {});
+  const efekty = stworzEfekty(arena, animuj);
+  // środek Kulfona na danym stanowisku (wyżej dla dużych form)
+  const srodek = strona => { const o = walczacy[strona], m = o && o.userData.skala || 1; return (o ? o.position : stanowisko[strona]).clone().setY(0.08 + 0.7 * m); };
 
   async function polecenie(typ, d = {}) {
-    if (typ === 'start') { W = d; tryb = 'walka'; stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
-    if (typ === 'koniec') { tryb = 'swiat'; W = null; kula.visible = false; return; }
+    if (typ === 'start') { efekty.wyczysc(); W = d; tryb = 'walka'; stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
+    if (typ === 'koniec') { tryb = 'swiat'; W = null; kula.visible = false; efekty.wyczysc(); return; }
     if (typ === 'wykrzyknik') {   // trener zauważył gracza: „!” nad głową
       const p = postacie.get(d.id); if (!p) return;
       const B = paczka(); B.add(0, 0.25, 0, 0.12, 0.34, 0.12, '#e03030'); B.add(0, 0, 0, 0.12, 0.1, 0.12, '#e03030');
@@ -211,18 +215,24 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (typ === 'trzesienie') { wstrzas = 1.2; return czekaj(1.2); }   // trzęsienie ziemi: kamera drży
     if (tryb !== 'walka' && typ !== 'nowyKulfon') return;
     const s = d.strona;
-    if (typ === 'wyslij') { const o = podmienWalczacego(s, d.m), sk = W.dwa ? 0.85 : 1; o.scale.setScalar(0.01); return animuj(0.35, k => o.scale.setScalar(Math.max(0.01, sk * k * (1 + 0.15 * Math.sin(k * Math.PI))))); }
+    if (typ === 'wyslij') { const o = podmienWalczacego(s, d.m), sk = W.dwa ? 0.85 : 1; o.scale.setScalar(0.01); efekty.wybuch(srodek(s), ['#ff4040', '#ffffff', '#ffe060'], 26, { sila: 2.6, g: 2, r: 0.08, zycie: 0.5 }); return animuj(0.35, k => o.scale.setScalar(Math.max(0.01, sk * k * (1 + 0.15 * Math.sin(k * Math.PI))))); }
     if (typ === 'powrot') { const o = walczacy[s]; if (!o) return; return animuj(0.25, k => o.scale.setScalar(Math.max(0.01, 1 - k))); }
     if (typ === 'atak') {
-      const o = walczacy[s]; if (!o) return; const start = stanowisko[s].clone(), cel2 = stanowisko[d.cel || (s.startsWith('p') ? 'e' : 'p')];
-      return animuj(0.36, k => { const q = Math.sin(k * Math.PI) * 0.45; o.position.lerpVectors(start, cel2, q * 0.6); o.position.y = start.y + Math.sin(k * Math.PI) * 0.4; });
+      const o = walczacy[s]; if (!o) return; const sc = d.cel || (s.startsWith('p') ? 'e' : 'p'), start = stanowisko[s].clone(), cel2 = stanowisko[sc];
+      const A = srodek(s), B = srodek(sc), wpad = !d.typ || d.typ === 'NORMALNY' || d.typ === 'LATAJĄCY' || d.typ === 'ROBAL';
+      // kontaktowe ataki: Kulfon wpada na przeciwnika; pozostałe: podskok i „wystrzał” (iskry, krople, liście…)
+      const ruch = animuj(0.36, k => { const q = Math.sin(k * Math.PI) * (wpad ? 0.45 : 0.12); o.position.lerpVectors(start, cel2, q * 0.6); o.position.y = start.y + Math.sin(k * Math.PI) * (wpad ? 0.4 : 0.25); });
+      if (wpad) await ruch;
+      await efekty.atak(d.typ || 'NORMALNY', A, B, d.moc === undefined ? 40 : d.moc);
+      return ruch;
     }
     if (typ === 'trafienie') {
       const o = walczacy[s]; if (!o) return; const x0 = stanowisko[s].x;
-      return animuj(0.45, k => { o.visible = Math.floor(k * 8) % 2 === 0; o.position.x = x0 + Math.sin(k * 40) * 0.08 * (1 - k); if (k >= 1) o.visible = true; });
+      efekty.trafienie(srodek(s), d.typ, d);
+      return animuj(d.e > 1 || d.kryt ? 0.6 : 0.45, k => { o.visible = Math.floor(k * 8) % 2 === 0; o.position.x = x0 + Math.sin(k * 40) * 0.08 * (1 - k); if (k >= 1) o.visible = true; });
     }
-    if (typ === 'status') { const o = walczacy[s]; if (!o) return; const sk = W.dwa ? 0.85 : 1; return animuj(0.4, k => o.scale.setScalar(sk * (1 + Math.sin(k * Math.PI * 2) * (d.w_gore ? 0.08 : -0.06)))); }
-    if (typ === 'mdleje') { const o = walczacy[s]; if (!o) return; const y0 = stanowisko[s].y; return animuj(0.5, k => { o.position.y = y0 - k * 1.6; o.scale.y = 1 - k * 0.5; }); }
+    if (typ === 'status') { const o = walczacy[s]; if (!o) return; efekty.status(srodek(s), d.w_gore); const sk = W.dwa ? 0.85 : 1; return animuj(0.4, k => o.scale.setScalar(sk * (1 + Math.sin(k * Math.PI * 2) * (d.w_gore ? 0.08 : -0.06)))); }
+    if (typ === 'mdleje') { const o = walczacy[s]; if (!o) return; efekty.kurz(srodek(s)); const y0 = stanowisko[s].y; return animuj(0.5, k => { o.position.y = y0 - k * 1.6; o.scale.y = 1 - k * 0.5; }); }
     if (typ === 'kula') {
       const o = walczacy.e, start = new THREE.Vector3(-3.5, 1.2, 3.5), koniec = stanowisko.e.clone().add(new THREE.Vector3(0, 0.25, 0));
       kula.visible = true; kula.position.copy(start);
@@ -231,18 +241,21 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       for (let i = 0; i < d.potrzasniecia; i++) { await czekaj(0.25); await animuj(0.35, k => { kula.rotation.z = Math.sin(k * Math.PI * 2) * 0.5; }); }
       await czekaj(0.3);
       if (!d.zlapany) { kula.visible = false; await animuj(0.25, k => o && o.scale.setScalar(Math.max(0.01, k))); }
-      else await animuj(0.5, k => { kula.position.y = koniec.y + Math.abs(Math.sin(k * Math.PI * 2)) * 0.15; });
+      else { efekty.gwiazdki(koniec.clone(), 40); await animuj(0.5, k => { kula.position.y = koniec.y + Math.abs(Math.sin(k * Math.PI * 2)) * 0.15; }); }
       return;
     }
     if (typ === 'ewolucja') {
       for (const x of STRONY) if (walczacy[x]) walczacy[x].visible = false; kula.visible = false;
       const stary = podmienWalczacego('p', d.m); stary.position.set(0, 0.08, -0.5); stary.rotation.y = 0.2;
       const g = GATUNKI[d.doId], nowy = new THREE.Group(); nowy.add(modelKulfona(g.szablon, g.paleta, 1.5), cienPod(2.2)); nowy.position.copy(stary.position); nowy.rotation.y = 0.2; nowy.visible = false; arena.add(nowy);
-      await animuj(2.4, k => { const szybko = Math.floor(k * k * 30) % 2 === 0; stary.visible = szybko; nowy.visible = !szybko; });
-      stary.visible = false; nowy.visible = true; arena.remove(stary); walczacy.p = nowy;
-      return animuj(0.5, k => nowy.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.2));
+      nowy.userData.skala = g.skala || 1;
+      // błyski coraz szybsze, stary i nowy na zmianę; dookoła słup światła i krążące iskry
+      await efekty.ewolucja(stary.position.clone().setY(0.6), 2.8, k => { const szybko = Math.floor(k * k * 30) % 2 === 0; stary.visible = szybko; nowy.visible = !szybko; stary.rotation.y = nowy.rotation.y = 0.2 + k * k * 12; });
+      stary.visible = false; nowy.visible = true; nowy.rotation.y = 0.2; arena.remove(stary); walczacy.p = nowy;
+      return animuj(0.7, k => nowy.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.25));
     }
-    if (typ === 'wygrana' || typ === 'poziom' || typ === 'pz') return;
+    if (typ === 'poziom') { const p = walczacy.p; if (p && p.visible) efekty.gwiazdki(srodek('p'), 34); return czekaj(0.2); }
+    if (typ === 'wygrana' || typ === 'pz') return;
   }
 
   // ---------------- jakość i FPS ----------------
@@ -285,7 +298,10 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     }
     if (tryb === 'walka') {
       for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + STRONY.indexOf(s)) * 0.03; }
+      efekty.klatka(dt);
       aKam.position.set(0.2, 4.4, 8.4); aKam.lookAt(0.1, 0.2, -1.0);
+      const w = efekty.wstrzas; if (w > 0) { aKam.position.x += Math.sin(czas * 61) * 0.14 * w; aKam.position.y += Math.cos(czas * 47) * 0.08 * w; }
+      aHemi.intensity = 2.0 + efekty.blysk * 2.5;
       renderer.render(arena, aKam);
       return;
     }

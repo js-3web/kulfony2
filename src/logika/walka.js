@@ -154,7 +154,7 @@ async function atak(W, s, idx, port) {
   if (await przytulony(W, s, A, port)) return;
   if (slot) slot.pp--;
   await port.mow(pre(W, s) + A.nazwa + ' używa: ' + r.nazwa + '!');
-  await port.anim('atak', { strona: s, typ: r.typ });
+  await port.anim('atak', { strona: s, typ: r.typ, moc: r.moc });
   if (rnd() * 100 >= r.cel) { await port.mow('Ale chybił!'); return; }
   if (r.przytul) return przytulas(W, s, sD, D, port);
   if (!r.moc) {
@@ -168,7 +168,7 @@ async function atak(W, s, idx, port) {
   const kryt = czyKryt(r);
   const { obr, e } = obrazenia(A, D, r, W.st[s].atk, W.st[sD].obr, kryt, 0.85 + rnd() * 0.15);
   if (e === 0) { await port.mow('To nie działa na ' + D.nazwa + '...'); return; }
-  await port.anim('trafienie', { strona: sD, e });
+  await port.anim('trafienie', { strona: sD, e, kryt, typ: r.typ });
   if (r.wariat && A.pz * 3 < A.maxpz) await port.mow(A.nazwa + ' jest mały, ale WARIAT! Bije podwójnie!');
   D.pz = Math.max(0, D.pz - obr);
   await port.anim('pz', { strona: sD });
