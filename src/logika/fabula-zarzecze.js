@@ -72,7 +72,7 @@ export const LIDERZY = {
 
 LIDERZY.bogdan = {
   odznaka: 'odznaka_ognia',
-  trener: { imie: 'KOWAL BOGDAN', kd: 3200, druzyna: [['dymek', 36], ['lawosz', 37], ['zarogad', 38]],
+  trener: { imie: 'KOWAL BOGDAN', kd: 3200, druzyna: [['dymek', 37], ['lawosz', 38], ['zarogad', 39]],
     przegrana: ['KOWAL BOGDAN: Ho, ho! Twardszy jesteś niż moje kowadło!'], wygrana: ['KOWAL BOGDAN: Za wcześnie wyjąłeś żelazo z ognia. Wróć, gdy się zahartujesz!'] },
   przed: ['KOWAL BOGDAN: Zgasiliście laboratorium w Hrubieszawie? Słyszałem, słyszałem!', 'Pod Kalderą NOWOKULF wierci w stronę śpiącego smoka. Ja tam nie wejdę – kolano. Ale ty możesz.', 'Najpierw jednak pokaż, ile w tobie ognia. Walczymy o ODZNAKĘ OGNIA!'],
   po: ['KOWAL BOGDAN: Masz ODZNAKĘ OGNIA. Strażnik wulkanu cię przepuści.', 'W Kalderze stoją trzy stare POCHODNIE. Zapali je tylko Kulfon ognisty – ŻARZYK z pustkowi się nada.', 'Gdy zapłoną wszystkie trzy, smok się obudzi i sam przegoni złodziei. Tak mówi legenda.'],
