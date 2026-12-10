@@ -50,15 +50,15 @@ export const Online = {
   stop() { clearInterval(this.zegar); if (this.kanal) this.kanal.zamknij(); this.kanal = null; this.aktywny = false; this.inni.clear(); this.odswiezNpc(); },
 
   jaTata() { return this.konto && this.konto.rola === 'tata'; },
-  mojeInfo() { const G = this.d.G(); return { u: this.konto.uid, imie: G ? G.imie : this.konto.imie, rola: this.konto.rola, stroj: G ? G.stroj : 0 }; },
+  mojeInfo() { const G = this.d.G(); return { u: this.konto.uid, imie: G ? G.imie : this.konto.imie, rola: this.konto.rola, stroj: G ? G.stroj : 0, pel: G && String(G.imie).toUpperCase() === 'FRANEK' && G.flagi.miluch ? 1 : 0 }; },
   paleta(o) { return o.rola === 'tata' ? WYGLAD.tata : (STROJE[o.stroj] || STROJE[0]).paleta; },
   ktosJest() { return this.inni.size > 0; },
 
   // ------------------------------------------------ obecność
   dolaczyl(k, info) {
     const o = this.inni.get(k);
-    if (o) { Object.assign(o, { imie: info.imie, rola: info.rola, stroj: info.stroj }); this.odswiezNpc(); return; }
-    this.inni.set(k, { imie: info.imie || '?', rola: info.rola, stroj: info.stroj || 0, mapa: null, x: 0, y: 0, fx: 0, fy: 0, kier: 'down', kolejka: [], kul: null });
+    if (o) { Object.assign(o, { imie: info.imie, rola: info.rola, stroj: info.stroj, pel: info.pel || 0 }); this.odswiezNpc(); return; }
+    this.inni.set(k, { imie: info.imie || '?', rola: info.rola, stroj: info.stroj || 0, pel: info.pel || 0, mapa: null, x: 0, y: 0, fx: 0, fy: 0, kier: 'down', kolejka: [], kul: null });
     if (info.rola !== 'tata' || !this.jaTata()) this.d.dymek(info.imie + ' jest w grze!');
     this.wyslijStan();   // nowy gracz od razu dowie się, gdzie jesteśmy
     this.odswiezNpc();
@@ -169,7 +169,7 @@ export const Online = {
     const lista = [];
     for (const [id, o] of this.inni) {
       if (o.mapa !== G.mapa) continue;
-      lista.push({ id, imie: o.imie, paleta: this.paleta(o), kolorImienia: o.rola === 'tata' ? '#f8c030' : '#ffffff',
+      lista.push({ id, imie: o.imie, paleta: this.paleta(o), peleryna: !!o.pel, kolorImienia: o.rola === 'tata' ? '#f8c030' : '#ffffff',
         fx: o.fx, fy: o.fy, kier: o.kier, idzie: o.idzie,
         kulfon: o.kul && o.kp ? { id: o.kul, fx: o.kp.fx, fy: o.kp.fy, kier: o.kp.kier, idzie: o.idzie, widoczny: Math.hypot(o.kp.fx - o.fx, o.kp.fy - o.fy) > 0.3 } : null });
     }

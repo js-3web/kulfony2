@@ -13,6 +13,7 @@ import { RUCHY } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
 import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
+import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, maPeleryne } from './logika/fabula-miluch.js';
 import { ustawLosowanie, wylecz } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
 import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzienTygodnia, walkaTaty, poziomGracza, TRUDNOSCI, opisZapisu } from './logika/rodzina.js';
@@ -24,7 +25,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.13.0';   // KULFONY 2: zagadka z CHRUMASEM (Legowisko Chrumasów, warzywniak, MARCHEWKA), towarzysz Tymka
+export const WERSJA = '2.14.0';   // KULFONY 2: MILUCH Franka wraca (zagadka z mewkami), leczenie MILUCHEM i CHRUMASEM
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -176,6 +177,7 @@ const port = {
     if (wynik === 'wygrana' && opt.flagi) for (const f of opt.flagi) G.flagi[f] = 1;
     return wynik;
   },
+  wyglad() { Online.zmienionoWyglad(); },   // np. MILUCH na ramionach – inni gracze też go widzą
   async leczenie() { Dzwiek.graj('leczenie'); $('blysk').classList.add('leczenie'); await new Promise(r => setTimeout(r, 1500)); $('blysk').classList.remove('leczenie'); Dzwiek.graj(MAPY[G.mapa].muzyka); },
   sklep: Okna.sklep,
   skrzynka: Okna.skrzynka,
@@ -224,6 +226,7 @@ function przesun(o, x, y, dt) {
 
 function poKroku() {
   if (Online.bog || zajety) return;   // tata w trybie boga: bez walk
+  if (wiatrPorwie(G)) return skrypt(() => SKRYPTY.wiatrMilucha(G, port));   // 2.14: wiatr porywa MILUCHA Franka
   const t = trenerWidzi(G);
   if (t) {
     const n = t.npc;
@@ -273,6 +276,7 @@ function aktualizujGre(dt) {
   if (zadania.length) return skrypt(async () => { while (zadania.length) await zadania.shift()(); });
   const kier = Sterowanie.kierunek();
   if (Sterowanie.wez('start')) return skrypt(menuStart);
+  if (Sterowanie.wez('leczenie') && umiejetnosc(G)) return skrypt(() => uzyjUmiejetnosci(G, port));   // L – MILUCH / CHRUMAS
   if (Sterowanie.wez('emo')) { if (Online.aktywny) Online.emotka('♥'); }
   if (Sterowanie.wez('obowiazki') && mamObowiazki()) return skrypt(ekranObowiazkow);
   if (Sterowanie.wez('czat') && rodzina) return skrypt(ekranCzatu);
@@ -309,7 +313,7 @@ function pilnujWyscigu() {
 
 function stanDoRysowania() {
   const podglad = Online.tryb === 'podglad';
-  const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza() } };
+  const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: maPeleryne(G) } };
   if (R.kulfon && !podglad && !MAPY[G.mapa].morze) s.kulfon = { fx: R.kulfon.fx, fy: R.kulfon.fy, kier: R.kulfon.kier, idzie: R.kulfon.idzie, widoczny: !(R.kulfon.x === G.x && R.kulfon.y === G.y && !R.idzie) };
   for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y, kier: n.kierTeraz || n.kier, widoczny: npcWidoczny(n, G) };
   return s;
@@ -319,7 +323,7 @@ function stanDoRysowania() {
 async function menuStart() {
   for (;;) {
     const ma = G.druzyna.length > 0;
-    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(towarzyszDostepny(G) ? ['TOWARZYSZ'] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
+    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(towarzyszDostepny(G) ? ['TOWARZYSZ'] : []), ...(umiejetnosc(G) ? [umiejetnosc(G).menu] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
     const c = await Okna.wybierz(opcje, { klasa: 'start', zapamietaj: 'start', startZamyka: true });
     const co = opcje[c];
     if (c < 0 || co === 'ZAMKNIJ') return;
@@ -339,6 +343,7 @@ async function menuStart() {
     }
     if (co === 'KULFODEKS') await Okna.kulfodeks(G);
     if (co === 'TOWARZYSZ') await wybierzTowarzysza();
+    if (umiejetnosc(G) && co === umiejetnosc(G).menu) await uzyjUmiejetnosci(G, port);
     if (co === 'ODZNAKI') await Okna.plansza(`<h1>ODZNAKI ZARZECZA: ${ileOdznak(G)} / 8</h1><ul class="odznaki">${ODZNAKI.map(o => G.flagi[o.flaga]
       ? `<li class="ma">★ ${o.nazwa} <small>${o.lider}, ${o.miasto}</small></li>` : `<li>☆ ??? <small>${o.miasto}</small></li>`).join('')}</ul><p class="mrug">naciśnij A</p>`);
     if (co === 'GRACZE') await listaGraczy();

@@ -754,3 +754,38 @@ test('Chrumas: TOWARZYSZ na stałe tylko dla TYMKA i tylko po złapaniu CHRUMASA
   const F = nowyStan('FRANEK'); F.druzyna.push(stworzKulfona('zarus', 20)); F.zlapane.chrumas = 1; F.flagi.towarzysz = 'chrumas';
   assert.equal(towarzyszDostepny(F), false); assert.equal(kulfonZaGraczem(F), 'zarus', 'u Franka opcji nie ma');
 });
+
+// ---------------------------------------------------------------- 2.14: MILUCH Franka wraca
+import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, maPeleryne, pozostalo } from '../src/logika/fabula-miluch.js';
+test('Miluch: wiatr porywa pelerynę Franka, mewki oddają ją za RYBĘ od rybaka (podpowiedzi stopniowane)', async () => {
+  const F = nowyStan('FRANEK'); F.mapa = 'nadmorski';
+  assert.equal(wiatrPorwie(F), true); const T = nowyStan('TYMEK'); T.mapa = 'nadmorski'; assert.equal(wiatrPorwie(T), false, 'u Tymka peleryny nie ma');
+  let p = port(); p.G = F; await SKRYPTY.wiatrMilucha(F, p);
+  assert.ok(F.flagi.miluch_porwany && p.teksty.some(t => /GNIAZDA/.test(t))); assert.equal(wiatrPorwie(F), false, 'tylko raz');
+  const gniazdo = MAPY.nadmorski.npc.find(n => n.id === 'gniazdo_mewek'), rybak = MAPY.portowo.npc.find(n => n.id === 'rybak_portowo');
+  for (let i = 0; i < 2; i++) { p = port([i]); p.G = F; await rozmowa(F, gniazdo, p); if (i === 1) assert.ok(p.teksty.some(t => /PORTOWA/.test(t) && /RYBY/.test(t)), 'po 2 próbach podpowiedź o rybach'); }
+  assert.ok(!F.flagi.miluch);
+  p = port(); p.G = F; await rozmowa(F, rybak, p); assert.equal(F.plecak.ryba, 1, 'rybak daje rybę za darmo');
+  p = port(); p.G = F; await rozmowa(F, rybak, p); assert.equal(F.plecak.ryba, 1, 'drugiej nie daje, gdy masz');
+  p = port([0]); p.G = F; let wyglad = 0; p.wyglad = () => wyglad++; await rozmowa(F, gniazdo, p);
+  assert.ok(F.flagi.miluch && maPeleryne(F) && wyglad === 1); assert.equal(F.plecak.ryba, 0);
+  // Tymek przy gnieździe i u rybaka: zwykłe teksty
+  p = port(); p.G = T; await rozmowa(T, rybak, p); assert.ok(!T.plecak.ryba && /Radzynianka/.test(p.teksty[0]));
+});
+test('Leczenie: MILUCH (Franek) i CHRUMAS (Tymek) – 30% całej drużyny, zemdlone też, raz na 15 minut', async () => {
+  const F = nowyStan('FRANEK'); F.druzyna.push(stworzKulfona('zarus', 20), stworzKulfona('wydrus', 20));
+  assert.equal(umiejetnosc(F), null, 'bez peleryny nic');
+  F.flagi.miluch = 1; assert.equal(umiejetnosc(F).id, 'miluch');
+  F.druzyna[0].pz = 1; F.druzyna[1].pz = 0;
+  let p = port(); p.G = F; assert.equal(await uzyjUmiejetnosci(F, p, 1000000), true);
+  assert.equal(F.druzyna[0].pz, 1 + Math.ceil(F.druzyna[0].maxpz * 0.3)); assert.ok(F.druzyna[1].pz > 0, 'zemdlony się budzi');
+  F.druzyna[0].pz = 1; p = port(); p.G = F;
+  assert.equal(await uzyjUmiejetnosci(F, p, 1000000 + 5 * 60000), false); assert.ok(/za 10 min/.test(p.teksty[0]));
+  assert.equal(pozostalo(F, 1000000 + 15 * 60000), 0);
+  assert.equal(await uzyjUmiejetnosci(F, port(), 1000000 + 15 * 60000), true);
+  const T = nowyStan('TYMEK'); T.druzyna.push(stworzKulfona('zarus', 20)); T.druzyna[0].pz = 1;
+  assert.equal(umiejetnosc(T), null, 'Tymek bez Chrumasa – nic');
+  T.zlapane.chrumas = 1; assert.equal(umiejetnosc(T).menu, 'PRZYTUL CHRUMASA');
+  p = port(); p.G = T; assert.equal(await uzyjUmiejetnosci(T, p, 1e12), true); assert.ok(p.teksty.some(t => /CHRUMASA/.test(t)));
+  const F2 = nowyStan('FRANEK'); F2.zlapane.chrumas = 1; assert.equal(umiejetnosc(F2), null, 'Franek z Chrumasem nie ma przytulania (to umiejętność Tymka)');
+});

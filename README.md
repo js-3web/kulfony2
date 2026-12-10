@@ -96,6 +96,13 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - **Towarzysz (tylko konto TYMKA):** po złapaniu CHRUMASA w menu START pojawia się TOWARZYSZ → „USTAW CHRUMASA JAKO TOWARZYSZA NA STAŁE”. Wtedy CHRUMAS chodzi za Tymkiem zawsze, bez względu na drużynę – także na ekranach innych graczy online. Wybór siedzi w zapisie (`G.flagi.towarzysz`).
 - Test: `node tests/e2e-chrumas.mjs`.
 
+## Etap 14 – MILUCH Franka wraca (2.14)
+- **MILUCH** to zielono-biała peleryna od mamy z części 1 (tylko konto FRANKA). Przy pierwszym kroku na SZLAKU NADMORSKIM (albo w PORTOWIE) wiatr zrywa ją z ramion, a MEWKI zanoszą do gniazda na skałach (`src/logika/fabula-miluch.js`).
+- **Zagadka:** mewki nie oddają skarbu (dziobią, skrzeczą „coś za coś”). Po 2 próbach gra podpowiada, że zerkają na ryby w PORTOWIE. RYBAK daje ŚWIEŻĄ RYBĘ za darmo (zawsze, gdy jej nie masz) → DAJ IM RYBĘ → MILUCH wraca.
+- **Peleryna na stałe:** widać ją na plecach Franka – u niego i u innych graczy online. Klawisz **L** (albo MILUCH w menu START) leczy całą drużynę o 30% (zemdlone też), potem odpoczywa 15 minut – jak w części 1.
+- **CHRUMAS Tymka** ma tę samą umiejętność: po złapaniu CHRUMASA klawisz L albo PRZYTUL CHRUMASA w menu START (decyzja Jarka 10.12).
+- Test: `node tests/e2e-miluch.mjs`.
+
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
 - Gra zapisuje się sama: po zmianie mapy, walce, leczeniu, przy zamknięciu karty. Jest też START → ZAPISZ.
