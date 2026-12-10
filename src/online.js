@@ -50,12 +50,14 @@ export const Online = {
   stop() { clearInterval(this.zegar); if (this.kanal) this.kanal.zamknij(); this.kanal = null; this.aktywny = false; this.inni.clear(); this.odswiezNpc(); },
 
   jaTata() { return this.konto && this.konto.rola === 'tata'; },
-  mojeInfo() { const G = this.d.G(); return { u: this.konto.uid, imie: G ? G.imie : this.konto.imie, rola: this.konto.rola, stroj: G ? G.stroj : 0, pel: G && String(G.imie).toUpperCase() === 'FRANEK' && G.flagi.miluch ? 1 : 0 }; },
+  mojeInfo() { const G = this.d.G(); return { u: this.konto.uid, imie: G ? G.imie : this.konto.imie, rola: this.konto.rola, stroj: G ? G.stroj : 0, pel: G && String(G.imie).toUpperCase() === 'FRANEK' && (!G.flagi.miluch_porwany || G.flagi.miluch) ? 1 : 0,
+    cz: G && G.flagi.czempion ? String(G.flagi.czempion_data || '?').slice(0, 10) : 0 }; },   // cz – data tytułu CZEMPIONA (wspólna SALA SŁAWY)
   paleta(o) { return o.rola === 'tata' ? WYGLAD.tata : (STROJE[o.stroj] || STROJE[0]).paleta; },
   ktosJest() { return this.inni.size > 0; },
 
   // ------------------------------------------------ obecność
   dolaczyl(k, info) {
+    if (info && info.cz && info.rola !== 'tata' && this.d.slawa) this.d.slawa(String(info.imie || '?').slice(0, 10), String(info.cz).slice(0, 10));
     const o = this.inni.get(k);
     if (o) { Object.assign(o, { imie: info.imie, rola: info.rola, stroj: info.stroj, pel: info.pel || 0 }); this.odswiezNpc(); return; }
     this.inni.set(k, { imie: info.imie || '?', rola: info.rola, stroj: info.stroj || 0, pel: info.pel || 0, mapa: null, x: 0, y: 0, fx: 0, fy: 0, kier: 'down', kolejka: [], kul: null });
@@ -70,6 +72,7 @@ export const Online = {
     if (this.partner === k) { this.partner = null; this.d.dymek('Drużyna rozwiązana – ' + o.imie + ' wyszedł.'); }
     if (this.sledzony === k) this.sledzony = null;
     this.odswiezNpc();
+    if (this.poOdejsciu) this.poOdejsciu(k);   // np. przerwana walka 2 na 2 u partnera
   },
   // NPC taty w Kulfonowie znika, gdy prawdziwy tata jest w grze (u wszystkich)
   odswiezNpc() {

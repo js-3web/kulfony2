@@ -145,6 +145,8 @@ export const NOWE_NAUKI = {
 export const NOWE_PRZEDMIOTY = {
   superkula: { nazwa: 'SUPERKULA', biernik: 'SUPERKULĘ', cena: 600, opis: 'Łapie dwa razy łatwiej niż KULFOKULA.', lapie: 2, od: 'odznaka_metropolii' },
   supermikstura: { nazwa: 'SUPERMIKSTURA', cena: 700, opis: 'Leczy 60 PŻ jednego Kulfona.', leczy: 60, od: 'odznaka_kamienia' },
+  // 2.15.2 – pod koniec gry Kulfon ma ok. 150 PŻ, a SUPERMIKSTURA leczy 60: MEGAMIKSTURA leczy do pełna
+  megamikstura: { nazwa: 'MEGAMIKSTURA', cena: 1500, opis: 'Leczy jednego Kulfona do pełna.', leczy: 9999, od: 'odznaka_ognia' },
   ozywiacz: { nazwa: 'OŻYWIACZ', cena: 1500, opis: 'Budzi zemdlonego Kulfona (połowa PŻ).', ozywia: 0.5, od: 'odznaka_fali' },
   // 2.13 – przysmak Chrumasów; sprzedaje go tylko warzywniak w Skałkowie
   marchewka: { nazwa: 'MARCHEWKA', biernik: 'MARCHEWKĘ', cena: 50, opis: 'Chrupiąca marchew z warzywniaka. Podobno ktoś za nią przepada…', przysmak: true, tylkoWarzywniak: true },

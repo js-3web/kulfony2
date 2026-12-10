@@ -551,6 +551,7 @@ test('Po finale: rewanż z liderem na poziomie 55–60 raz dziennie, nagroda tyl
   G.flagi.czempion = 1; dzien.dzis = () => '2026-12-08';
   await rozmowa(G, halina, p);
   assert.ok(opis && opis.trener.druzyna.every(([, l]) => l >= 55 && l <= 60) && opis.trener.kd === LIDERZY.halina.trener.kd * 2);
+  assert.equal(opis.trener.przyjazny, true, '2.15.2: rewanż przyjazny – przegrana nie zabiera KD');
   assert.equal(G.plecak.supermikstura, 2);
   opis = null; await rozmowa(G, halina, p); assert.equal(opis, null, 'drugi raz tego samego dnia – nie');
   dzien.dzis = () => '2026-12-09'; await rozmowa(G, halina, p); assert.ok(opis, 'następnego dnia – znowu można');
@@ -869,4 +870,40 @@ test('Przywołanie przez tatę: syn nigdy nie ląduje w ścianie ani w wodzie', 
   const w = MAPY.kulfonowo.kafle.findIndex(r => r.includes('B')), x = MAPY.kulfonowo.kafle[w].indexOf('B');
   const p = najblizszeWolne('kulfonowo', x, w, G);
   assert.ok(p && (p[0] !== x || p[1] !== w), 'ze ściany domu – na pole obok');
+});
+
+test('2.15.2: CO DALEJ? prowadzi przez całą fabułę, a tata może zaliczyć krok, na którym syn utknął', async () => {
+  const { coDalej, biezacyKrok, naprawPostep } = await import('../src/logika/podpowiedzi.js');
+  const { prezentRodziny } = await import('../src/logika/rodzina.js');
+  const G = nowyStan('FRANEK');
+  assert.match(coDalej(G), /PROFESORA GAŁĄZKI/);
+  assert.equal(biezacyKrok(G).daj, null, 'pierwszego Kulfona tata nie „zalicza” – wysyła prezent');
+  G.flagi.starter = 1;
+  let kroki = 0;
+  for (let b = biezacyKrok(G); b && !G.flagi.liga_5; b = biezacyKrok(G), kroki++) {
+    assert.ok(b.tekst.length > 20 && b.daj.length, b.tekst);
+    const r = prezentRodziny(G, { kind: 'postep', payload: { krok: b.nr } });
+    assert.ok(r && r.linie.length && r.odswiez);
+    assert.ok(biezacyKrok(G).nr > b.nr || G.flagi.liga_5, 'krok zaliczony: ' + b.tekst);
+  }
+  assert.ok(kroki >= 20 && G.flagi.odznaka_szczytu && G.flagi.kilof && G.flagi.orros_wolny && !G.flagi.czempion);
+  assert.match(coDalej(G), /CZEMPION/);
+  assert.equal(naprawPostep(G, 3), null, 'stary krok (syn jest już dalej) – nic się nie dzieje');
+  assert.match(prezentRodziny(G, { kind: 'postep', payload: { krok: 3 } }).linie[0], /już za sobą/);
+  G.flagi.czempion = 1;
+  assert.equal(biezacyKrok(G), null); assert.match(coDalej(G), /CZEMPIONEM/);
+});
+test('2.15.2: drobne – „z ramion FRANKA”, peleryna widoczna od początku, MEGAMIKSTURA po 6. odznace', async () => {
+  const { dopelniacz, nosiPeleryne, SKRYPTY_MILUCH } = await import('../src/logika/fabula-miluch.js');
+  const { PRZEDMIOTY } = await import('../src/dane/kulfony.js');
+  assert.equal(dopelniacz('FRANEK'), 'FRANKA'); assert.equal(dopelniacz('TYMEK'), 'TYMKA'); assert.equal(dopelniacz('OLA'), 'OLY'); assert.equal(dopelniacz('JAN'), 'JANA');
+  const G = nowyStan('FRANEK');
+  assert.equal(nosiPeleryne(G), true, 'Franek nosi MILUCHA od startu');
+  const p = port(); p.G = G; let wyglad = 0; p.wyglad = () => wyglad++;
+  await SKRYPTY_MILUCH.wiatrMilucha(G, p);
+  assert.ok(p.teksty.some(t => /z ramion FRANKA i/.test(t)) && !p.teksty.some(t => /FRANEKA/.test(t)));
+  assert.equal(nosiPeleryne(G), false, 'po porwaniu – bez peleryny'); assert.equal(wyglad, 1, 'brat online też to widzi');
+  G.flagi.miluch = 1; assert.equal(nosiPeleryne(G), true);
+  assert.equal(nosiPeleryne(nowyStan('TYMEK')), false);
+  const m = PRZEDMIOTY.megamikstura; assert.ok(m && m.leczy >= 999 && m.od === 'odznaka_ognia' && m.cena > 0);
 });

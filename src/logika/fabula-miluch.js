@@ -19,6 +19,8 @@ const jestFrankiem = G => String(G.imie).toUpperCase() === 'FRANEK';
 
 export const ODNOWA = 15 * 60 * 1000, LECZY = 0.3;
 export const maPeleryne = G => jestFrankiem(G) && !!G.flagi.miluch;
+// Czy narysować pelerynę? Franek nosi MILUCHA od początku gry, aż wiatr go porwie (2.15.2).
+export const nosiPeleryne = G => jestFrankiem(G) && (!G.flagi.miluch_porwany || !!G.flagi.miluch);
 
 // Kto ma umiejętność leczenia? null = nikt
 export function umiejetnosc(G) {
@@ -52,7 +54,8 @@ export const wiatrPorwie = G => jestFrankiem(G) && !G.flagi.miluch_porwany && (G
 export const SKRYPTY_MILUCH = {
   async wiatrMilucha(G, port) {
     G.flagi.miluch_porwany = 1;
-    await mowWszystko(port, ['Od morza wieje SILNY WIATR! Fuuuuu!', 'MILUCH – zielono-biała peleryna od mamy – zrywa się z ramion ' + G.imie + 'A i leci wysoko w górę!',
+    if (port.wyglad) port.wyglad();   // peleryna znika z ramion – też u brata online
+    await mowWszystko(port, ['Od morza wieje SILNY WIATR! Fuuuuu!', 'MILUCH – zielono-biała peleryna od mamy – zrywa się z ramion ' + dopelniacz(G.imie) + ' i leci wysoko w górę!',
       'Skrzek! Skrzek! Stado MEWEK łapie ją w dzioby…', '…i zanosi do swojego GNIAZDA na skałach SZLAKU NADMORSKIEGO!', G.imie + ': Hej! To MÓJ MILUCH! Oddawajcie!']);
     port.zapisz();
   },
@@ -95,3 +98,11 @@ export const SKRYPTY_MILUCH = {
     return mowWszystko(port, n.mowi);
   }
 };
+
+// „z ramion FRANKA”, nie „FRANEKA”: polska odmiana imion na -EK (FRANEK → FRANKA, TYMEK → TYMKA).
+export function dopelniacz(imie) {
+  const s = String(imie || '');
+  if (/EK$/i.test(s)) return s.slice(0, -2) + 'KA';
+  if (/[AĄ]$/i.test(s)) return s.slice(0, -1) + 'Y';
+  return s + 'A';
+}

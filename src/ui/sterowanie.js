@@ -34,11 +34,36 @@ export const Sterowanie = {
     });
     addEventListener('keyup', e => { const k = MAPA[e.code]; if (k) this.pusc(k); });
     addEventListener('blur', () => { this.trzymane = []; });
+    addEventListener('gamepadconnected', () => this.pad());
     document.querySelectorAll('[data-k]').forEach(b => {
       const k = b.dataset.k;
       b.addEventListener('pointerdown', e => { e.preventDefault(); this.wcisnij(k); b.classList.add('wcisniety'); });
       const pusc = () => { this.pusc(k); b.classList.remove('wcisniety'); };
       for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, pusc);
     });
+  },
+
+  // PAD DO GRY (2.15.2) – przeglądarka podaje stan pada (Gamepad API); sprawdzamy go co klatkę
+  // i zamieniamy na te same „przyciski konsoli” co klawiatura. Układ „standard” (Xbox/PlayStation):
+  // 0 = A (dół), 1 = B (prawo), 9 = START, 12–15 = krzyżak; lewa gałka też chodzi.
+  pad() {
+    if (this.padDziala) return; this.padDziala = true;
+    const PRZYCISKI = { 0: 'a', 1: 'b', 2: 'b', 3: 'leczenie', 9: 'start', 8: 'start', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+    let bylo = new Set();
+    const krok = () => {
+      const pady = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+      if (!pady.length) { for (const k of bylo) this.pusc(k); bylo = new Set(); this.padDziala = false; return; }   // pad odłączony – czekamy na gamepadconnected
+      const teraz = new Set();
+      for (const p of pady) {
+        p.buttons.forEach((b, i) => { if ((b.pressed || b.value > 0.5) && PRZYCISKI[i]) teraz.add(PRZYCISKI[i]); });
+        const [x = 0, y = 0] = p.axes;
+        if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) teraz.add(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'));
+      }
+      for (const k of teraz) if (!bylo.has(k)) this.wcisnij(k);
+      for (const k of bylo) if (!teraz.has(k)) this.pusc(k);
+      bylo = teraz;
+      requestAnimationFrame(krok);
+    };
+    requestAnimationFrame(krok);
   }
 };

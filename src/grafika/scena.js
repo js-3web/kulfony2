@@ -7,7 +7,7 @@ import * as THREE from '../../vendor/three/three.module.js';
 import { MAPY, WYGLAD } from '../dane/mapy.js';
 import { GATUNKI } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
-import { modelCzlowieka, modelKulfona, cienPod, paczka, szum, odcien } from './woksele.js';
+import { modelCzlowieka, modelKulfona, cienPod, paczka, szum, odcien, kostka } from './woksele.js';
 import { stworzEfekty } from './efekty.js';
 
 const KAT = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
@@ -37,8 +37,16 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const postacie = new Map();   // id → model postaci w świecie
   const cel = new THREE.Vector3(), kam = { dyst: 15, dystCel: 15, pochylenie: 1.0 };
 
+  // Zwalnianie pamięci karty graficznej po starej mapie (2.15.2). Klocki mapy mają WŁASNE bufory
+  // (pozycje i kolory setek klocków) – bez dispose() zostawały w karcie po każdym przejściu przez drzwi.
+  // Wspólnej kostki (kostka z woksele.js) nie ruszamy – korzystają z niej wszystkie mapy i postacie.
   function wyczysc(obj) {
-    obj.traverse(o => { if (o.isMesh && o.userData.wlasny !== false && o.material && o.parent === obj) [].concat(o.material).forEach(m => m.dispose && m.dispose()); });
+    obj.traverse(o => {
+      if (!o.isMesh || o.userData.wlasny === false || o.parent !== obj) return;
+      if (o.material) [].concat(o.material).forEach(m => m.dispose && m.dispose());
+      if (o.isInstancedMesh) o.dispose();                       // bufory pozycji/kolorów klocków
+      if (o.geometry && o.geometry !== kostka) o.geometry.dispose();   // np. wielka płaszczyzna horyzontu
+    });
   }
 
   function nowaPostac(opis) {
@@ -51,7 +59,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
 
   // MILUCH (2.14): zielono-biała peleryna Franka – jeden płaski kawałek z teksturą pasów (1 wywołanie rysowania).
   // Grupa obraca się z kierunkiem postaci; płachta zaczepiona przy szyi, dół odchylony do tyłu i faluje (klatka()).
-  let teksturaPeleryny = null;
+  let teksturaPeleryny = null, pelerynaGeo = null, pelerynaMat = null;
   function peleryna(p) {
     if (p.pel) return;
     if (!teksturaPeleryny) {
@@ -59,20 +67,26 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#f8f8f8' : '#30a848'; x.fillRect(i * 64 / 6, 0, 64 / 6 + 1, 64); }
       teksturaPeleryny = new THREE.CanvasTexture(c); teksturaPeleryny.colorSpace = THREE.SRGBColorSpace; teksturaPeleryny.magFilter = THREE.NearestFilter;
     }
-    const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), new THREE.MeshLambertMaterial({ map: teksturaPeleryny, side: THREE.DoubleSide }));
+    // jedna wspólna płachta i materiał dla wszystkich peleryn (2.15.2) – nowa postać gracza po każdej zmianie mapy nie tworzy nowych buforów
+    if (!pelerynaGeo) { pelerynaGeo = new THREE.PlaneGeometry(0.62, 0.42); pelerynaMat = new THREE.MeshLambertMaterial({ map: teksturaPeleryny, side: THREE.DoubleSide }); }
+    const g = new THREE.Group(), m = new THREE.Mesh(pelerynaGeo, pelerynaMat);
     m.position.set(0, -0.21, 0); m.castShadow = true; g.add(m); g.position.set(0, 0.5, 0); g.rotation.order = 'YXZ'; g.userData.z = -0.17;
     p.root.add(g); p.pel = g;
   }
-  function bezPeleryny(p) { if (!p.pel) return; p.root.remove(p.pel); p.pel.children[0].geometry.dispose(); p.pel.children[0].material.dispose(); p.pel = null; }
+  function bezPeleryny(p) { if (!p.pel) return; p.root.remove(p.pel); p.pel = null; }   // płachta i materiał są wspólne – nie zwalniamy
 
   // łódka pod graczem na mapach „morze”
+  let wzorLodki = null;
   function lodka(p) {
     if (!mapa || !mapa.morze || p.lodka) return;
-    const g = new THREE.Group(), mat = c => new THREE.MeshLambertMaterial({ color: c });
-    const kad = (w, h, d, x, y, z, c) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
-    kad(0.9, 0.22, 1.3, 0, -0.05, 0, '#a0642a'); kad(0.8, 0.06, 1.2, 0, 0.07, 0, '#c8884a'); kad(0.5, 0.18, 0.3, 0, 0.02, 0.7, '#a0642a');
-    kad(0.05, 1.2, 0.05, 0.2, 0.6, -0.2, '#6a4a2a'); kad(0.04, 0.7, 0.5, 0.2, 0.75, 0.05, '#f8f8f0');
-    g.position.y = -0.12; p.root.add(g); p.lodka = g;
+    if (!wzorLodki) {   // budujemy raz; każda łódka to kopia, która dzieli bryły i materiały (bez nowych buforów karty graficznej)
+      const g = new THREE.Group(), mat = c => new THREE.MeshLambertMaterial({ color: c });
+      const kad = (w, h, d, x, y, z, c) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
+      kad(0.9, 0.22, 1.3, 0, -0.05, 0, '#a0642a'); kad(0.8, 0.06, 1.2, 0, 0.07, 0, '#c8884a'); kad(0.5, 0.18, 0.3, 0, 0.02, 0.7, '#a0642a');
+      kad(0.05, 1.2, 0.05, 0.2, 0.6, -0.2, '#6a4a2a'); kad(0.04, 0.7, 0.5, 0.2, 0.75, 0.05, '#f8f8f0');
+      g.position.y = -0.12; wzorLodki = g;
+    }
+    const g = wzorLodki.clone(); p.root.add(g); p.lodka = g;
   }
 
   function ustawMape(id, npcList, flagi) {
