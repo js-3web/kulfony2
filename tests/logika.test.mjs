@@ -856,3 +856,17 @@ test('Po finale z dr. Klonowskim reszta drużyny dostaje połowę PD; Droga Zwyc
     assert.equal(G.druzyna[1].pd > pd, flaga, flaga ? 'widz dostaje PD' : 'przed finałem widz nic nie dostaje');
   }
 });
+test('Przywołanie przez tatę: syn nigdy nie ląduje w ścianie ani w wodzie', async () => {
+  const { najblizszeWolne } = await import('../src/logika/swiat.js');
+  const G = nowyStan('FRANEK');
+  for (const [mapa, m] of Object.entries(MAPY)) {
+    // każde pole mapy (także ściany i woda, gdzie może stać tata w podglądzie) → wolne pole, na które syn może wejść
+    for (let y = 0; y < m.h; y += 3) for (let x = 0; x < m.w; x += 3) {
+      const p = najblizszeWolne(mapa, x, y, G);
+      if (p) assert.ok(moznaWejsc(mapa, p[0], p[1], G), mapa + ' ' + x + ',' + y);
+    }
+  }
+  const w = MAPY.kulfonowo.kafle.findIndex(r => r.includes('B')), x = MAPY.kulfonowo.kafle[w].indexOf('B');
+  const p = najblizszeWolne('kulfonowo', x, w, G);
+  assert.ok(p && (p[0] !== x || p[1] !== w), 'ze ściany domu – na pole obok');
+});

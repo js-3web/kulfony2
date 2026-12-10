@@ -11,7 +11,7 @@ import { walka, nauczRuchu } from './logika/walka.js';
 import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomputer } from './logika/walka2.js';
 import { RUCHY } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
-import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny } from './logika/swiat.js';
+import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, maPeleryne } from './logika/fabula-miluch.js';
 import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
@@ -550,14 +550,16 @@ async function panelGracza(o) {
   const podglad = Online.tryb === 'podglad', jest = !o.poza;
   const opcje = [...(jest ? ['IDŹ DO NIEGO'] : []), ...(jest && podglad ? [Online.sledzony === o.id ? 'PRZESTAŃ PODĄŻAĆ' : 'PODĄŻAJ ZA NIM'] : []), ...(jest ? ['PRZYWOŁAJ DO MNIE'] : []),
     'PREZENT…', ...(rodzina || jest ? ['WALKA Z TATĄ…', 'DZIKI KULFON…', 'WIADOMOŚĆ…'] : []), 'WRÓĆ'];
-  const c = await Okna.wybierz(opcje, { tytul: o.imie + (jest ? '' : ' (poza grą – dostanie to przy wejściu)') });
+  const c = await Okna.wybierz(opcje, { tytul: o.imie + (jest ? '' : ' (poza grą – dostanie to przy wejściu)'),
+    info: i => opcje[i] === 'PRZYWOŁAJ DO MNIE' ? 'Uwaga: przeniesie go też tam, dokąd fabuła jeszcze go nie wpuszcza (np. do Ligi bez odznak).' : '' });
   const co = opcje[c];
   if (co === 'IDŹ DO NIEGO') { Online.sledzony = null; await idzDo(o); return true; }
   if (co === 'PODĄŻAJ ZA NIM') { Online.sledzony = o.id; return true; }
   if (co === 'PRZESTAŃ PODĄŻAĆ') { Online.sledzony = null; return true; }
   if (co === 'PRZYWOŁAJ DO MNIE') {
-    const [dx, dy] = [[0, 1], [1, 0], [-1, 0], [0, -1]].find(([a, b]) => moznaWejsc(G.mapa, G.x + a, G.y + b, G)) || [0, 0];
-    await wyslijRodzinie(o, 'teleport', { map: G.mapa, x: G.x + dx, y: G.y + dy, dir: dy > 0 ? 'up' : 'down' }); await Okna.mow(o.imie + ' zaraz tu będzie!');
+    // 2.15.1: najbliższe wolne pole obok taty (w podglądzie tata może stać w ścianie albo w wodzie)
+    const [nx, ny] = najblizszeWolne(G.mapa, G.x, G.y, G, [[G.x, G.y]]) || [G.x, G.y];
+    await wyslijRodzinie(o, 'teleport', { map: G.mapa, x: nx, y: ny, dir: ny > G.y ? 'up' : 'down' }); await Okna.mow(o.imie + ' zaraz tu będzie!');
   }
   if (co === 'PREZENT…') await menuPrezentu(o);
   if (co === 'WALKA Z TATĄ…') {
@@ -638,7 +640,10 @@ async function pokazPrezentRodziny(w) {
   Dzwiek.efekt('wyzej');
   for (const t of w.linie) await Okna.mow(t);
   const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
-  if (w.teleport && MAPY[w.teleport.mapa]) await przenies(w.teleport.mapa, w.teleport.x, w.teleport.y, w.teleport.kier);
+  if (w.teleport && MAPY[w.teleport.mapa]) {   // pole sprawdzamy u syna – ściana, woda albo postać? idzie na najbliższe wolne
+    const [tx, ty] = najblizszeWolne(w.teleport.mapa, w.teleport.x, w.teleport.y, G) || [w.teleport.x, w.teleport.y];
+    await przenies(w.teleport.mapa, tx, ty, w.teleport.kier);
+  }
   if (w.dziki && G.druzyna.some(m => m.pz > 0)) await port.walka({ dziki: w.dziki });
   if (w.walka && G.druzyna.some(m => m.pz > 0)) await port.walka({ trener: w.walka });
   zapiszGre(true);

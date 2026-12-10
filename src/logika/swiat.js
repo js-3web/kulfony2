@@ -98,3 +98,22 @@ export function kulfonZaGraczem(G) {
   if (t && TOWARZYSZE.includes(t) && G.zlapane[t] && towarzyszDostepny(G)) return t;
   const k = prowadzacy(G); return k ? k.id : null;
 }
+
+// Najbliższe pole, na które gracz może wejść (szukanie wszerz od (x, y)). Do przywołania przez tatę (2.15.1):
+// tata w podglądzie chodzi przez ściany, więc jego pole może być w ścianie albo w wodzie.
+export function najblizszeWolne(mapa, x, y, G, bez = []) {
+  const m = MAPY[mapa]; if (!m) return null;
+  const wolne = (a, b) => moznaWejsc(mapa, a, b, G) && !bez.some(([c, d]) => c === a && d === b);
+  x = Math.max(0, Math.min(m.w - 1, x | 0)); y = Math.max(0, Math.min(m.h - 1, y | 0));
+  const byl = new Set([x + ',' + y]), kolejka = [[x, y]];
+  while (kolejka.length) {
+    const [a, b] = kolejka.shift();
+    if (wolne(a, b)) return [a, b];
+    for (const [dx, dy] of Object.values(KIER)) {
+      const c = a + dx, d = b + dy, k = c + ',' + d;
+      if (c < 0 || d < 0 || c >= m.w || d >= m.h || byl.has(k)) continue;
+      byl.add(k); kolejka.push([c, d]);
+    }
+  }
+  return null;
+}
