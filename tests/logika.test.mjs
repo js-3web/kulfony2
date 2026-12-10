@@ -846,3 +846,13 @@ test('Walka 2 na 2: OŻYWIACZ budzi zemdlonego Kulfona, przekąski są odrzucane
   assert.equal(G.plecak.ozywiacz, 0);
   assert.ok(p.teksty.some(t => /KICAJEK budzi się/.test(t)));
 });
+test('Po finale z dr. Klonowskim reszta drużyny dostaje połowę PD; Droga Zwycięzców ma dzikie 51–55', async () => {
+  ustawLosowanie(staly(0.3));
+  for (const [, a, b] of MAPY.droga_zwyciezcow.spotkania.lista) assert.ok(a >= 51 && b <= 55);
+  const zrob = flaga => { const G = nowyStan('X'); G.druzyna.push(stworzKulfona('zarogrom', 55), stworzKulfona('kicajek', 50)); if (flaga) G.flagi.pokonany_klonowski = 1; return G; };
+  for (const flaga of [false, true]) {
+    const G = zrob(flaga), pd = G.druzyna[1].pd, p = port(); p.G = G;
+    assert.equal(await walka(G, { dziki: stworzKulfona('ryjek', 20) }, p), 'wygrana');
+    assert.equal(G.druzyna[1].pd > pd, flaga, flaga ? 'widz dostaje PD' : 'przed finałem widz nic nie dostaje');
+  }
+});

@@ -208,7 +208,7 @@ const PO_ASYSTENTCE = ['CZIKULINDA przestaje warczeć… i przytula się do twoj
       'A widmo chłopaka z parku? Maszyna czasu wyłączona – MŁODY JAREK wraca do swoich czasów. Zostawił wam liścik:', '„Dzięki za pomoc! Kiedyś będę miał synów takich jak wy. Pilnujcie PUSZKA! – J.”'];
 const PO_KLONOWSKIM = ['ULEPSZACZ iskrzy, dymi… i WYBUCHA chmurą kolorowego pyłu!', 'Klatka się otwiera. ORROS rozkłada skrzydła – wiatr przewraca doktora i Rozę na plecy!',
       'Nad szczytem nadlatuje policyjny śmigłowiec. POLICJANT: Dr Klonowski, jest pan aresztowany!', 'DR KLONOWSKI: Moja ISKRA… moje badania… (zabierają go)',
-      'MŁODY JAREK: No, to moja robota skończona. Maszyna czasu już mnie woła…', 'MŁODY JAREK: Hej, opiekujcie się sobą. I… powiedzcie tacie, że PUSZEK był najlepszym psem na świecie.', 'Błysk – i chłopaka już nie ma. Zostało tylko echo szczekania.'];
+      'MŁODY JAREK: No, to moja robota skończona. Maszyna czasu już mnie woła…', 'MŁODY JAREK: Hej, opiekujcie się sobą. I… powiedzcie tacie, że PUSZEK był najlepszym psem na świecie.', 'MŁODY JAREK: A, i jeszcze coś! Twoje Kulfony od dziś uczą się, patrząc na walkę. Nawet te, które nie walczą, dostaną połowę PD.', 'Błysk – i chłopaka już nie ma. Zostało tylko echo szczekania.'];
 
 // Brat-pomocnik po walce 2 na 2 (2.15.1): gospodarz liczy walkę i wysyła wynik, a tu pomocnik dostaje
 // to samo co gospodarz – teksty fabuły, kasowanie Ligi po przegranej i FINAŁ LIGI (tytuł, prezenty, most).
