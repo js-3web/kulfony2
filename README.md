@@ -89,6 +89,13 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - **Efekty walki według typu** (`src/grafika/efekty.js`): ogień, woda, liście, wiatr, rój, kamienie, wstrząsy, lód, mrok, gwiazdki wróżki, smoczy promień; silne ruchy (moc ≥ 90) mają więcej cząstek, błysk i trzęsienie. Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
 - KULFODEKS liczy teraz 113. Kto już dostał ZŁOTE KULE za 63, może je zdobyć **jeszcze raz** za komplet 113 (profesor mówi o nowych Kulfonach).
 
+## Etap 13 – zagadka z CHRUMASEM i towarzysz (2.13)
+- **Gdzie:** na SZLAKU NADMORSKIM (rozdział 3, ok. 1/3 gry) jest odnoga na północ → CHRUMASOWA ŚCIEŻKA → **LEGOWISKO CHRUMASÓW** (`src/dane/mapy-chrumasy.js`).
+- **Zagadka:** w przejściu śpi ogromny CHRUMAS (otyła świnka morska, ok. 4 razy większy od gracza, nad nim chmurka „z z Z”). Szturchanie i wołanie nic nie dają. Podpowiedzi są stopniowane: mamrocze przez sen „mar… chew…”, tabliczka mówi o ulubionym jedzeniu, a chłopiec KUBA po kilku próbach zdradza, że w SKAŁKOWIE jest **WARZYWNIAK**. MARCHEWKĘ (50 KD) sprzedaje tylko PANI BASIA; kto nie ma pieniędzy, dostaje jedną za darmo – nie da się utknąć.
+- **Łapanie:** dziki CHRUMAS (nr 114, tylko w Legowisku) na starcie walki „węszy… jest bardzo głodny”. Jeśli pierwszy ruch to nie PLECAK → MARCHEWKA, **od razu ucieka** (kule nie przepadają). Po marchewce zostaje – wtedy osłabić i rzucić kulę. Hodowczyni ZOSIA mówi to wprost dopiero, gdy CHRUMAS raz uciekł, i daje marchewkę, gdy jej nie masz. W Legowisku jest też skrzynia z 2 marchewkami.
+- **Towarzysz (tylko konto TYMKA):** po złapaniu CHRUMASA w menu START pojawia się TOWARZYSZ → „USTAW CHRUMASA JAKO TOWARZYSZA NA STAŁE”. Wtedy CHRUMAS chodzi za Tymkiem zawsze, bez względu na drużynę – także na ekranach innych graczy online. Wybór siedzi w zapisie (`G.flagi.towarzysz`).
+- Test: `node tests/e2e-chrumas.mjs`.
+
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
 - Gra zapisuje się sama: po zmianie mapy, walce, leczeniu, przy zamknięciu karty. Jest też START → ZAPISZ.

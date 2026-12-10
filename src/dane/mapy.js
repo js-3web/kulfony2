@@ -25,6 +25,7 @@ import { MAPY_R6 } from './mapy-rozdz6.js';
 import { MAPY_R7 } from './mapy-rozdz7.js';
 import { MAPY_R8 } from './mapy-rozdz8.js';
 import { MAPY_R9 } from './mapy-rozdz9.js';
+import { MAPY_CHRUMASY } from './mapy-chrumasy.js';
 export const PRZEZ_LADE = new Set(['k', 't']);   // przez ladę i stół da się rozmawiać
 
 // Wygląd postaci: [skóra, koszulka, czapka/włosy, spodnie, buty/włosy z boku]
@@ -272,7 +273,7 @@ export const MAPY = {
 };
 
 // --- automatyczne przejścia przez drzwi --------------------------------
-Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5, MAPY_R6, MAPY_R7, MAPY_R8, MAPY_R9);
+Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5, MAPY_R6, MAPY_R7, MAPY_R8, MAPY_R9, MAPY_CHRUMASY);
 for (const [id, m] of Object.entries(MAPY)) {
   m.id = id; m.h = m.kafle.length; m.w = m.kafle[0].length;
   m.przejscia = m.przejscia || []; m.npc = m.npc || []; m.tabliczki = m.tabliczki || {}; m.skrzynie = m.skrzynie || {};

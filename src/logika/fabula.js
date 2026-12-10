@@ -13,6 +13,7 @@
 // Kulfona i nowy KULFODEKS. Babcia Danusia leczy pierogami, a wujek Jacek buduje
 // nowy most – ale najpierw sprawdza w walce, czy gracz jest gotowy na wyprawę.
 // =====================================================================
+import { SKRYPTY_CHRUMASY } from './fabula-chrumasy.js';
 import { GATUNKI, PRZEDMIOTY } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
 import { stworzKulfona, wylecz } from './kulfon.js';
@@ -213,5 +214,5 @@ export const TRENER_JACEK = {
   wygrana: ['WUJEK JACEK: Dobra walka! Wróć, jak twoje Kulfony urosną.']
 };
 
-Object.assign(SKRYPTY, SKRYPTY_ZARZECZA);
+Object.assign(SKRYPTY, SKRYPTY_ZARZECZA, SKRYPTY_CHRUMASY);
 export { npcWidoczny };

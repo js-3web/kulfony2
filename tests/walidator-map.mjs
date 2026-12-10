@@ -19,7 +19,8 @@ const ZNANE = new Set('.,=f~mTSBDFKXcg_#Eklstqrhw PpRdbYCZvaouLji'.split('').fil
 const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const kafel = (m, x, y) => (y >= 0 && y < m.h && x >= 0 && x < m.w) ? m.kafle[y][x] : null;
-const npcNa = (m, x, y) => m.npc.find(n => n.x === x && n.y === y);
+// zapora = postać, która znika po zdobyciu flagi (np. śpiący CHRUMAS) – przez nią da się przejść
+const npcNa = (m, x, y) => m.npc.find(n => n.x === x && n.y === y && !n.zapora);
 // zboże / pęknięta skała / zawał traktujemy jako przejezdne (flagę da się zdobyć – sprawdzają to testy fabuły);
 // po wodzie da się płynąć tylko na mapach „morze”
 const chodliwe = (m, x, y) => { const k = kafel(m, x, y); return k !== null && (k === '~' ? !!m.morze : !SOLIDNE.has(k)) && !npcNa(m, x, y); };

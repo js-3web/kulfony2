@@ -87,3 +87,14 @@ export function losujSpotkanie(G) {
 
 // Pierwszy sprawny Kulfon – chodzi za graczem po świecie
 export const prowadzacy = G => G.druzyna.find(k => k.pz > 0) || null;
+
+// TOWARZYSZ (2.13, życzenie dla Tymka): CHRUMAS chodzi za graczem na stałe, niezależnie od drużyny.
+// Opcja jest tylko na koncie TYMKA i dopiero, gdy ma złapanego CHRUMASA. Wybór siedzi w G.flagi.towarzysz
+// (flagi zapisują się same – nie trzeba zmieniać formatu zapisu).
+export const TOWARZYSZE = ['chrumas'];
+export const towarzyszDostepny = G => String(G.imie).toUpperCase() === 'TYMEK' && TOWARZYSZE.some(id => G.zlapane[id]);
+export function kulfonZaGraczem(G) {
+  const t = G.flagi.towarzysz;
+  if (t && TOWARZYSZE.includes(t) && G.zlapane[t] && towarzyszDostepny(G)) return t;
+  const k = prowadzacy(G); return k ? k.id : null;
+}
