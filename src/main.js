@@ -6,12 +6,12 @@
 import { MAPY, DOM, STROJE, WYGLAD } from './dane/mapy.js';
 import { GATUNKI, PRZEDMIOTY } from './dane/kulfony.js';
 import { ETAP } from './logika/fabula-dane.js';
-import { ODZNAKI, ileOdznak } from './logika/fabula-zarzecze.js';
+import { ODZNAKI, ileOdznak, poWalcePomocnika } from './logika/fabula-zarzecze.js';
 import { walka, nauczRuchu } from './logika/walka.js';
 import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomputer } from './logika/walka2.js';
 import { RUCHY } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
-import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny } from './logika/swiat.js';
+import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, maPeleryne } from './logika/fabula-miluch.js';
 import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
@@ -25,7 +25,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.15.0';   // KULFONY 2: stałe menu, podmenu na wierzchu, podgląd statystyk i formy Kulfona (2.15.0)
+export const WERSJA = '2.15.1';   // KULFONY 2: poprawki z przeglądu – Liga 2 na 2, OŻYWIACZ, balans, zapis, przywołanie (2.15.1)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -464,7 +464,14 @@ async function grajBezInternetu() {
     if (c < 0 || opcje[c] === 'WRÓĆ') return false;
     try {
       if (c < zapisy.length) { const r = wczytaj(zapisy[c].imie, mag); G = r.G; for (const u of r.uwagi) await Okna.mow(u); return true; }
-      if (opcje[c] === 'NOWA GRA') { const imie = await podajImie(); if (!imie) continue; G = nowyStan(imie); G.flagi.nowa = 1; return true; }
+      if (opcje[c] === 'NOWA GRA') {
+        const imie = await podajImie(); if (!imie) continue;
+        // 2.15.1: to samo imię = nadpisanie starej gry – najpierw pytamy (NIE jest pierwsze, żeby dwa A niczego nie skasowały)
+        const stara = zapisy.find(z => String(z.imie).toUpperCase() === imie);
+        if (stara && await Okna.wybierz(['NIE, WRÓĆ', 'TAK, ZACZNIJ OD NOWA'], { tytul: 'Gra ' + imie + ' już jest' + (stara.uszkodzony ? '' : ' (Kulfony: ' + stara.kulfony + ', ' + Math.floor(stara.czas / 60) + ' min)') + '. Skasować ją i zacząć od nowa?', anuluj: false }) !== 1) continue;
+        if (stara) try { pobierz(imie.toLowerCase() + '-kulfony2-stary-zapis.json', doPliku(wczytaj(imie, mag).G)); } catch (e) {}   // kopia starej gry w Pobranych – na wszelki wypadek
+        G = nowyStan(imie); G.flagi.nowa = 1; return true;
+      }
       const t = await wczytajPlik(); if (!t) continue;
       const r = zPliku(t); G = r.G; for (const u of r.uwagi) await Okna.mow(u);
       zapisz(G, mag); await Okna.mow('Wczytano zapis gracza ' + G.imie + '.'); return true;
@@ -543,14 +550,16 @@ async function panelGracza(o) {
   const podglad = Online.tryb === 'podglad', jest = !o.poza;
   const opcje = [...(jest ? ['IDŹ DO NIEGO'] : []), ...(jest && podglad ? [Online.sledzony === o.id ? 'PRZESTAŃ PODĄŻAĆ' : 'PODĄŻAJ ZA NIM'] : []), ...(jest ? ['PRZYWOŁAJ DO MNIE'] : []),
     'PREZENT…', ...(rodzina || jest ? ['WALKA Z TATĄ…', 'DZIKI KULFON…', 'WIADOMOŚĆ…'] : []), 'WRÓĆ'];
-  const c = await Okna.wybierz(opcje, { tytul: o.imie + (jest ? '' : ' (poza grą – dostanie to przy wejściu)') });
+  const c = await Okna.wybierz(opcje, { tytul: o.imie + (jest ? '' : ' (poza grą – dostanie to przy wejściu)'),
+    info: i => opcje[i] === 'PRZYWOŁAJ DO MNIE' ? 'Uwaga: przeniesie go też tam, dokąd fabuła jeszcze go nie wpuszcza (np. do Ligi bez odznak).' : '' });
   const co = opcje[c];
   if (co === 'IDŹ DO NIEGO') { Online.sledzony = null; await idzDo(o); return true; }
   if (co === 'PODĄŻAJ ZA NIM') { Online.sledzony = o.id; return true; }
   if (co === 'PRZESTAŃ PODĄŻAĆ') { Online.sledzony = null; return true; }
   if (co === 'PRZYWOŁAJ DO MNIE') {
-    const [dx, dy] = [[0, 1], [1, 0], [-1, 0], [0, -1]].find(([a, b]) => moznaWejsc(G.mapa, G.x + a, G.y + b, G)) || [0, 0];
-    await wyslijRodzinie(o, 'teleport', { map: G.mapa, x: G.x + dx, y: G.y + dy, dir: dy > 0 ? 'up' : 'down' }); await Okna.mow(o.imie + ' zaraz tu będzie!');
+    // 2.15.1: najbliższe wolne pole obok taty (w podglądzie tata może stać w ścianie albo w wodzie)
+    const [nx, ny] = najblizszeWolne(G.mapa, G.x, G.y, G, [[G.x, G.y]]) || [G.x, G.y];
+    await wyslijRodzinie(o, 'teleport', { map: G.mapa, x: nx, y: ny, dir: ny > G.y ? 'up' : 'down' }); await Okna.mow(o.imie + ' zaraz tu będzie!');
   }
   if (co === 'PREZENT…') await menuPrezentu(o);
   if (co === 'WALKA Z TATĄ…') {
@@ -631,7 +640,10 @@ async function pokazPrezentRodziny(w) {
   Dzwiek.efekt('wyzej');
   for (const t of w.linie) await Okna.mow(t);
   const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
-  if (w.teleport && MAPY[w.teleport.mapa]) await przenies(w.teleport.mapa, w.teleport.x, w.teleport.y, w.teleport.kier);
+  if (w.teleport && MAPY[w.teleport.mapa]) {   // pole sprawdzamy u syna – ściana, woda albo postać? idzie na najbliższe wolne
+    const [tx, ty] = najblizszeWolne(w.teleport.mapa, w.teleport.x, w.teleport.y, G) || [w.teleport.x, w.teleport.y];
+    await przenies(w.teleport.mapa, tx, ty, w.teleport.kier);
+  }
   if (w.dziki && G.druzyna.some(m => m.pz > 0)) await port.walka({ dziki: w.dziki });
   if (w.walka && G.druzyna.some(m => m.pz > 0)) await port.walka({ trener: w.walka });
   zapiszGre(true);
@@ -870,7 +882,7 @@ async function walkaDruzyny(opt, P) {
       return port.anim(a, d);
     }
   };
-  const ruchOk = (a, m) => a && ((a.t === 'ruch' && Number.isInteger(a.i) && a.i >= -1 && a.i < m.ruchy.length) || a.t === 'zmiana' || a.t === 'leczenie') ? a : null;
+  const ruchOk = (a, m) => a && ((a.t === 'ruch' && Number.isInteger(a.i) && a.i >= -1 && a.i < m.ruchy.length) || a.t === 'zmiana' || a.t === 'leczenie' || a.t === 'ozyw') ? a : null;
   const A = { G, imie: G.imie,
     akcja: async (W, s) => { const a = await menuWalki2(G, W.sloty[s], celeDla(W, s), port, G.imie); if (W.sloty.p2) dymekSystemowy('Czekam na wybór: ' + P.G.imie + '…'); return a; },
     zmiana: async () => port.druzyna(G, 'musisz') };
@@ -888,7 +900,8 @@ async function walkaDruzyny(opt, P) {
   try { wynik = await walka2({ gracze: [A, B], trener: opt.trener }, portL); }
   finally {
     const g = P.G;
-    Online.wyslijDo(P.uid, 'w2koniec', { wynik, druzyna: g.druzyna, plecak: g.plecak, kd: g.kd, widziane: g.widziane, flagi: wynik === 'wygrana' ? (opt.flagi || []) : [], przyjazny: !!opt.trener.przyjazny });
+    Online.wyslijDo(P.uid, 'w2koniec', { wynik, druzyna: g.druzyna, plecak: g.plecak, kd: g.kd, widziane: g.widziane, flagi: wynik === 'wygrana' ? (opt.flagi || []) : [], przyjazny: !!opt.trener.przyjazny,
+      teksty: wynik === 'wygrana' ? (opt.teksty || []) : [], kasuj: wynik === 'wygrana' ? [] : (opt.kasuj || []) });
   }
   return wynik;
 }
@@ -945,6 +958,7 @@ async function lustroWalki() {
   await zaslona(false, 250);
   if (!koniec) await Okna.mow('Połączenie z bratem się urwało – walka przerwana.');
   else if (koniec.wynik === 'wygrana') await Okna.mow('Wygraliście razem!');
+  if (koniec) { if (koniec.wynik === 'wygrana') port.odswiezMape(); await poWalcePomocnika(G, port, koniec); zapiszGre(true); }   // fabuła i finał Ligi także u pomocnika
 }
 
 function pasekOnline() {

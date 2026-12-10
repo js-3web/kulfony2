@@ -57,7 +57,7 @@ export const MAPY_R9 = {
     przejscia: [{ x: 0, y: 20, kier: 'left', do: 'gniazdowo', tx: 23, ty: 8 }],
     tabliczki: { '4,6': ['PAŁAC LIGI ZARZECZA', 'Wstęp tylko dla trenerów z 8 odznakami.', 'Czempion czeka w ostatniej komnacie.'] },
     skrzynie: { '17,11': { flaga: 'skrzynia_droga_zw', przedmiot: 'ozywiacz', ile: 3 } },
-    spotkania: { szansa: 0.12, lista: [['kozioron', 48, 51, 20], ['elfira', 48, 50, 15], ['mglistrach', 48, 51, 20], ['zarogad', 48, 50, 15], ['pingwinor', 48, 50, 15], ['kraboss', 48, 51, 15]] },
+    spotkania: { szansa: 0.12, lista: [['kozioron', 51, 55, 20], ['elfira', 51, 54, 15], ['mglistrach', 51, 55, 20], ['zarogad', 51, 54, 15], ['pingwinor', 51, 54, 15], ['kraboss', 51, 55, 15]] },
     npc: [
       { id: 'bartus_liga', x: 11, y: 12, kier: 'left', wyglad: 'bartus', trener: { imie: 'BARTUŚ', wzrok: 5, druzyna: [['kicajan', 50], ['mewor', 50], ['glazor', 51], ['zarogad', 52]], kd: 1500,
           zaczepka: ['BARTUŚ: Hej! Pamiętasz mnie? Z Kulfonowa! Ja też zebrałem 8 odznak!', 'No… prawie. Siedem i pół. Ale do Ligi idziemy razem – najpierw walka!'], przegrana: ['BARTUŚ: Znowu ty… Dobra. Jesteś lepszy. Na razie!'] },

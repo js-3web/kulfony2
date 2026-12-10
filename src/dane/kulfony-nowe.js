@@ -97,5 +97,5 @@ export const NOWE_SPOTKANIA = {
   orle_szczyty: [['swistak', 42, 45, 20], ['wichrzyk', 43, 45, 10], ['puszczyk', 42, 45, 10]],
   gniazdowo: [['swistak', 43, 46, 15], ['wichrzyk', 43, 46, 10], ['ulowiec', 44, 46, 10]],
   orle_gniazdo: [['wichrzyk', 45, 47, 15], ['szronolis', 45, 47, 10], ['smokun', 45, 47, 5]],
-  droga_zwyciezcow: [['tygrokot', 48, 51, 10], ['borogrzyb', 48, 50, 10], ['zolwiogrod', 48, 51, 10], ['sniezynka', 48, 50, 10], ['swistor', 48, 51, 10], ['osmiornis', 48, 51, 10]]
+  droga_zwyciezcow: [['tygrokot', 51, 55, 10], ['borogrzyb', 51, 54, 10], ['zolwiogrod', 51, 55, 10], ['sniezynka', 51, 54, 10], ['swistor', 51, 55, 10], ['osmiornis', 51, 55, 10]]
 };

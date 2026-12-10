@@ -799,3 +799,74 @@ test('menu: linia ewolucji do opisu „forma 2 z 3”', async () => {
     assert.equal(l.indexOf(id) + 1, GATUNKI[id].forma, id + ': numer formy zgodny z G.forma');
   }
 });
+
+// ---------------------------------------------------------------- poprawki z przeglądu 10.12 (2.15.1)
+test('Pomocnik w walce 2 na 2: finał Ligi, teksty bossów, przegrana kasuje Ligę; utknięte zapisy się naprawiają', async () => {
+  const { poWalcePomocnika, LIGA_FLAGI } = await import('../src/logika/fabula-zarzecze.js');
+  // brat pomógł pokonać Czempiona: dostaje flagi Ligi z walki i od razu finał (tytuł, PUSZEK, CZIKULINDA, most)
+  const G = nowyStan('TYMEK'); G.druzyna.push(stworzKulfona('mchodab', 60));
+  const p = port(); p.G = G;
+  for (const f of LIGA_FLAGI) G.flagi[f] = 1;
+  await poWalcePomocnika(G, p, { wynik: 'wygrana', teksty: [] });
+  assert.ok(G.flagi.czempion && G.flagi.most_otwarty, 'pomocnik zostaje CZEMPIONEM');
+  assert.ok(G.zlapane.puszek && G.zlapane.czikulinda, 'i dostaje prezenty');
+  assert.ok(LIGA_FLAGI.every(f => !G.flagi[f]), 'Liga czeka na rewanż');
+  // przegrana w Lidze kasuje komnaty także u pomocnika
+  G.flagi.liga_1 = G.flagi.liga_2 = 1;
+  await poWalcePomocnika(G, p, { wynik: 'przegrana', kasuj: LIGA_FLAGI });
+  assert.ok(!G.flagi.liga_1 && !G.flagi.liga_2);
+  // teksty bossa po wygranej
+  p.teksty = [];
+  await poWalcePomocnika(G, p, { wynik: 'wygrana', teksty: ['ULEPSZACZ iskrzy'] });
+  assert.deepEqual(p.teksty, ['ULEPSZACZ iskrzy']);
+  // zapis, który utknął przed 2.15.1 (liga_1…5 bez tytułu): rozmowa z Czempionem kończy Ligę
+  const S = nowyStan('FRANEK'); S.druzyna.push(stworzKulfona('zarogrom', 60)); for (const f of LIGA_FLAGI) S.flagi[f] = 1;
+  const q = port(); q.G = S;
+  await SKRYPTY.liga(S, q, MAPY.liga_mistrz.npc.find(n => n.skrypt === 'liga'));
+  assert.ok(S.flagi.czempion, 'utknięty zapis naprawiony');
+});
+test('Walka 2 na 2: OŻYWIACZ budzi zemdlonego Kulfona, przekąski są odrzucane', async () => {
+  ustawLosowanie(staly(0.3));
+  const G = nowyStan('X'); G.druzyna.push(stworzKulfona('zarus', 12), stworzKulfona('kicajek', 5)); G.druzyna[1].pz = 0;
+  G.plecak.ozywiacz = 1; G.plecak.marchewka = 1;
+  const cele = [{ s: 'e', nazwa: 'A', id: 'mchus' }];
+  // menu: PLECAK → OŻYWIACZ na zemdlonym (cel 1)
+  let a = await menuWalki2(G, G.druzyna[0], cele, { ...port([1]), plecak: async () => ({ id: 'ozywiacz', cel: 1 }) });
+  assert.deepEqual(a, { t: 'ozyw', id: 'ozywiacz', cel: 1 });
+  // OŻYWIACZ na Kulfonie, który stoi – odmowa (zamiast cichej straty tury); przekąska – odmowa
+  let n = 0; const q = { ...port([1, 1, 0, 0]), plecak: async () => (++n === 1 ? { id: 'ozywiacz', cel: 0 } : { id: 'marchewka' }) };
+  assert.equal((await menuWalki2(G, G.druzyna[0], cele, q)).t, 'ruch', 'po odmowach gracz wybiera ruch');
+  assert.ok(q.teksty.includes('OŻYWIACZ działa tylko na zemdlonego Kulfona.') && q.teksty.includes('W walce z trenerem nie ma czasu na przekąski!'));
+  // w walce: gracz A najpierw ożywia, potem walczy automatem
+  const B = nowyStan('Y'); B.druzyna.push(stworzKulfona('wydrus', 12));
+  let pierwszy = true;
+  const A = { G, imie: 'X', akcja: async (W, s) => pierwszy ? (pierwszy = false, { t: 'ozyw', id: 'ozywiacz', cel: 1 }) : automat(W, s), zmiana: async (W, s) => G.druzyna.findIndex(m => m.pz > 0 && !Object.values(W.sloty).includes(m)) };
+  const p = port();
+  await walka2({ gracze: [A, graczAuto(B, 'Y')], trener: { imie: 'T', druzyna: [['kicajek', 6], ['pelzak', 6]], kd: 10 } }, p);
+  assert.equal(G.plecak.ozywiacz, 0);
+  assert.ok(p.teksty.some(t => /KICAJEK budzi się/.test(t)));
+});
+test('Po finale z dr. Klonowskim reszta drużyny dostaje połowę PD; Droga Zwycięzców ma dzikie 51–55', async () => {
+  ustawLosowanie(staly(0.3));
+  for (const [, a, b] of MAPY.droga_zwyciezcow.spotkania.lista) assert.ok(a >= 51 && b <= 55);
+  const zrob = flaga => { const G = nowyStan('X'); G.druzyna.push(stworzKulfona('zarogrom', 55), stworzKulfona('kicajek', 50)); if (flaga) G.flagi.pokonany_klonowski = 1; return G; };
+  for (const flaga of [false, true]) {
+    const G = zrob(flaga), pd = G.druzyna[1].pd, p = port(); p.G = G;
+    assert.equal(await walka(G, { dziki: stworzKulfona('ryjek', 20) }, p), 'wygrana');
+    assert.equal(G.druzyna[1].pd > pd, flaga, flaga ? 'widz dostaje PD' : 'przed finałem widz nic nie dostaje');
+  }
+});
+test('Przywołanie przez tatę: syn nigdy nie ląduje w ścianie ani w wodzie', async () => {
+  const { najblizszeWolne } = await import('../src/logika/swiat.js');
+  const G = nowyStan('FRANEK');
+  for (const [mapa, m] of Object.entries(MAPY)) {
+    // każde pole mapy (także ściany i woda, gdzie może stać tata w podglądzie) → wolne pole, na które syn może wejść
+    for (let y = 0; y < m.h; y += 3) for (let x = 0; x < m.w; x += 3) {
+      const p = najblizszeWolne(mapa, x, y, G);
+      if (p) assert.ok(moznaWejsc(mapa, p[0], p[1], G), mapa + ' ' + x + ',' + y);
+    }
+  }
+  const w = MAPY.kulfonowo.kafle.findIndex(r => r.includes('B')), x = MAPY.kulfonowo.kafle[w].indexOf('B');
+  const p = najblizszeWolne('kulfonowo', x, w, G);
+  assert.ok(p && (p[0] !== x || p[1] !== w), 'ze ściany domu – na pole obok');
+});

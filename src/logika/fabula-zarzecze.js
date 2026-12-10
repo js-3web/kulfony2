@@ -72,7 +72,7 @@ export const LIDERZY = {
 
 LIDERZY.bogdan = {
   odznaka: 'odznaka_ognia',
-  trener: { imie: 'KOWAL BOGDAN', kd: 3200, druzyna: [['dymek', 37], ['lawosz', 38], ['zarogad', 40]],
+  trener: { imie: 'KOWAL BOGDAN', kd: 3200, druzyna: [['dymek', 37], ['lawosz', 38], ['zarogad', 39]],
     przegrana: ['KOWAL BOGDAN: Ho, ho! Twardszy jesteś niż moje kowadło!'], wygrana: ['KOWAL BOGDAN: Za wcześnie wyjąłeś żelazo z ognia. Wróć, gdy się zahartujesz!'] },
   przed: ['KOWAL BOGDAN: Zgasiliście laboratorium w Hrubieszawie? Słyszałem, słyszałem!', 'Pod Kalderą NOWOKULF wierci w stronę śpiącego smoka. Ja tam nie wejdę – kolano. Ale ty możesz.', 'Najpierw jednak pokaż, ile w tobie ognia. Walczymy o ODZNAKĘ OGNIA!'],
   po: ['KOWAL BOGDAN: Masz ODZNAKĘ OGNIA. Strażnik wulkanu cię przepuści.', 'W Kalderze stoją trzy stare POCHODNIE. Zapali je tylko Kulfon ognisty – ŻARZYK z pustkowi się nada.', 'Gdy zapłoną wszystkie trzy, smok się obudzi i sam przegoni złodziei. Tak mówi legenda.'],
@@ -145,7 +145,7 @@ export const TRENER_ROZA2 = { imie: 'KIEROWNICZKA ROZA', kd: 2400, druzyna: [['g
 
 LIDERZY.zenon = {
   odznaka: 'odznaka_szczytu',
-  trener: { imie: 'MISTRZ GÓR ZENON', kd: 4000, druzyna: [['sokolik', 46], ['elfira', 47], ['kozioron', 48]],
+  trener: { imie: 'MISTRZ GÓR ZENON', kd: 4000, druzyna: [['sokolik', 45], ['elfira', 46], ['kozioron', 46]],
     przegrana: ['MISTRZ GÓR ZENON: Wszedłeś na mój szczyt. Pierwszy od trzydziestu lat!'], wygrana: ['MISTRZ GÓR ZENON: Góry uczą pokory. Wróć, gdy złapiesz oddech.'] },
   przed: ['MISTRZ GÓR ZENON: Smok, mamut… a teraz orzeł. Zbierasz legendy jak znaczki?', 'Na Orlim Gnieździe dr Klonowski zamknął ORROSA w klatce. Kto tam pójdzie, musi być naprawdę silny.', 'Sprawdźmy, czy jesteś gotów. Walczymy o ODZNAKĘ SZCZYTU – ostatnią z ośmiu!'],
   po: ['MISTRZ GÓR ZENON: Masz ODZNAKĘ SZCZYTU. Masz wszystkie osiem! Góral przepuści cię na Orle Gniazdo.', 'Doktor nie będzie sam. Na szczycie walczy się we dwóch – weź brata, jeśli możesz.', 'A jak nie… góry czasem przysyłają pomoc. Zobaczysz.'],
@@ -180,7 +180,7 @@ export const LIGA_FLAGI = ['liga_1', 'liga_2', 'liga_3', 'liga_4', 'liga_5'];
 
 LIDERZY.mlody_jarek = {
   odznaka: 'odznaka_metropolii',
-  trener: { imie: 'MŁODY JAREK', kd: 2600, druzyna: [['golabek', 29], ['gackor', 29], ['puszek', 32]],
+  trener: { imie: 'MŁODY JAREK', kd: 2600, druzyna: [['golabek', 29], ['gackor', 29], ['puszek', 30]],
     przegrana: ['MŁODY JAREK: Ha! Pokonaliście nawet PUSZKA! Tego jeszcze nikt nie zrobił!'], wygrana: ['MŁODY JAREK: PUSZEK jest mały, ale wariat. Wróćcie silniejsi!'] },
   warunek: { flaga: 'puszek_zlapany', tekst: ['MŁODY JAREK: Hej! Widziałeś małego biało-czarnego psa?', 'To PUSZEK – znowu mi zwiał! Lubi się bawić w berka po całym parku.', 'Pomóż mi go złapać, a potem zawalczymy o ODZNAKĘ METROPOLII. Uczciwie!'] },
   przed: ['MŁODY JAREK: Złapałeś PUSZKA! Dzięki, stary.', 'Dziwna sprawa… Obudziłem się w tym parku tydzień temu. Pamiętam tylko szare kombinezony i błysk maszyny.', 'Ludzie mówią, że jestem tu liderem. No to jestem! Walczymy o ODZNAKĘ METROPOLII!'],
@@ -201,6 +201,25 @@ const DZWIGNIE = {
   stacja: { flaga: 'stacja_wylaczona', juz: 'Dźwignia jest już przełączona. Światła stacji nie działają.',
     po: ['KLIK! Lampy na dachu stacji gasną jedna po drugiej.', 'Za oknem mgła zaczyna rzednąć. Fałszywe światła NOWOKULF zgasły!', 'Trzeba powiedzieć o tym Latarniczce Wandzie.'] }
 };
+
+// Teksty po wygranej z bossem – brat-pomocnik z walki 2 na 2 też je zobaczy (opt.teksty)
+const PO_ASYSTENTCE = ['CZIKULINDA przestaje warczeć… i przytula się do twojej nogi.', 'DR KLONOWSKI: NIE! Moja najlepsza praca! …Trudno. Mam jeszcze plan B. Do zobaczenia w górach!',
+      'Doktor ucieka tajnym korytarzem. Z góry słychać syreny – to policja!', 'POLICJANT: Laboratorium zamknięte! Dzięki wam, dzieciaki. Kulfony z kapsuł zabierzemy do Kulfocentrum.',
+      'A widmo chłopaka z parku? Maszyna czasu wyłączona – MŁODY JAREK wraca do swoich czasów. Zostawił wam liścik:', '„Dzięki za pomoc! Kiedyś będę miał synów takich jak wy. Pilnujcie PUSZKA! – J.”'];
+const PO_KLONOWSKIM = ['ULEPSZACZ iskrzy, dymi… i WYBUCHA chmurą kolorowego pyłu!', 'Klatka się otwiera. ORROS rozkłada skrzydła – wiatr przewraca doktora i Rozę na plecy!',
+      'Nad szczytem nadlatuje policyjny śmigłowiec. POLICJANT: Dr Klonowski, jest pan aresztowany!', 'DR KLONOWSKI: Moja ISKRA… moje badania… (zabierają go)',
+      'MŁODY JAREK: No, to moja robota skończona. Maszyna czasu już mnie woła…', 'MŁODY JAREK: Hej, opiekujcie się sobą. I… powiedzcie tacie, że PUSZEK był najlepszym psem na świecie.', 'MŁODY JAREK: A, i jeszcze coś! Twoje Kulfony od dziś uczą się, patrząc na walkę. Nawet te, które nie walczą, dostaną połowę PD.', 'Błysk – i chłopaka już nie ma. Zostało tylko echo szczekania.'];
+
+// Brat-pomocnik po walce 2 na 2 (2.15.1): gospodarz liczy walkę i wysyła wynik, a tu pomocnik dostaje
+// to samo co gospodarz – teksty fabuły, kasowanie Ligi po przegranej i FINAŁ LIGI (tytuł, prezenty, most).
+// Wcześniej pomocnik dostawał tylko flagi liga_1…5 i utykał: każdy mistrz mówił „idź dalej”.
+export async function poWalcePomocnika(G, port, k) {
+  for (const f of k.kasuj || []) if (LIGA_FLAGI.includes(f)) delete G.flagi[f];
+  if (k.wynik !== 'wygrana') return;
+  if (G.flagi.orros_wolny) delete G.flagi.spi_orros;
+  for (const t of (Array.isArray(k.teksty) ? k.teksty : []).slice(0, 20)) await port.mow(String(t).slice(0, 300));
+  if (G.flagi.liga_5) await finalLigi(G, port);
+}
 
 export const SKRYPTY_ZARZECZA = {
   async lider(G, port, n) {
@@ -316,12 +335,10 @@ export const SKRYPTY_ZARZECZA = {
     await mowWszystko(port, ['DR KLONOWSKI: Dzieci?! W MOIM laboratorium?!', 'Wiecie, co tu robię? Zbieram ISKRĘ LEGEND. Z wieloryba, smoka, mamuta i orła.', 'Mój Kulfon będzie silniejszy niż wszystkie legendy razem! A ten chłopak w parku… to był tylko test maszyny czasu.', 'Asystentko! Wypuść ją! Niech dzieci poznają… CZIKULINDĘ!',
       'Szklana kapsuła pęka. Wyskakuje z niej biała, puchata kulka… która rośnie, a oczy świecą jej na różowo!']);
     if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Wycofujesz się, żeby je wyleczyć!');
-    const w = await port.walka({ trener: TRENER_ASYSTENTKA, flagi: ['pokonany_asystentka'] });
+    const w = await port.walka({ trener: TRENER_ASYSTENTKA, flagi: ['pokonany_asystentka', 'lab_zamkniety'], teksty: PO_ASYSTENTCE });
     if (w !== 'wygrana') return;
     G.flagi.pokonany_asystentka = 1; G.flagi.lab_zamkniety = 1; port.odswiezMape();
-    await mowWszystko(port, ['CZIKULINDA przestaje warczeć… i przytula się do twojej nogi.', 'DR KLONOWSKI: NIE! Moja najlepsza praca! …Trudno. Mam jeszcze plan B. Do zobaczenia w górach!',
-      'Doktor ucieka tajnym korytarzem. Z góry słychać syreny – to policja!', 'POLICJANT: Laboratorium zamknięte! Dzięki wam, dzieciaki. Kulfony z kapsuł zabierzemy do Kulfocentrum.',
-      'A widmo chłopaka z parku? Maszyna czasu wyłączona – MŁODY JAREK wraca do swoich czasów. Zostawił wam liścik:', '„Dzięki za pomoc! Kiedyś będę miał synów takich jak wy. Pilnujcie PUSZKA! – J.”']);
+    await mowWszystko(port, PO_ASYSTENTCE);
     port.zapisz();
     await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 5</h1><p>Brawo, ${esc(G.imie)}! Laboratorium NOWOKULF zamknięte, a CZIKULINDA uratowana.</p>
       <p>Dr Klonowski uciekł w góry. Szuka ISKRY LEGEND – pierwszy na liście jest smok z <b>Wulkanowa</b>…</p>
@@ -395,13 +412,11 @@ export const SKRYPTY_ZARZECZA = {
       'KIEROWNICZKA ROZA: Doktorze, ich jest… dużo. Może tym razem razem?', 'DR KLONOWSKI: Dobrze, Rozo. Walczymy RAZEM. Dwa na dwa!',
       'Nagle – BŁYSK! Z ULEPSZACZA wyskakuje iskra, a za nią… MŁODY JAREK z PUSZKIEM!', 'MŁODY JAREK: Maszyna czasu znowu mnie wciągnęła! Ale widzę, że w samą porę. Walczymy razem!']);
     if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Wycofujesz się, żeby je wyleczyć!');
-    const w = await port.walka({ trener: TRENER_KLONOWSKI, flagi: ['pokonany_klonowski'], sojusznik: SOJUSZNIK_JAREK });
+    const w = await port.walka({ trener: TRENER_KLONOWSKI, flagi: ['pokonany_klonowski', 'orros_wolny'], teksty: PO_KLONOWSKIM, sojusznik: SOJUSZNIK_JAREK });
     if (w !== 'wygrana') return;
     G.flagi.pokonany_klonowski = 1; G.flagi.orros_wolny = 1; delete G.flagi.spi_orros; port.odswiezMape();
     await port.anim('trzesienie', {});
-    await mowWszystko(port, ['ULEPSZACZ iskrzy, dymi… i WYBUCHA chmurą kolorowego pyłu!', 'Klatka się otwiera. ORROS rozkłada skrzydła – wiatr przewraca doktora i Rozę na plecy!',
-      'Nad szczytem nadlatuje policyjny śmigłowiec. POLICJANT: Dr Klonowski, jest pan aresztowany!', 'DR KLONOWSKI: Moja ISKRA… moje badania… (zabierają go)',
-      'MŁODY JAREK: No, to moja robota skończona. Maszyna czasu już mnie woła…', 'MŁODY JAREK: Hej, opiekujcie się sobą. I… powiedzcie tacie, że PUSZEK był najlepszym psem na świecie.', 'Błysk – i chłopaka już nie ma. Zostało tylko echo szczekania.']);
+    await mowWszystko(port, PO_KLONOWSKIM);
     port.zapisz();
     await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 8</h1><p>Brawo, ${esc(G.imie)}! Dr Klonowski aresztowany, ORROS wolny, a ISKRY LEGEND bezpieczne.</p>
       <p>Masz wszystkie 8 odznak Zarzecza. ORROS czeka na Orlim Gnieździe – możesz spróbować go złapać.</p>
@@ -411,12 +426,13 @@ export const SKRYPTY_ZARZECZA = {
   // --- rozdział 9: Liga Zarzecza ---
   async liga(G, port, n) {
     const L = LIGA[n.id];
+    if (n.id === 'czempion' && G.flagi.liga_5) return finalLigi(G, port);   // naprawa zapisów brata-pomocnika sprzed 2.15.1
     if (G.flagi[L.flaga]) return port.mow(L.trener.przegrana[0] + ' Drzwi są otwarte – idź dalej!');
     await mowWszystko(port, n.id === 'czempion' && G.flagi.czempion ? L.rewanz : L.przed);
     if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Wróć do holu i je wylecz!');
     const c = await port.wybierz(['WALCZ!', 'JESZCZE NIE'], { tytul: 'Walczysz z ' + L.trener.imie + '?' });
     if (c !== 0) return;
-    const w = await port.walka({ trener: L.trener, flagi: [L.flaga], lider: true });
+    const w = await port.walka({ trener: L.trener, flagi: [L.flaga], lider: true, kasuj: LIGA_FLAGI });
     if (w !== 'wygrana') { for (const f of LIGA_FLAGI) delete G.flagi[f]; port.zapisz(); return; }   // przegrana: od nowa
     G.flagi[L.flaga] = 1; port.zapisz();
     if (n.id !== 'czempion') return port.mow('Drzwi do następnej komnaty otwierają się ze zgrzytem…');

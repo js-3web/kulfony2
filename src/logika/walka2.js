@@ -7,7 +7,7 @@
 // Gospodarz (ten, kogo zauważył trener) liczy całą walkę u siebie.
 // Partner tylko wybiera ruchy – przez internet. Dlatego każdy gracz to obiekt:
 //   { G, imie, akcja(W, s) → Promise<akcja>, zmiana(W, s) → Promise<numer albo -1> }
-// Akcja: { t: 'ruch', i, cel } | { t: 'zmiana', i } | { t: 'leczenie', id, cel }
+// Akcja: { t: 'ruch', i, cel } | { t: 'zmiana', i } | { t: 'leczenie', id, cel } | { t: 'ozyw', id, cel }
 // =====================================================================
 import { GATUNKI, RUCHY, PRZEDMIOTY, skutecznosc } from '../dane/kulfony.js';
 import { stworzKulfona, rnd, losInt, pdZaWygrana, dodajPD, wylecz } from './kulfon.js';
@@ -72,6 +72,12 @@ async function petla(W, port) {
       if (a.t === 'zmiana' && g.G.druzyna[a.i] && g.G.druzyna[a.i].pz > 0 && a.i !== W.idx[s] && !Object.values(W.sloty).includes(g.G.druzyna[a.i])) {
         await port.mow(g.imie + ': Wróć, ' + W.sloty[s].nazwa + '!'); await port.anim('powrot', { strona: s });
         await wyslijGracza(W, s, a.i, port);
+      } else if (a.t === 'ozyw' && g.G.plecak[a.id] > 0 && PRZEDMIOTY[a.id] && PRZEDMIOTY[a.id].ozywia) {
+        const m = g.G.druzyna[a.cel];
+        if (m && m.pz <= 0) {
+          g.G.plecak[a.id]--; m.pz = Math.max(1, Math.floor(m.maxpz * PRZEDMIOTY[a.id].ozywia));
+          await port.mow(g.imie + ': ' + m.nazwa + ' budzi się i znowu może walczyć!');
+        }
       } else if (a.t === 'leczenie' && g.G.plecak[a.id] > 0 && PRZEDMIOTY[a.id] && PRZEDMIOTY[a.id].leczy) {
         const m = g.G.druzyna[a.cel];
         if (m && m.pz > 0) {
@@ -221,7 +227,12 @@ export async function menuWalki2(G, m, cele, port, imie = '') {
       const r = await port.plecak(G, true);
       if (!r) continue;
       if (PRZEDMIOTY[r.id].lapie) { await port.mow('Nie można łapać Kulfonów innego trenera!'); continue; }
+      if (PRZEDMIOTY[r.id].przysmak) { await port.mow('W walce z trenerem nie ma czasu na przekąski!'); continue; }
       const x = G.druzyna[r.cel];
+      if (PRZEDMIOTY[r.id].ozywia) {   // 2.15.1: OŻYWIACZ działa też w walce 2 na 2
+        if (!x || x.pz > 0) { await port.mow('OŻYWIACZ działa tylko na zemdlonego Kulfona.'); continue; }
+        return { t: 'ozyw', id: r.id, cel: r.cel };
+      }
       if (!x || x.pz <= 0) { await port.mow('Ten Kulfon zemdlał – mikstura go nie obudzi.'); continue; }
       if (x.pz >= x.maxpz) { await port.mow(x.nazwa + ' ma pełne PŻ.'); continue; }
       return { t: 'leczenie', id: r.id, cel: r.cel };

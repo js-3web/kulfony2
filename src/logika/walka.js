@@ -226,6 +226,14 @@ async function wrogMdleje(G, W, port) {
   const zywi = [...W.uczestnicy].filter(i => G.druzyna[i] && G.druzyna[i].pz > 0);
   const cale = pdZaWygrana(W.E, !W.dziki), kazdy = Math.max(1, Math.floor(cale / Math.max(1, zywi.length)));
   for (const i of zywi) await dajPD(G.druzyna[i], kazdy, port, W);
+  // 2.15.1: po finale z dr. Klonowskim reszta drużyny „patrzy i uczy się” – połowa PD dla Kulfonów, które nie walczyły
+  // (mniej nabijania poziomów przed Ligą: przy 6 Kulfonach ok. 3,5 raza mniej walk)
+  const widzowie = G.flagi && G.flagi.pokonany_klonowski ? G.druzyna.filter((m, i) => m.pz > 0 && !zywi.includes(i)) : [];
+  if (widzowie.length) {
+    const pol = Math.max(1, Math.floor(cale / 2));
+    await port.mow('Reszta drużyny patrzy i uczy się: +' + pol + ' PD dla każdego!');
+    for (const m of widzowie) await dajPD(m, pol, port, W, true);
+  }
   W.uczestnicy = new Set([W.pi]);
   if (!W.dziki) {
     W.wi++;
@@ -242,8 +250,8 @@ async function wrogMdleje(G, W, port) {
   return 'wygrana';
 }
 
-async function dajPD(m, ile, port, W) {
-  await port.mow(m.nazwa + ' zdobywa ' + ile + ' pkt. doświadczenia!');
+async function dajPD(m, ile, port, W, cicho = false) {
+  if (!cicho) await port.mow(m.nazwa + ' zdobywa ' + ile + ' pkt. doświadczenia!');
   for (const z of dodajPD(m, ile)) {
     if (z.typ === 'poziom') { if (m === W.P) await port.anim('pz', { strona: 'p' }); await port.anim('poziom', {}); await port.mow(m.nazwa + ' awansuje na poziom ' + z.lvl + '!'); }
     if (z.typ === 'ruch') await nauczRuchu(m, z.id, port);
