@@ -162,3 +162,6 @@ canvas.piksele { image-rendering: pixelated; display: block; }
 .plansza ul.czat { list-style: none; padding: 0; margin: 6px 0; max-width: 52em; text-align: left; font: 700 15px var(--mono); }
 .plansza ul.czat li { margin: 4px 0; padding: 4px 8px; background: rgba(255,255,255,0.08); border-radius: 6px; }
 .plansza ul.czat li.ja { background: rgba(248,192,48,0.18); }
+/* POMOC – lista klawiszy (2.15.2) */
+.pomoc { list-style: none; padding: 0; text-align: left; margin: 0 auto; max-width: 34em; font-size: 0.9em; }
+.pomoc li { padding: 0.2em 0; }

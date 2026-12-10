@@ -7,13 +7,15 @@
 // to dwie osobne historie (decyzja taty z 9.12.2026).
 //
 // Prezent (wiersz z tabeli k2_prezenty albo wiadomość „na żywo”) ma postać
-//   { kind: 'przedmiot'|'kulfon'|'walka'|'wiadomosc'|'teleport'|'leczenie'|'dziki', payload: {...} }
+//   { kind: 'przedmiot'|'kulfon'|'walka'|'wiadomosc'|'teleport'|'leczenie'|'dziki'|'postep', payload: {...} }
+// ('postep' – tylko część 2: tata zalicza synowi krok fabuły, na którym ten utknął; patrz podpowiedzi.js)
 // – tak samo jak w części 1. prezentRodziny() zamienia go na zmiany w grze
 // i zwraca, co gra ma jeszcze pokazać (teksty, walkę, dzikiego Kulfona, przeniesienie).
 // =====================================================================
 import { GATUNKI, PRZEDMIOTY } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
 import { stworzKulfona, wylecz } from './kulfon.js';
+import { naprawPostep } from './podpowiedzi.js';
 
 const dodaj = (G, id, ile) => { G.plecak[id] = Math.min(999, (G.plecak[id] || 0) + ile); };
 const dodajKD = (G, ile) => { G.kd = Math.min(999999, G.kd + ile); };
@@ -94,6 +96,10 @@ export function prezentRodziny(G, g) {
     G.widziane[p.id] = 1;
     const k = stworzKulfona(p.id, Math.max(2, Math.min(100, p.lvl | 0 || 5)));
     return { linie: ['Coś szeleści w pobliżu… To dziki ' + k.nazwa + '!', 'Zesłał go TATA JAREK. Spróbuj go złapać!'], dziki: k };
+  }
+  if (g.kind === 'postep') {
+    const r = naprawPostep(G, p.krok | 0);
+    return r || { linie: ['TATA JAREK chciał ci pomóc w wyprawie, ale ten krok masz już za sobą!'] };
   }
   if (g.kind === 'walka' && Array.isArray(p.team) && p.team.length) {
     return { linie: ['Nagle słychać kroki… To TATA JAREK!', String(p.text || 'TATA JAREK: Sprawdźmy, czego się nauczyłeś!').slice(0, 200)], walka: trenerTaty(p) };

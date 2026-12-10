@@ -13,11 +13,12 @@ import { RUCHY } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
 import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
-import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, maPeleryne } from './logika/fabula-miluch.js';
+import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, nosiPeleryne } from './logika/fabula-miluch.js';
 import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
 import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzienTygodnia, walkaTaty, poziomGracza, TRUDNOSCI, opisZapisu } from './logika/rodzina.js';
 import { ustawWydarzenia, aktywne } from './logika/wydarzenia.js';
+import { coDalej, biezacyKrok } from './logika/podpowiedzi.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { stworzScene, JAKOSCI } from './grafika/scena.js';
@@ -25,7 +26,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.15.1';   // KULFONY 2: poprawki z przeglądu – Liga 2 na 2, OŻYWIACZ, balans, zapis, przywołanie (2.15.1)
+export const WERSJA = '2.15.2';   // KULFONY 2: reszta przeglądu – teksty, pamięć karty, online, POMOC, CO DALEJ?, pad, SALA SŁAWY (2.15.2)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -112,13 +113,23 @@ function zapiszOnline(cicho) {
   try { mag.setItem(kluczKopii(), JSON.stringify(G)); } catch (e) {}
   clearTimeout(zegarZapisu);
   zegarZapisu = setTimeout(async () => {
+    zegarZapisu = null;
     try { await konto.zapisz(G); if (bladChmury) dymekSystemowy('Zapis w chmurze znowu działa.'); bladChmury = false; }
     catch (e) { zglosBlad(e); if (!bladChmury) dymekSystemowy('Nie udało się zapisać w chmurze – zapis jest na tym komputerze, spróbuję znowu.'); bladChmury = true; }
   }, 1500);
   if (!cicho) dymekSystemowy('Gra zapisana.');
 }
-addEventListener('visibilitychange', () => { if (document.hidden && tryb === 'gra') zapiszGre(true); });
-addEventListener('pagehide', () => { if (tryb === 'gra') zapiszGre(true); });
+// Karta chowana albo zamykana: zapis w chmurze OD RAZU, bez czekania 1,5 s (2.15.2) – inaczej
+// np. świeżo złapana legenda mogła nie dotrzeć na drugi komputer.
+function zapiszNaPozegnanie() {
+  if (tryb !== 'gra' || !G) return;
+  zapiszGre(true);
+  if (!zegarZapisu || !konto || Online.tryb === 'podglad') return;
+  clearTimeout(zegarZapisu); zegarZapisu = null;
+  try { konto.zapiszTeraz ? konto.zapiszTeraz(G) : konto.zapisz(G).catch(() => {}); } catch (e) {}
+}
+addEventListener('visibilitychange', () => { if (document.hidden) zapiszNaPozegnanie(); });
+addEventListener('pagehide', zapiszNaPozegnanie);
 
 // ---------------------------------------------------------------- port (most między logiką a ekranem)
 const port = {
@@ -313,17 +324,50 @@ function pilnujWyscigu() {
 
 function stanDoRysowania() {
   const podglad = Online.tryb === 'podglad';
-  const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: maPeleryne(G) } };
+  const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: nosiPeleryne(G) } };
   if (R.kulfon && !podglad && !MAPY[G.mapa].morze) s.kulfon = { fx: R.kulfon.fx, fy: R.kulfon.fy, kier: R.kulfon.kier, idzie: R.kulfon.idzie, widoczny: !(R.kulfon.x === G.x && R.kulfon.y === G.y && !R.idzie) };
   for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y, kier: n.kierTeraz || n.kier, widoczny: npcWidoczny(n, G) };
   return s;
 }
 
 // ---------------------------------------------------------------- menu START
+// ---------------------------------------------------------------- SALA SŁAWY braci (2.15.2)
+// Kto i kiedy został CZEMPIONEM. Daty braci gra poznaje, gdy obaj są w grze online (wysyłają je
+// razem z informacją „jestem w grze”), i pamięta je na tym komputerze.
+function sala() { try { return JSON.parse(mag.getItem('kulfony2_slawa') || '{}') || {}; } catch (e) { return {}; } }
+function zapamietajSlawe(imie, data) {
+  if (!/^[A-ZĄĆĘŁŃÓŚŹŻ0-9 ]{1,10}$/.test(imie)) return;
+  const s = sala(); if (s[imie] === data) return;
+  s[imie] = data; try { mag.setItem('kulfony2_slawa', JSON.stringify(s)); } catch (e) {}
+}
+async function salaSlawy() {
+  const s = sala();
+  if (G.flagi.czempion) s[G.imie] = String(G.flagi.czempion_data || '?');
+  const lista = Object.entries(s).sort((a, b) => a[1].localeCompare(b[1]));
+  await Okna.plansza(`<h1>SALA SŁAWY LIGI ZARZECZA</h1>${lista.length ? `<ul class="odznaki">${lista.map(([imie, d]) => `<li class="ma">★ ${esc(imie)} <small>CZEMPION od ${d === '?' ? 'dawna' : esc(d)}</small></li>`).join('')}</ul>`
+    : '<p>Jeszcze nikt nie został CZEMPIONEM. Może ty będziesz pierwszy?</p>'}<p><small>Brata gra zapisze tu, gdy będziecie razem w grze online.</small></p><p class="mrug">naciśnij A</p>`);
+}
+
+// Ekran POMOC – wszystkie klawisze w jednym miejscu (2.15.2)
+async function pomoc() {
+  const u = umiejetnosc(G);
+  await Okna.plansza(`<h1>POMOC – STEROWANIE</h1><ul class="pomoc">
+    <li><b>STRZAŁKI</b> albo <b>W A S D</b> – chodzenie</li>
+    <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A)</li>
+    <li><b>X</b>, <b>ESC</b> albo <b>BACKSPACE</b> – wstecz (przycisk B)</li>
+    <li><b>ENTER</b> – menu START</li>
+    <li><b>Q</b> – pomachaj innym graczom</li>
+    ${u ? `<li><b>L</b> – ${esc(u.menu)}</li>` : ''}
+    <li><b>O</b> – obowiązki, <b>T</b> – czat z rodziną (w grze online)</li>
+    <li><b>M</b> – dźwięk wł./wył., <b>F</b> – licznik płynności (FPS)</li>
+    <li><b>PAD</b> do gry: krzyżak albo gałka – chodzenie, A – wybór, B – wstecz, START – menu${u ? ', Y – ' + esc(u.nazwa) : ''}</li>
+  </ul><p class="mrug">naciśnij A</p>`);
+}
+
 async function menuStart() {
   for (;;) {
     const ma = G.druzyna.length > 0;
-    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(towarzyszDostepny(G) ? ['TOWARZYSZ'] : []), ...(umiejetnosc(G) ? [umiejetnosc(G).menu] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
+    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(towarzyszDostepny(G) ? ['TOWARZYSZ'] : []), ...(umiejetnosc(G) ? [umiejetnosc(G).menu] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), ...(Online.jaTata() ? [] : ['CO DALEJ?']), ...(G.flagi.czempion || Object.keys(sala()).length ? ['SALA SŁAWY'] : []), 'POMOC', 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
     const c = await Okna.wybierz(opcje, { klasa: 'start', zapamietaj: 'start', startZamyka: true });
     const co = opcje[c];
     if (c < 0 || co === 'ZAMKNIJ') return;
@@ -348,6 +392,9 @@ async function menuStart() {
       ? `<li class="ma">★ ${o.nazwa} <small>${o.lider}, ${o.miasto}</small></li>` : `<li>☆ ??? <small>${o.miasto}</small></li>`).join('')}</ul><p class="mrug">naciśnij A</p>`);
     if (co === 'GRACZE') await listaGraczy();
     if (co === 'OBOWIĄZKI') await ekranObowiazkow();
+    if (co === 'CO DALEJ?') await Okna.mow(coDalej(G));
+    if (co === 'SALA SŁAWY') await salaSlawy();
+    if (co === 'POMOC') await pomoc();
     if (co === 'CZAT') await ekranCzatu();
     if (co === 'PANEL TATY') { await panelTaty(); return; }
     if (co === 'ZAPISZ') { zapiszGre(true); await Okna.mow(konto ? (Online.tryb === 'podglad' ? 'W trybie podglądu gra się nie zapisuje.' : 'Gra zapisana w chmurze (' + G.imie + ').') : 'Gra zapisana na tym komputerze (' + G.imie + ').'); return; }
@@ -444,10 +491,11 @@ async function grajOnline(k, trybOnline) {
     if (k.rola === 'tata') { G.imie = 'TATA'; G.flagi.starter = 1; G.mapa = 'kulfonowo'; G.x = 2; G.y = 7; G.kier = 'right'; }
   }
   konto = k;
+  if (k.rola === 'tata') udostepnijNarzedzia();   // tata może szukać błędów w konsoli (F12)
   const ok = await Online.start(k, trybOnline, {
     G: () => G, scena, dymek: dymekSystemowy, dzwiek: n => Dzwiek.efekt(n),
     kulfon: () => kulfonZaGraczem(G),
-    sledz: () => {}, prezent: (p, od) => zadania.push(() => odbierzPrezent(p, od))
+    sledz: () => {}, prezent: (p, od) => zadania.push(() => odbierzPrezent(p, od)), slawa: zapamietajSlawe
   });
   podlaczDruzyne();
   rodzina = k.rodzina ? k.rodzina() : null; podlaczRodzine();
@@ -549,9 +597,9 @@ async function wybierzSyna() {
 async function panelGracza(o) {
   const podglad = Online.tryb === 'podglad', jest = !o.poza;
   const opcje = [...(jest ? ['IDŹ DO NIEGO'] : []), ...(jest && podglad ? [Online.sledzony === o.id ? 'PRZESTAŃ PODĄŻAĆ' : 'PODĄŻAJ ZA NIM'] : []), ...(jest ? ['PRZYWOŁAJ DO MNIE'] : []),
-    'PREZENT…', ...(rodzina || jest ? ['WALKA Z TATĄ…', 'DZIKI KULFON…', 'WIADOMOŚĆ…'] : []), 'WRÓĆ'];
+    'PREZENT…', ...(rodzina || jest ? ['WALKA Z TATĄ…', 'DZIKI KULFON…', 'WIADOMOŚĆ…'] : []), ...(rodzina ? ['NAPRAW POSTĘP…'] : []), 'WRÓĆ'];
   const c = await Okna.wybierz(opcje, { tytul: o.imie + (jest ? '' : ' (poza grą – dostanie to przy wejściu)'),
-    info: i => opcje[i] === 'PRZYWOŁAJ DO MNIE' ? 'Uwaga: przeniesie go też tam, dokąd fabuła jeszcze go nie wpuszcza (np. do Ligi bez odznak).' : '' });
+    info: i => opcje[i] === 'PRZYWOŁAJ DO MNIE' ? 'Uwaga: przeniesie go też tam, dokąd fabuła jeszcze go nie wpuszcza (np. do Ligi bez odznak).' : opcje[i] === 'NAPRAW POSTĘP…' ? 'Gdy syn utknie przez błąd gry: zalicz mu krok fabuły, na którym stoi.' : '' });
   const co = opcje[c];
   if (co === 'IDŹ DO NIEGO') { Online.sledzony = null; await idzDo(o); return true; }
   if (co === 'PODĄŻAJ ZA NIM') { Online.sledzony = o.id; return true; }
@@ -571,8 +619,24 @@ async function panelGracza(o) {
     await wyslijRodzinie(o, 'walka', w); await Okna.mow('Walka zesłana (poziom ' + w.team[0][1] + '). Zacznie się, gdy ' + o.imie + ' będzie chodził po mapie.');
   }
   if (co === 'DZIKI KULFON…') { const w = await wybierzKulfona(); if (w) { await wyslijRodzinie(o, 'dziki', w); await Okna.mow('Zesłano dzikiego ' + GATUNKI[w.id].nazwa + ' (poz. ' + w.lvl + '). ' + o.imie + ' może go złapać!'); } }
+  if (co === 'NAPRAW POSTĘP…') await naprawPostepSyna(o);
   if (co === 'WIADOMOŚĆ…') { const t = await Okna.wpisz('Wiadomość dla: ' + o.imie, 200); if (t) { await wyslijRodzinie(o, 'wiadomosc', { text: t }); await Okna.mow('Wiadomość wysłana.'); } }
   return false;
+}
+
+// 2.15.2: tata zalicza synowi bieżący krok fabuły (gdy ten utknie przez błąd gry). Najpierw czytamy jego zapis.
+async function naprawPostepSyna(o) {
+  let z = null;
+  try { z = (await zCzasem(rodzina.zapisyGraczy(), 10000)).find(r => r.id === o.id); } catch (e) { return Okna.mow('Nie udało się odczytać zapisu: ' + e.message); }
+  if (!z || !z.G) return Okna.mow(o.imie + ' jeszcze nie grał w KULFONY 2.');
+  const b = biezacyKrok(napraw(z.G).G);
+  if (!b) return Okna.mow(o.imie + ' jest już CZEMPIONEM – fabuła skończona, nie ma czego naprawiać.');
+  if (!b.daj) return Okna.mow(o.imie + ' stoi na: „' + b.tekst + '” Tego kroku nie da się zaliczyć – wyślij mu Kulfona (PREZENT → KULFON).');
+  const c = await Okna.wybierz(['TAK, ZALICZ TEN KROK', 'NIE'], { tytul: o.imie + ' teraz: „' + b.tekst + '” Zaliczyć mu ten krok?', klasa: 'szerokie', anuluj: false,
+    info: i => i === 0 ? 'Używaj tylko, gdy gra naprawdę go zablokowała. Ostatni zapis ' + o.imie + ' może być sprzed kilku sekund.' : '' });
+  if (c !== 0) return;
+  await wyslijRodzinie(o, 'postep', { krok: b.nr });
+  await Okna.mow('Wysłane. ' + o.imie + ' dostanie to ' + (o.poza ? 'przy wejściu do gry.' : 'za chwilę.'));
 }
 
 async function menuPrezentu(o) {
@@ -644,6 +708,7 @@ async function pokazPrezentRodziny(w) {
     const [tx, ty] = najblizszeWolne(w.teleport.mapa, w.teleport.x, w.teleport.y, G) || [w.teleport.x, w.teleport.y];
     await przenies(w.teleport.mapa, tx, ty, w.teleport.kier);
   }
+  if (w.odswiez) port.odswiezMape();   // np. tata zaliczył krok fabuły – otwarte drzwi, obudzona legenda
   if (w.dziki && G.druzyna.some(m => m.pz > 0)) await port.walka({ dziki: w.dziki });
   if (w.walka && G.druzyna.some(m => m.pz > 0)) await port.walka({ trener: w.walka });
   zapiszGre(true);
@@ -735,7 +800,7 @@ async function odbierzPrezent(p, od) {
 async function intro() {
   await Okna.mow('Wielka burza przeszła nad krainą. Rano wszystko lśniło od deszczu…');
   await Okna.mow('…a w KULFONOWIE zaczynała się nowa przygoda.');
-  await Okna.mow('Sterowanie: STRZAŁKI – chodzenie, SPACJA – rozmowa, ENTER – menu.');
+  await Okna.mow('Sterowanie: STRZAŁKI – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
 }
 
 function podajImie() {
@@ -799,8 +864,13 @@ async function wymiana(o) {
   if (!jego) return Okna.mow(o.imie + ' nie chce się wymienić.');
   const j = G.druzyna.findIndex(m => tenSam(m, moj));
   if (j < 0) return Okna.mow('Coś się zmieniło w drużynie – wymiana przerwana.');
-  G.druzyna[j] = jego; G.widziane[jego.id] = 1; G.zlapane[jego.id] = 1;
-  Online.wyslijDo(o.id, 'wymianaOk', { id: odp.id });
+  // Potwierdzenie w obie strony (2.15.2): oddajemy Kulfona dopiero, gdy brat potwierdzi, że też wymienił.
+  // Wcześniej przy bardzo wolnym internecie jeden dostawał Kulfona, a drugi go zatrzymywał (kopia).
+  let ok = false;
+  try { ok = await Online.zapytaj(o.id, 'wymianaOk', { id: odp.id }, 20000); } catch (e) { ok = false; }
+  if (ok !== true) return Okna.mow('Wymiana nie doszła do skutku (słabe połączenie z ' + o.imie + '). Nikt nic nie stracił.');
+  const j2 = G.druzyna.findIndex(m => tenSam(m, moj)); if (j2 >= 0) G.druzyna[j2] = jego; else G.druzyna[j] = jego;
+  G.widziane[jego.id] = 1; G.zlapane[jego.id] = 1;
   scena.ustawKulfona(kulfonZaGraczem(G)); zapiszGre(true); Dzwiek.graj('leczenie');
   await Okna.mow('Wymiana! ' + opisK(moj) + ' idzie do ' + o.imie + ', a ty dostajesz ' + opisK(jego) + '!');
 }
@@ -828,19 +898,23 @@ function podlaczDruzyne() {
       if (i < 0) return res(null);
       const id = 'w' + Date.now(), moj = G.druzyna[i];
       wymianyCzekaja.set(id, { moj, jego, od: d.imie });
-      setTimeout(() => wymianyCzekaja.delete(id), 30000);
+      setTimeout(() => wymianyCzekaja.delete(id), 120000);   // dłużej niż czeka brat (60 s + 20 s) – i tak decyduje potwierdzenie
       res({ id, kulfon: moj });
       dymekSystemowy('Czekam na potwierdzenie wymiany…');
     });
   });
-  Online.na.wymianaOk = d => zadania.push(async () => {
-    const w = wymianyCzekaja.get(d.id); if (!w) return;
+  // Brat potwierdza wymianę: wymieniamy od razu (bez czekania w kolejce okien) i odpowiadamy true.
+  // Tylko po naszym true brat odda swojego Kulfona – nikt nie zostanie z kopią.
+  Online.obslugi.wymianaOk = async d => {
+    const w = wymianyCzekaja.get(d && d.id); if (!w) return false;
+    if (zajety) return false;
+    const j = G.druzyna.findIndex(m => tenSam(m, w.moj)); if (j < 0) return false;
     wymianyCzekaja.delete(d.id);
-    const j = G.druzyna.findIndex(m => tenSam(m, w.moj)); if (j < 0) return;
     G.druzyna[j] = w.jego; G.widziane[w.jego.id] = 1; G.zlapane[w.jego.id] = 1;
-    scena.ustawKulfona(kulfonZaGraczem(G)); zapiszGre(true); Dzwiek.graj('leczenie');
-    await Okna.mow('Wymiana! ' + opisK(w.moj) + ' idzie do ' + w.od + ', a ty dostajesz ' + opisK(w.jego) + '!');
-  });
+    scena.ustawKulfona(kulfonZaGraczem(G)); zapiszGre(true);
+    zadania.push(async () => { Dzwiek.graj('leczenie'); await Okna.mow('Wymiana! ' + opisK(w.moj) + ' idzie do ' + w.od + ', a ty dostajesz ' + opisK(w.jego) + '!'); });
+    return true;
+  };
   Online.na.druzynaKoniec = (d, od) => { if (Online.partner === od) { Online.partner = null; dymekSystemowy('Drużyna rozwiązana.'); } };
   Online.obslugi.w2start = async (d, od) => {
     if (tryb !== 'gra' || zajety || Okna.otwarte() || Online.partner !== od || Online.tryb === 'podglad' || !G.druzyna.some(m => m.pz > 0)) return { nie: 1 };
@@ -852,6 +926,7 @@ function podlaczDruzyne() {
   Online.obslugi.w2nauka = d => new Promise(res => doLustra({ typ: 'nauka', dane: d, res }));
   Online.na.w2z = d => doLustra(d);
   Online.na.w2koniec = d => doLustra({ ...d, typ: 'koniec' });
+  Online.poOdejsciu = k => { if (lustro.od && lustro.od === k) doLustra({ typ: 'zerwane' }); };
 }
 
 // Gospodarz: czy brat jest w drużynie, na tej samej mapie, blisko i wolny?
@@ -863,7 +938,7 @@ async function sprobujDruzyne(opt) {
     if (!d || d.nie) return null;
     const druzyna = (d.druzyna || []).map(naprawKulfona).filter(Boolean);
     if (!druzyna.some(m => m.pz > 0)) return null;
-    const plecak = {}; for (const k of Object.keys(G.plecak)) plecak[k] = Math.max(0, Math.floor(+(d.plecak || {})[k]) || 0);
+    const plecak = {}; for (const k of Object.keys(PRZEDMIOTY)) plecak[k] = Math.max(0, Math.min(999, Math.floor(+(d.plecak || {})[k]) || 0));   // pełna lista – nie tylko to, co ma gospodarz (2.15.2)
     return { uid, G: { imie: o.imie, druzyna, plecak, kd: Math.max(0, d.kd | 0), widziane: {}, zlapane: {} } };
   } catch (e) { return null; }
 }
@@ -915,7 +990,8 @@ function walkaZSojusznikiem(opt) {
 // Partner: ogląda walkę 2 na 2 „w lustrze” i wybiera ruchy swojego Kulfona
 const ZAMIANA = { p: 'p2', p2: 'p', e: 'e', e2: 'e2' };   // u partnera jego Kulfon stoi z przodu
 const zamienSloty = sl => { const o = {}; for (const k in sl) o[ZAMIANA[k]] = sl[k]; return o; };
-async function lustroWalki() {
+async function lustroWalki(od) {
+  lustro.od = od;   // gdy gospodarz wyjdzie z gry, Online.odszedl() budzi nas od razu (2.15.2), a nie po 3 minutach
   Dzwiek.graj('trener'); await blysk(); await zaslona(true, 200);
   const W = { dwa: true, sloty: {}, kto: s => W.sloty[s] };
   let koniec = null, ciemno = true;
@@ -924,7 +1000,7 @@ async function lustroWalki() {
     for (;;) {
       const ev = lustro.kolejka.length ? lustro.kolejka.shift()
         : await Promise.race([new Promise(r => { lustro.budzik = () => r(lustro.kolejka.shift()); }), new Promise(r => setTimeout(() => r(null), 180000))]);
-      if (!ev) break;   // gospodarz zniknął
+      if (!ev || ev.typ === 'zerwane') break;   // gospodarz zniknął
       if (ev.sl) W.sloty = zamienSloty(ev.sl);
       if (ev.typ === 'mow') await Okna.mow(ev.t, { auto: 1100 });
       else if (ev.typ === 'anim') {
@@ -939,13 +1015,14 @@ async function lustroWalki() {
       else if (ev.typ === 'koniec') { koniec = ev; break; }
     }
   } finally {
+    lustro.od = null;
     await port.anim('koniec', W);
     if (!ciemno) await zaslona(true, 250);
   }
   if (koniec) {
     const dr = (koniec.druzyna || []).map(naprawKulfona).filter(Boolean);
     if (dr.length) G.druzyna = dr;
-    for (const k of Object.keys(G.plecak)) G.plecak[k] = Math.max(0, Math.min(999, Math.floor(+(koniec.plecak || {})[k]) || 0));
+    for (const k of Object.keys(PRZEDMIOTY)) if (k in G.plecak || (koniec.plecak || {})[k]) G.plecak[k] = Math.max(0, Math.min(999, Math.floor(+(koniec.plecak || {})[k]) || 0));
     G.kd = Math.max(0, Math.min(999999, koniec.kd | 0));
     for (const id of Object.keys(koniec.widziane || {})) if (GATUNKI[id]) G.widziane[id] = 1;
     for (const id of G.druzyna.map(m => m.id)) { G.widziane[id] = 1; G.zlapane[id] = 1; }
@@ -981,10 +1058,17 @@ $('ladowanie').hidden = true;
 ekranTytulowy();
 
 // Dla testów automatycznych (Playwright) i dla taty przy szukaniu błędów (konsola przeglądarki).
-window.KULFONY2 = {
+// 2.15.2: pełne narzędzia (podgląd i zmiana stanu gry, teleport, dodawanie Kulfonów) tylko na komputerze
+// testowym (localhost), w trybie ?siec=lokalna albo po zalogowaniu TATY. Na zwykłej stronie u chłopców
+// w konsoli (F12) jest tylko numer wersji. To utrudnienie dla ciekawskich, a nie zabezpieczenie bankowe:
+// zapis bez internetu i tak leży w pamięci przeglądarki.
+const NARZEDZIA = {
   get G() { return G; }, get zajety() { return zajety; }, get idzie() { return R.idzie; }, get tryb() { return tryb; }, get scena() { return scena.tryb; }, get okna() { return Okna.otwarte(); }, info: () => scena.info(), wersja: WERSJA,
   ustawLosowanie, MAPY, GATUNKI, scena3d: scena,   // scena3d – tylko do testów animacji
   teleport(mapa, x, y) { G.mapa = mapa; G.x = x; G.y = y; wczytajMape(); },
   wylecz() { wyleczDruzyne(G); }, dom: DOM, Online, ukryteNpc,
   dodajKulfona(id, lvl) { przyjmijPrezent(G, { co: 'kulfon', id, lvl }); G.flagi.starter = 1; const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); }
 };
+const testowy = SIEC_LOKALNA || ['localhost', '127.0.0.1', ''].includes(location.hostname);
+function udostepnijNarzedzia() { window.KULFONY2 = NARZEDZIA; }
+window.KULFONY2 = testowy ? NARZEDZIA : { wersja: WERSJA };

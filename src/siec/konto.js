@@ -19,6 +19,8 @@ export function kontoSupabase() {
   const lib = window.supabase;
   if (!lib || !lib.createClient) return null;   // biblioteka się nie wczytała (brak internetu)
   const sb = lib.createClient(KONFIG.url, KONFIG.klucz);
+  let token = null;   // klucz zalogowania – pamiętamy go, żeby zapisać grę nawet przy zamykaniu strony
+  sb.auth.onAuthStateChange((_, sesja) => { token = sesja ? sesja.access_token : null; });
   const k = {
     rodzaj: 'supabase', uid: null, imie: null, rola: null,
     async wznow() {   // czy przeglądarka pamięta zalogowanie?
@@ -49,6 +51,16 @@ export function kontoSupabase() {
       const { error } = await sb.from('k2_zapisy').upsert({ gracz: this.uid, dane: G });
       if (error) throw new Error(error.message);
     },
+    // Zapis „na pożegnanie” (2.15.2): przy zamykaniu karty zwykły zapis nie zdąży, więc wysyłamy go
+    // z flagą keepalive – przeglądarka dokończy wysyłanie nawet po zamknięciu strony (limit ok. 64 KB).
+    zapiszTeraz(G) {
+      const dane = JSON.stringify({ gracz: this.uid, dane: G });
+      if (!token || dane.length > 60000) return this.zapisz(G).catch(() => {});
+      return fetch(KONFIG.url + '/rest/v1/k2_zapisy?on_conflict=gracz', {
+        method: 'POST', keepalive: true, body: dane,
+        headers: { apikey: KONFIG.klucz, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }
+      }).catch(() => {});
+    },
     kanal() { return kanalSupabase(sb, KONFIG.kanal, this.uid); },
     rodzina() { return rodzinaSupabase(sb, this.uid); }   // obowiązki, prezenty, wydarzenia, czat (tabele części 1)
   };
@@ -65,6 +77,7 @@ export function kontoLokalne(login) {
     async wyloguj() {},
     async wczytajZapis() { const s = localStorage.getItem(kl); return s ? JSON.parse(s) : null; },
     async zapisz(G) { localStorage.setItem(kl, JSON.stringify(G)); },
+    zapiszTeraz(G) { localStorage.setItem(kl, JSON.stringify(G)); },
     kanal() { return kanalLokalny('kulfony2-lokalny', this.uid); },
     rodzina() { return rodzinaLokalna(this.uid); }
   };

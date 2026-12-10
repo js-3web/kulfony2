@@ -82,6 +82,8 @@ LIDERZY.bogdan = {
 async function finalLigi(G, port) {
   const pierwszy = !G.flagi.czempion;
   G.flagi.czempion = 1;
+  if (!G.flagi.czempion_data) G.flagi.czempion_data = new Date().toLocaleDateString('sv-SE');   // do SALI SŁAWY braci (2.15.2)
+  if (port.wyglad) port.wyglad();   // brat online od razu dowie się o nowym CZEMPIONIE
   await port.anim('wygrana', {});
   await mowWszystko(port, ['CZEMPION JACEK: Gratulacje! Od dziś TY jesteś CZEMPIONEM LIGI ZARZECZA!', 'Twoje imię i twoje Kulfony trafiają do SALI SŁAWY. Na zawsze!']);
   if (pierwszy) {
@@ -114,9 +116,11 @@ async function rewanzLidera(G, port, n, L) {
   if (G.flagi[klucz] === dzien.dzis()) return port.mow(imie + ': Dzisiaj już walczyliśmy! Wróć jutro – moje Kulfony muszą odpocząć.');
   if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Najpierw je wylecz!');
   await port.mow(imie + ': CZEMPION LIGI w moich progach! Moje Kulfony też trenowały. Rewanż?');
-  const c = await port.wybierz(['TAK', 'NIE TERAZ'], { tytul: 'Rewanż z ' + imie + ' (poziom 55–60, raz dziennie)?' });
+  const c = await port.wybierz(['TAK', 'NIE TERAZ'], { tytul: 'Rewanż z ' + imie + ' (poziom 55–60, raz dziennie, przegrana nic nie kosztuje)?' });
   if (c !== 0) return port.mow(imie + ': Jak chcesz. Zapraszam kiedy indziej!');
-  const trener = { ...L.trener, kd: L.trener.kd * 2, druzyna: druzynaRewanzu(L.trener.druzyna) };
+  // Rewanż jest „przyjazny” (2.15.2): przegrana nie zabiera połowy KD i nie odsyła do KULFOCENTRUM – jak walka z tatą.
+  const trener = { ...L.trener, kd: L.trener.kd * 2, druzyna: druzynaRewanzu(L.trener.druzyna), przyjazny: true,
+    wygrana: [imie + ': Ha! Tym razem ja górą! Ale walczyłeś świetnie.', imie + ': Wróć jutro – może wtedy ty wygrasz!'] };
   const w = await port.walka({ trener, lider: true });
   G.flagi[klucz] = dzien.dzis();   // jedna próba dziennie – wygrana czy nie
   if (w === 'wygrana') { dodaj(G, 'supermikstura', 2); await port.mow(imie + ': Czempion to czempion! Weź SUPERMIKSTURA ×2 na drogę.'); }
@@ -245,7 +249,7 @@ export const SKRYPTY_ZARZECZA = {
     port.zapisz();
     if (L.koniec) await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 4</h1><p>Brawo, ${esc(G.imie)}! Masz już 4 odznaki Zarzecza.</p>
       <p>Laborantka NOWOKULF wymknęła się do <b>HRUBIESZAWY</b>. Tam, w wielkiej metropolii, dr Klonowski ukrywa swoje laboratorium…</p>
-      <p>Ciąg dalszy w następnej wersji gry. Do tego czasu spróbuj zawołać WIELOKULFONOSA w ZATOCE WIELORYBÓW!</p><p class="mrug">naciśnij A</p>`);
+      <p>Następny cel: HRUBIESZAWA – Szosa Portowa zaczyna się na północy PORTOWA. Po drodze możesz spróbować zawołać WIELOKULFONOSA w ZATOCE WIELORYBÓW!</p><p class="mrug">naciśnij A</p>`);
   },
 
   // --- rozdział 2: dwie dźwignie (kopalnia) / światła (stacja NOWOKULF) ---
@@ -342,7 +346,7 @@ export const SKRYPTY_ZARZECZA = {
     port.zapisz();
     await port.koniecEtapu(`<h1>KONIEC ROZDZIAŁU 5</h1><p>Brawo, ${esc(G.imie)}! Laboratorium NOWOKULF zamknięte, a CZIKULINDA uratowana.</p>
       <p>Dr Klonowski uciekł w góry. Szuka ISKRY LEGEND – pierwszy na liście jest smok z <b>Wulkanowa</b>…</p>
-      <p>Ciąg dalszy: Dymne Pustkowia (wschodnie wyjście ze Śródmieścia).</p><p class="mrug">naciśnij A</p>`);
+      <p>Ciąg dalszy: Dymne Pustkowia (północne wyjście ze Śródmieścia).</p><p class="mrug">naciśnij A</p>`);
   },
 
   // --- rozdział 6: trzy pochodnie w Smoczej Kalderze ---

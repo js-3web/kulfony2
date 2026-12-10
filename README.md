@@ -112,6 +112,18 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - Gra bez internetu: NOWA GRA z imieniem, które już ma zapis, najpierw pyta i zapisuje starą grę do pliku.
 - Przywołanie przez tatę: syn zawsze trafia na wolne pole (nigdy w ścianę ani wodę).
 
+## Reszta przeglądu (2.15.2)
+- **Nowe w menu START:** CO DALEJ? (jedno zdanie, dokąd iść – według postępu fabuły), POMOC (wszystkie klawisze), SALA SŁAWY (kto i kiedy został CZEMPIONEM; datę brata gra poznaje, gdy obaj są w grze online).
+- **Pad do gry:** krzyżak albo lewa gałka – chodzenie, A – wybór, B – wstecz, START – menu, Y – leczenie (MILUCH/CHRUMAS).
+- **MEGAMIKSTURA** (leczy do pełna) w sklepach od ODZNAKI OGNIA.
+- **Tata: NAPRAW POSTĘP…** (panel taty → GRACZE → syn): gdy syn utknie przez błąd gry, tata zalicza mu krok fabuły, na którym stoi.
+- Rewanże z liderami są „przyjazne”: przegrana nie zabiera połowy KD.
+- Franek nosi pelerynę MILUCH od początku gry (aż porwie ją wiatr); „z ramion FRANKA”.
+- Online: gdy gospodarz walki 2 na 2 wyjdzie z gry, brat od razu wraca do gry; zapis w chmurze idzie od razu przy chowaniu/zamykaniu karty; wymiana Kulfonów jest potwierdzana w obie strony (nikt nie zostaje z kopią); pomocnik w walce 2 na 2 nie traci przedmiotów, których gospodarz nie ma.
+- Pamięć karty graficznej: stara mapa, peleryna i łódka nie zostawiają buforów po zmianie mapy.
+- Konsola przeglądarki (F12): narzędzia testowe tylko na komputerze testowym (localhost), w trybie `?siec=lokalna` albo po zalogowaniu TATY. To utrudnienie, a nie zabezpieczenie – zapis bez internetu i tak leży w przeglądarce.
+- Poprawione napisy: plansza po rozdziale 4 (następny cel: Hrubieszawa), wyjście na Dymne Pustkowia jest PÓŁNOCNE.
+
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
 - Gra zapisuje się sama: po zmianie mapy, walce, leczeniu, przy zamknięciu karty. Jest też START → ZAPISZ.
@@ -165,6 +177,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-online.mjs` – trzy karty (FRANEK, TYMEK, TATA) na kanale lokalnym: widzą się, ruch brata, NPC taty znika, prezenty, niewidzialność, zapis „w chmurze”, podgląd taty. Prawdziwego Supabase test nie dotyka (adres `?siec=lokalna&konto=franek`).
 - `tests/e2e-tata.mjs` – funkcje taty: obowiązek (zgłoszenie → zaliczenie → bonus), walka z tatą, 2× PD, czat, przywołanie, wiadomość dla syna poza grą, przełączenie na podgląd, klawisz 1, STAN CHŁOPCÓW.
 - `tests/e2e-poprawki.mjs` – poprawki z przeglądu 2.15.1: bracia razem pokonują Czempiona 2 na 2 i OBAJ zostają Czempionami, przywołanie do ściany ląduje na wolnym polu, NOWA GRA z zajętym imieniem pyta przed nadpisaniem.
+- `tests/e2e-drobne.mjs` – reszta przeglądu 2.15.2: bufory karty graficznej nie rosną przy zmianach mapy, CO DALEJ? i POMOC w menu, pad do gry, zapis w chmurze przy chowaniu karty, wymiana z potwierdzeniem, wyjście gospodarza walki 2 na 2, konsola bez narzędzi na zwykłej stronie.
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Uruchomienie u siebie
