@@ -261,6 +261,70 @@ test('Walka 2 na 2: menu – ruch z wyborem celu i zmiana Kulfona', async () => 
   assert.deepEqual(a, { t: 'zmiana', i: 1 });
 });
 
+// ------------------------------------------------------------------ 2.16: drużyna braci w trawie – 2 na 2 z dwoma dzikimi
+test('Walka 2 na 2 z dzikimi: wygrana daje PD (bez premii trenera), żadnych KD, tekst „wyskakują z trawy”', async () => {
+  ustawLosowanie(staly(0.3));
+  const A = nowyStan('FRANEK'), B = nowyStan('TYMEK');
+  A.druzyna.push(stworzKulfona('zarus', 12)); B.druzyna.push(stworzKulfona('wydrus', 12));
+  const kdA = A.kd, pdA = A.druzyna[0].pd, pdB = B.druzyna[0].pd, p = port();
+  const w = await walka2({ gracze: [graczAuto(A, 'FRANEK'), graczAuto(B, 'TYMEK')], dzicy: [stworzKulfona('kicajek', 4), stworzKulfona('pelzak', 4)] }, p);
+  assert.equal(w, 'wygrana');
+  assert.equal(A.kd, kdA, 'za dzikie Kulfony nie ma KD');
+  assert.ok(A.druzyna[0].pd > pdA && B.druzyna[0].pd > pdB, 'obaj bracia zdobywają PD');
+  assert.ok(p.teksty.some(t => /Dwa dzikie Kulfony wyskakują z trawy: KICAJEK i PEŁZAK/.test(t)), p.teksty[0]);
+  assert.ok(p.teksty.some(t => /^Dziki .* mdleje!/.test(t)));
+  assert.ok(!p.teksty.some(t => /wysyła|Wrogi/.test(t)), 'żadnych tekstów trenera');
+  assert.ok(A.widziane.kicajek && B.widziane.pelzak, 'obaj widzieli oba dzikie');
+});
+test('Walka 2 na 2 z dzikimi: KULFOKULA łapie Kulfona dla tego, kto rzucił (pełna drużyna → skrzynka)', async () => {
+  ustawLosowanie(staly(0.01));   // kula zawsze trafia
+  const A = nowyStan('FRANEK'), B = nowyStan('TYMEK');
+  A.druzyna.push(stworzKulfona('zarus', 30));
+  for (let i = 0; i < 6; i++) B.druzyna.push(stworzKulfona('wydrus', 30));
+  delete B.skrzynka;   // u gospodarza brat ma tylko kopię drużyny – skrzynka powstaje dopiero przy złapaniu
+  B.plecak.kula = 3;
+  const rzucaKula = { ...graczAuto(B, 'TYMEK'), akcja: async (W, s) => celeDla(W, s).length ? { t: 'kula', id: 'kula', cel: celeDla(W, s).at(-1).s } : automat(W, s) };
+  const p = port();
+  const w = await walka2({ gracze: [{ ...graczAuto(A, 'FRANEK'), akcja: async () => ({ t: 'ruch', i: -1, cel: 'e' }) }, rzucaKula], dzicy: [stworzKulfona('kicajek', 3), stworzKulfona('pelzak', 3)] }, p);
+  assert.equal(w, 'wygrana');
+  assert.ok(B.skrzynka && B.skrzynka.some(m => m.id === 'pelzak'), 'PEŁZAK w skrzynce TYMKA');
+  assert.ok(B.zlapane.pelzak && !A.zlapane.pelzak, 'złapany tylko u TYMKA');
+  assert.ok(B.plecak.kula < 3, 'kula zużyta');
+  assert.ok(p.teksty.some(t => /złapany! Trafia do: TYMEK/.test(t)));
+});
+test('Walka 2 na 2 z dzikimi: UCIEKAJ – szybsza drużyna ucieka od razu, przegrana zabiera połowę KD', async () => {
+  ustawLosowanie(staly(0.3));
+  let A = nowyStan('FRANEK'), B = nowyStan('TYMEK');
+  A.druzyna.push(stworzKulfona('zarus', 20)); B.druzyna.push(stworzKulfona('wydrus', 20));
+  const uciekaj = g => ({ ...graczAuto(g, g.imie), akcja: async () => ({ t: 'ucieczka' }) });
+  assert.equal(await walka2({ gracze: [uciekaj(A), uciekaj(B)], dzicy: [stworzKulfona('kicajek', 2), stworzKulfona('pelzak', 2)] }, port()), 'ucieczka');
+  A = nowyStan('FRANEK'); B = nowyStan('TYMEK');
+  A.druzyna.push(stworzKulfona('zarus', 3)); B.druzyna.push(stworzKulfona('wydrus', 3));
+  assert.equal(await walka2({ gracze: [graczAuto(A, 'FRANEK'), graczAuto(B, 'TYMEK')], dzicy: [stworzKulfona('ryjek', 30), stworzKulfona('ryjek', 30)] }, port()), 'przegrana');
+  assert.equal(A.kd, 250); assert.equal(A.druzyna[0].pz, A.druzyna[0].maxpz);
+});
+test('Walka 2 na 2 z dzikimi: menu ma UCIEKAJ i KULFOKULĘ z wyborem celu; z trenerem nadal nie', async () => {
+  const G = nowyStan('X'); G.druzyna.push(stworzKulfona('zarus', 12)); G.plecak.kula = 2;
+  const cele = [{ s: 'e', nazwa: 'A', id: 'mchus' }, { s: 'e2', nazwa: 'B', id: 'wydrus' }];
+  let opcje = null;
+  const p = { ...port([3]), wybierz: async (o, x) => { opcje = opcje || o; return 3; } };
+  assert.deepEqual(await menuWalki2(G, G.druzyna[0], cele, p, 'X', true), { t: 'ucieczka' });
+  assert.ok(opcje.includes('UCIEKAJ'));
+  const zKula = { ...port([1, 1]), plecak: async () => ({ id: 'kula' }) };
+  assert.deepEqual(await menuWalki2(G, G.druzyna[0], cele, zKula, 'X', true), { t: 'kula', id: 'kula', cel: 'e2' });
+  // z trenerem: menu bez UCIEKAJ, KULFOKULA odrzucona, potem WALCZ → pierwszy ruch
+  const trener = { ...port(), plecak: async () => ({ id: 'kula' }) }, tq = [1, 0, 0];
+  trener.wybierz = async o => { assert.ok(!o.includes('UCIEKAJ')); return tq.length ? tq.shift() : 0; };
+  const a = await menuWalki2(G, G.druzyna[0], cele, trener, 'X', false);
+  assert.ok(trener.teksty.some(t => /Nie można łapać/.test(t)) && a.t === 'ruch');
+});
+test('Drugi dziki z trawy: z listy mapy, nigdy wybredny CHRUMAS', async () => {
+  const { drugiDziki } = await import('../src/logika/swiat.js');
+  const mapa = Object.keys(MAPY).find(k => MAPY[k].spotkania && MAPY[k].spotkania.lista.some(([id]) => GATUNKI[id].przysmak));
+  const G = nowyStan('X'); G.mapa = mapa || DOM;
+  for (let i = 0; i < 200; i++) { ustawLosowanie(staly(i / 200)); const d = drugiDziki(G, stworzKulfona('kicajek', 3)); assert.ok(d && !GATUNKI[d.id].przysmak); }
+});
+
 
 // ------------------------------------------------------------------ Zarzecze (etap 4: rozdziały 1–4)
 import { LIDERZY, ileOdznak, TRENER_ASYSTENTKA, TRENER_ROZA2 } from '../src/logika/fabula-zarzecze.js';
