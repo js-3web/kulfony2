@@ -907,3 +907,50 @@ test('2.15.2: drobne – „z ramion FRANKA”, peleryna widoczna od początku, 
   assert.equal(nosiPeleryne(nowyStan('TYMEK')), false);
   const m = PRZEDMIOTY.megamikstura; assert.ok(m && m.leczy >= 999 && m.od === 'odznaka_ognia' && m.cena > 0);
 });
+
+// ---------------------------------------------------------------- MAPA ŚWIATA (2.16.0)
+import { UKLAD, DROGI, miejsce, odwiedz, odtworzOdwiedzone, danePlanszy } from '../src/logika/mapa-swiata.js';
+
+test('Mapa świata: każda mapa ma swoje miejsce, kratki się nie nakładają', () => {
+  for (const id of Object.keys(MAPY)) assert.ok(miejsce(id), 'mapa ' + id + ' nie ma miejsca na mapie świata (dopisz do UKLAD)');
+  const zajete = new Set();
+  for (const [id, p] of Object.entries(UKLAD)) { const k = p.k + ',' + p.w; assert.ok(!zajete.has(k), 'dwie mapy w kratce ' + k); zajete.add(k); }
+  assert.equal(miejsce('kulfocentrum'), 'kulfonowo');
+  assert.equal(miejsce('lab2'), miejsce('lab1')); assert.ok(['srodmiescie', 'fabryczna'].includes(miejsce('lab1')));
+  assert.equal(miejsce('regaty'), 'portowo');
+  assert.equal(miejsce('liga_mistrz'), 'droga_zwyciezcow');
+  // sąsiedzi na mapie świata stoją obok siebie (najwyżej 2 kratki), żeby kreski były krótkie
+  for (const [a, b] of DROGI) assert.ok(Math.abs(UKLAD[a].k - UKLAD[b].k) + Math.abs(UKLAD[a].w - UKLAD[b].w) <= 2, a + '–' + b);
+});
+
+test('Mapa świata: tylko odwiedzone miejsca, ??? obok nich, gwiazdka tam, gdzie gracz', () => {
+  const G = nowyStan('FRANEK');
+  assert.deepEqual(G.odwiedzone, {});
+  assert.equal(odwiedz(G, 'dom_gracza'), true);   // dom → Kulfonowo
+  assert.equal(odwiedz(G, 'kulfonowo'), false);
+  odwiedz(G, 'droga');
+  G.mapa = 'droga';
+  const d = danePlanszy(G);
+  const po = Object.fromEntries(d.miejsca.map(p => [p.id, p]));
+  assert.equal(po.kulfonowo.stan, 'byl'); assert.equal(po.droga.stan, 'byl');
+  assert.equal(po.radzyniowo.stan, 'nieznane'); assert.equal(po.radzyniowo.n, '???');
+  assert.ok(!po.zbozyce, 'dalekie miejsca są ukryte');
+  assert.ok(po.droga.ja && !po.kulfonowo.ja);
+  assert.equal(d.ile, 2);
+  assert.equal(danePlanszy(G, { wszystko: true }).miejsca.length, Object.keys(UKLAD).length);
+  // brat online widoczny tylko w miejscu, które znam
+  const z = danePlanszy(G, { inni: [{ imie: 'TYMEK', mapa: 'kulfocentrum' }, { imie: 'TATA', mapa: 'wyspa' }] });
+  assert.deepEqual(z.gracze, [{ imie: 'TYMEK', miejsce: 'kulfonowo' }]);
+});
+
+test('Mapa świata: zapis pamięta odwiedzone, stary zapis odtwarza je z postępu', () => {
+  const G = nowyStan('TYMEK'); odwiedz(G, 'kulfonowo'); odwiedz(G, 'wyspa');
+  const r = napraw(JSON.parse(JSON.stringify({ ...G, odwiedzone: { ...G.odwiedzone, nieistnieje: 1 } })));
+  assert.deepEqual(r.G.odwiedzone, { kulfonowo: 1, wyspa: 1 });
+  const stary = JSON.parse(JSON.stringify(nowyStan('FRANEK'))); delete stary.odwiedzone;
+  stary.flagi = { starter: 1 }; stary.mapa = 'radzyniowo'; stary.x = 5; stary.y = 9;
+  const o = odtworzOdwiedzone({ ...stary });
+  assert.ok(o.kulfonowo && o.droga && o.radzyniowo && !o.trzcinowy, 'bez tratwy nie było za rzeką');
+  stary.flagi.tratwa = 1;
+  assert.ok(odtworzOdwiedzone(stary).zbozyce);
+});

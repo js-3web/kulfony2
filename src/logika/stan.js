@@ -11,6 +11,7 @@
 import { GATUNKI, RUCHY, PRZEDMIOTY } from '../dane/kulfony.js';
 import { MAPY, SOLIDNE, START, DOM, STROJE } from '../dane/mapy.js';
 import { przelicz, pdNaPoziom } from './kulfon.js';
+import { UKLAD, odtworzOdwiedzone } from './mapa-swiata.js';
 
 export const WERSJA_ZAPISU = 1;
 const PREFIKS = 'kulfony2_zapis_v1:';
@@ -20,7 +21,7 @@ export function nowyStan(imie) {
     wersja: WERSJA_ZAPISU, imie: (imie || 'GRACZ').toUpperCase().slice(0, 10),
     mapa: START.mapa, x: START.x, y: START.y, kier: START.kier,
     druzyna: [], skrzynka: [], plecak: { kula: 0, mikstura: 0, pierog: 0 }, kd: 500,
-    stroj: 0, flagi: {}, leczenie: { mapa: DOM.mapa, x: DOM.x, y: DOM.y }, widziane: {}, zlapane: {},
+    stroj: 0, flagi: {}, odwiedzone: {}, leczenie: { mapa: DOM.mapa, x: DOM.x, y: DOM.y }, widziane: {}, zlapane: {},
     czasGry: 0, utworzono: Date.now(), zapisano: 0
   };
 }
@@ -70,6 +71,9 @@ export function napraw(dane) {
   G.leczenie = poleOk(l.mapa, l.x, l.y) ? { mapa: l.mapa, x: l.x, y: l.y } : { mapa: DOM.mapa, x: DOM.x, y: DOM.y };
   if (poleOk(dane.mapa, dane.x, dane.y)) { G.mapa = dane.mapa; G.x = dane.x; G.y = dane.y; }
   else { G.mapa = G.leczenie.mapa; G.x = G.leczenie.x; G.y = G.leczenie.y; uwagi.push('Gracz stał w złym miejscu – przeniesiono go w bezpieczne.'); }
+  // MAPA ŚWIATA (2.16.0): odwiedzone miejsca; starsze zapisy – odtwarzane z postępu fabuły
+  if (dane.odwiedzone && typeof dane.odwiedzone === 'object') { G.odwiedzone = {}; for (const k of Object.keys(dane.odwiedzone)) if (UKLAD[k]) G.odwiedzone[k] = 1; }
+  else G.odwiedzone = odtworzOdwiedzone(G);
   return { G, uwagi };
 }
 

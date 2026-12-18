@@ -165,3 +165,24 @@ canvas.piksele { image-rendering: pixelated; display: block; }
 /* POMOC – lista klawiszy (2.15.2) */
 .pomoc { list-style: none; padding: 0; text-align: left; margin: 0 auto; max-width: 34em; font-size: 0.9em; }
 .pomoc li { padding: 0.2em 0; }
+/* MAPA ŚWIATA (2.16.0) */
+.plansza.mapa { padding: 2% 3%; justify-content: flex-start; }
+.plansza.mapa h1 { font-size: 1.5em; margin: 0; }
+.plansza.mapa p { margin: 2px 0; }
+.plansza.mapa .gdzie { color: #ffe9a0; }
+.plansza.mapa .legenda { font-size: 0.75em; color: #a9c4b6; white-space: pre; }
+.mapa-swiata { width: 100%; flex: 1; min-height: 0; max-height: 78vh; }
+.mapa-swiata .droga { stroke: #f0e6c0; stroke-width: 5; stroke-linecap: round; }
+.mapa-swiata .droga.nieznana { stroke: #6a8278; stroke-dasharray: 6 8; stroke-width: 3; }
+.mapa-swiata rect { stroke: #102018; stroke-width: 3; }
+.mapa-swiata text { font: 700 13px var(--mono); text-anchor: middle; fill: #10261f; }
+.mapa-swiata .szlak rect { fill: #8fd07a; }
+.mapa-swiata .miasto rect { fill: #f8d878; }
+.mapa-swiata .morze rect { fill: #78c0e8; }
+.mapa-swiata .nieznane rect { fill: #2a4038; stroke: #6a8278; stroke-dasharray: 5 4; }
+.mapa-swiata .nieznane text { fill: #8aa498; }
+.mapa-swiata .krzyz { fill: #d02030; font-size: 11px; }
+.mapa-swiata .ja rect { stroke: #ff2020; stroke-width: 6; animation: mapa-mig 0.9s steps(2) infinite; }
+.mapa-swiata .ty { fill: #ff3030; font-size: 18px; paint-order: stroke; stroke: #000; stroke-width: 3px; }
+.mapa-swiata .inny { fill: #9ad8ff; font-size: 11px; paint-order: stroke; stroke: #000; stroke-width: 3px; }
+@keyframes mapa-mig { 50% { stroke: #fff; } }

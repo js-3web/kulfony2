@@ -180,6 +180,14 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-drobne.mjs` – reszta przeglądu 2.15.2: bufory karty graficznej nie rosną przy zmianach mapy, CO DALEJ? i POMOC w menu, pad do gry, zapis w chmurze przy chowaniu karty, wymiana z potwierdzeniem, wyjście gospodarza walki 2 na 2, konsola bez narzędzi na zwykłej stronie.
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
+## Mapa świata (2.16.0)
+- **Menu START → MAPA:** plan Zarzecza z miejscami, w których gracz już był. Obok nich szare „???” – sąsiednie miejsca, do których jeszcze nie dotarł; dalszych miejsc nie widać wcale.
+- Czerwona migająca ramka i ★ = tu jesteś (w domu, Kulfocentrum albo laboratorium – na mieście, w którym ten budynek stoi). ✚ = miasto z Kulfocentrum, niebieska kratka = rejs łódką.
+- W grze online widać też imiona braci i taty – ale tylko w miejscach, które już znasz. Tata widzi cały świat.
+- Zapis pamięta odwiedzone miejsca. Starsze zapisy (sprzed 2.16.0) odtwarzają je z postępu fabuły – pokażą się też boczne ścieżki, na które syn mógł jeszcze nie zajrzeć.
+- Nowa mapa „na zewnątrz” = jeden wpis w `UKLAD` w `src/logika/mapa-swiata.js` (test w `tests/logika.test.mjs` pilnuje, żeby żadnej nie zabrakło).
+- `tests/e2e-mapa.mjs` – mapa w przeglądarce: początek gry, odkrywanie nowych miejsc, gwiazdka w budynku, połowa gry, zapis.
+
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:
 `python -m http.server 8000` w folderze gry, potem w przeglądarce `http://localhost:8000`.
