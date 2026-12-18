@@ -19,6 +19,7 @@ import { Online, przyjmijPrezent } from './online.js';
 import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzienTygodnia, walkaTaty, poziomGracza, TRUDNOSCI, opisZapisu } from './logika/rodzina.js';
 import { ustawWydarzenia, aktywne } from './logika/wydarzenia.js';
 import { coDalej, biezacyKrok } from './logika/podpowiedzi.js';
+import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { stworzScene, JAKOSCI } from './grafika/scena.js';
@@ -26,7 +27,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.15.2';   // KULFONY 2: reszta przeglądu – teksty, pamięć karty, online, POMOC, CO DALEJ?, pad, SALA SŁAWY (2.15.2)
+export const WERSJA = '2.16.0';   // KULFONY 2: MAPA świata w menu START (2.16.0)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -77,6 +78,7 @@ function wczytajMape() {
   let m = MAPY[G.mapa];
   if (m.tymczasowa && !wyscig) { const t = m.tymczasowa; G.mapa = t.mapa; G.x = t.x; G.y = t.y; m = MAPY[G.mapa]; }   // np. zapis w trakcie regat
   for (const n of m.npc) delete n.kierTeraz;
+  odwiedz(G, G.mapa);   // MAPA ŚWIATA – zapamiętaj nowe miejsce
   scena.ustawMape(G.mapa, m.npc, G.flagi);
   R.fx = G.x; R.fy = G.y; R.idzie = false;
   const k = prowadzacy(G);
@@ -367,7 +369,7 @@ async function pomoc() {
 async function menuStart() {
   for (;;) {
     const ma = G.druzyna.length > 0;
-    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(towarzyszDostepny(G) ? ['TOWARZYSZ'] : []), ...(umiejetnosc(G) ? [umiejetnosc(G).menu] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), ...(Online.jaTata() ? [] : ['CO DALEJ?']), ...(G.flagi.czempion || Object.keys(sala()).length ? ['SALA SŁAWY'] : []), 'POMOC', 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
+    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), 'MAPA', ...(towarzyszDostepny(G) ? ['TOWARZYSZ'] : []), ...(umiejetnosc(G) ? [umiejetnosc(G).menu] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), ...(Online.jaTata() ? [] : ['CO DALEJ?']), ...(G.flagi.czempion || Object.keys(sala()).length ? ['SALA SŁAWY'] : []), 'POMOC', 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
     const c = await Okna.wybierz(opcje, { klasa: 'start', zapamietaj: 'start', startZamyka: true });
     const co = opcje[c];
     if (c < 0 || co === 'ZAMKNIJ') return;
@@ -386,6 +388,7 @@ async function menuStart() {
       }
     }
     if (co === 'KULFODEKS') await Okna.kulfodeks(G);
+    if (co === 'MAPA') await Okna.mapaSwiata(danePlanszy(G, { wszystko: Online.jaTata(), inni: Online.aktywny ? Online.lista() : [] }));
     if (co === 'TOWARZYSZ') await wybierzTowarzysza();
     if (umiejetnosc(G) && co === umiejetnosc(G).menu) await uzyjUmiejetnosci(G, port);
     if (co === 'ODZNAKI') await Okna.plansza(`<h1>ODZNAKI ZARZECZA: ${ileOdznak(G)} / 8</h1><ul class="odznaki">${ODZNAKI.map(o => G.flagi[o.flaga]

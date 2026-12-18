@@ -354,3 +354,55 @@ export const HUD = {
     });
   }
 };
+
+// ------------------------------------------------------------------ MAPA ŚWIATA (2.16.0)
+// Dostaje gotowe dane z logika/mapa-swiata.js → danePlanszy() i rysuje je jako SVG
+// (grafika wektorowa: kratki, kreski i napisy – sama się skaluje do wielkości ekranu).
+const SVG = 'http://www.w3.org/2000/svg';
+const sv = (tag, at, txt) => { const e = document.createElementNS(SVG, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt !== undefined) e.textContent = txt; return e; };
+export function mapaSwiata(d) {
+  const KX = 116, KY = 50, SZ = 106, WY = 38, M = 8;   // odstęp kratek, wielkość kratki, margines
+  const ks = d.miejsca.map(p => p.k), ws = d.miejsca.map(p => p.w);
+  const k0 = Math.min(...ks), w0 = Math.min(...ws);
+  const szer = (Math.max(...ks) - k0) * KX + SZ + 2 * M, wys = (Math.max(...ws) - w0) * KY + WY + 2 * M + 14;
+  const poz = p => [(p.k - k0) * KX + M, (p.w - w0) * KY + M];   // lewy górny róg kratki
+  const srodek = p => { const [x, y] = poz(p); return [x + SZ / 2, y + WY / 2]; };
+  // na początku gry miejsc jest mało – nie powiększamy ich na cały ekran (najmniej 6 × 6 kratek)
+  const sMin = 5 * KX + SZ + 2 * M, hMin = 5 * KY + WY + 2 * M + 14;
+  const vx = Math.min(0, (szer - sMin) / 2), vy = Math.min(0, (wys - hMin) / 2);
+  const svg = sv('svg', { viewBox: `${vx} ${vy} ${Math.max(szer, sMin)} ${Math.max(wys, hMin)}`, class: 'mapa-swiata', role: 'img', 'aria-label': 'Mapa świata' });
+  const po = Object.fromEntries(d.miejsca.map(p => [p.id, p]));
+  for (const r of d.drogi) {
+    const [x1, y1] = srodek(po[r.a]), [x2, y2] = srodek(po[r.b]);
+    svg.append(sv('line', { x1, y1, x2, y2, class: 'droga' + (r.znana ? '' : ' nieznana') }));
+  }
+  for (const p of d.miejsca) {
+    const [x, y] = poz(p), g = sv('g', { class: 'miejsce ' + p.typ + (p.ja ? ' ja' : ''), 'data-id': p.id });
+    g.append(sv('rect', { x, y, width: SZ, height: WY, rx: 6 }));
+    // długie nazwy w dwóch linijkach (dzielimy na spacji najbliżej środka)
+    let linie = [p.n];
+    if (p.n.length > 11 && p.n.includes(' ')) {
+      const sp = [...p.n].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0);
+      const i = sp.reduce((a, b) => Math.abs(b - p.n.length / 2) < Math.abs(a - p.n.length / 2) ? b : a);
+      linie = [p.n.slice(0, i), p.n.slice(i + 1)];
+    }
+    linie.forEach((t, i) => g.append(sv('text', { x: x + SZ / 2, y: y + WY / 2 + (i - (linie.length - 1) / 2) * 14 + 5, ...(p.ja ? { dx: 6 } : {}) }, t)));
+    if (p.typ === 'miasto') g.append(sv('text', { x: x + SZ - 9, y: y + 12, class: 'krzyz' }, '✚'));
+    if (p.ja) g.append(sv('text', { x: x + 11, y: y + WY / 2 + 6, class: 'ty' }, '★'));
+    svg.append(g);
+  }
+  // inni gracze online – małe imiona pod kratką
+  const ileNa = {};
+  for (const o of d.gracze) {
+    const p = po[o.miejsce], [x, y] = poz(p), n = ileNa[o.miejsce] = (ileNa[o.miejsce] || 0) + 1;
+    svg.append(sv('text', { x: x + SZ / 2, y: y + WY + 12 * n, class: 'inny' }, '● ' + o.imie));
+  }
+  const e = el('div', 'plansza mapa');
+  e.append(el('h1', '', 'MAPA ZARZECZA'), el('p', 'gdzie', 'Jesteś tu: ' + d.gdzie), svg,
+    el('p', 'legenda', `★ = tu jesteś   ✚ = Kulfocentrum   ??? = jeszcze tam nie byłeś   Odkryte: ${d.ile} z ${d.wszystkich}`), el('p', 'mrug', 'naciśnij A'));
+  return new Promise(res => {
+    const okno = { el: e, klawisz(k) { if (k === 'a' || k === 'b' || k === 'start') { zamknij(okno); res(); } } };
+    e.addEventListener('pointerdown', ev => { ev.preventDefault(); okno.klawisz('a'); });
+    otworz(okno);
+  });
+}
