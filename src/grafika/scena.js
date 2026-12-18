@@ -286,7 +286,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (typ === 'status') { const o = walczacy[s]; if (!o) return; efekty.status(srodek(s), d.w_gore); const sk = W.dwa ? 0.85 : 1; return animuj(0.4, k => o.scale.setScalar(sk * (1 + Math.sin(k * Math.PI * 2) * (d.w_gore ? 0.08 : -0.06)))); }
     if (typ === 'mdleje') { const o = walczacy[s]; if (!o) return; efekty.kurz(srodek(s)); const y0 = stanowisko[s].y; return animuj(0.5, k => { o.position.y = y0 - k * 1.6; o.scale.y = 1 - k * 0.5; }); }
     if (typ === 'kula') {
-      const sk = d.strona && stanowisko[d.strona] ? d.strona : 'e';   // 2.16: w walce 2 na 2 kula leci w wybranego dzikiego
+      const sk = d.strona && stanowisko[d.strona] ? d.strona : 'e';   // 2.17: w walce 2 na 2 kula leci w wybranego dzikiego
       const o = walczacy[sk], start = new THREE.Vector3(-3.5, 1.2, 3.5), koniec = stanowisko[sk].clone().add(new THREE.Vector3(0, 0.25, 0));
       kula.visible = true; kula.position.copy(start);
       await animuj(0.55, k => { kula.position.lerpVectors(start, koniec, k); kula.position.y += Math.sin(k * Math.PI) * 2.2; kula.rotation.z = -k * 10; });

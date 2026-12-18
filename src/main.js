@@ -20,6 +20,7 @@ import { Online, przyjmijPrezent } from './online.js';
 import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzienTygodnia, walkaTaty, poziomGracza, TRUDNOSCI, opisZapisu } from './logika/rodzina.js';
 import { ustawWydarzenia, aktywne } from './logika/wydarzenia.js';
 import { coDalej, biezacyKrok } from './logika/podpowiedzi.js';
+import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { stworzScene, JAKOSCI } from './grafika/scena.js';
@@ -27,7 +28,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.16.0';   // KULFONY 2: walki online braci – 2 na 2 z dwoma dzikimi w trawie i POJEDYNEK (2.16.0)
+export const WERSJA = '2.17.0';   // KULFONY 2: walki online braci – 2 na 2 z dwoma dzikimi w trawie i POJEDYNEK (2.17.0)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -78,6 +79,7 @@ function wczytajMape() {
   let m = MAPY[G.mapa];
   if (m.tymczasowa && !wyscig) { const t = m.tymczasowa; G.mapa = t.mapa; G.x = t.x; G.y = t.y; m = MAPY[G.mapa]; }   // np. zapis w trakcie regat
   for (const n of m.npc) delete n.kierTeraz;
+  odwiedz(G, G.mapa);   // MAPA ŚWIATA – zapamiętaj nowe miejsce
   scena.ustawMape(G.mapa, m.npc, G.flagi);
   R.fx = G.x; R.fy = G.y; R.idzie = false;
   const k = prowadzacy(G);
@@ -171,7 +173,7 @@ const port = {
     });
   },
   async walka(opt) {
-    // brat blisko? – walka 2 na 2: z trenerem albo (2.16) z dwoma dzikimi z trawy.
+    // brat blisko? – walka 2 na 2: z trenerem albo (2.17) z dwoma dzikimi z trawy.
     // Wybredny dziki (CHRUMAS – zagadka z przysmakiem) zawsze walczy 1 na 1.
     const zTrawy = opt.trawa && opt.dziki && !opt.legenda && !GATUNKI[opt.dziki.id].przysmak;
     const druzyna = opt.trener || zTrawy ? await sprobujDruzyne(opt) : null;
@@ -373,7 +375,7 @@ async function pomoc() {
 async function menuStart() {
   for (;;) {
     const ma = G.druzyna.length > 0;
-    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), ...(towarzyszDostepny(G) ? ['TOWARZYSZ'] : []), ...(umiejetnosc(G) ? [umiejetnosc(G).menu] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), ...(Online.jaTata() ? [] : ['CO DALEJ?']), ...(G.flagi.czempion || Object.keys(sala()).length ? ['SALA SŁAWY'] : []), 'POMOC', 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
+    const opcje = [...(ma ? ['KULFONY'] : []), 'PLECAK', ...(G.flagi.starter ? ['KULFODEKS'] : []), 'MAPA', ...(towarzyszDostepny(G) ? ['TOWARZYSZ'] : []), ...(umiejetnosc(G) ? [umiejetnosc(G).menu] : []), ...(G.flagi.tratwa ? ['ODZNAKI'] : []), ...(Online.aktywny ? ['GRACZE'] : []), ...(mamObowiazki() ? ['OBOWIĄZKI'] : []), ...(rodzina ? ['CZAT'] : []), ...(Online.jaTata() && Online.aktywny ? ['PANEL TATY'] : []), ...(Online.jaTata() ? [] : ['CO DALEJ?']), ...(G.flagi.czempion || Object.keys(sala()).length ? ['SALA SŁAWY'] : []), 'POMOC', 'ZAPISZ', 'OPCJE', 'ZAMKNIJ'];
     const c = await Okna.wybierz(opcje, { klasa: 'start', zapamietaj: 'start', startZamyka: true });
     const co = opcje[c];
     if (c < 0 || co === 'ZAMKNIJ') return;
@@ -392,6 +394,7 @@ async function menuStart() {
       }
     }
     if (co === 'KULFODEKS') await Okna.kulfodeks(G);
+    if (co === 'MAPA') await Okna.mapaSwiata(danePlanszy(G, { wszystko: Online.jaTata(), inni: Online.aktywny ? Online.lista() : [] }));
     if (co === 'TOWARZYSZ') await wybierzTowarzysza();
     if (umiejetnosc(G) && co === umiejetnosc(G).menu) await uzyjUmiejetnosci(G, port);
     if (co === 'ODZNAKI') await Okna.plansza(`<h1>ODZNAKI ZARZECZA: ${ileOdznak(G)} / 8</h1><ul class="odznaki">${ODZNAKI.map(o => G.flagi[o.flaga]
@@ -929,7 +932,7 @@ function podlaczDruzyne() {
     lustro.kolejka = []; skrypt(() => lustroWalki(od, d.dziki ? 'dziki' : 'trener'));
     return { imie: G.imie, druzyna: G.druzyna, plecak: G.plecak, kd: G.kd };
   };
-  // POJEDYNEK (2.16): brat wyzywa – pytamy, a po TAK od razu wchodzimy w „lustro” walki
+  // POJEDYNEK (2.17): brat wyzywa – pytamy, a po TAK od razu wchodzimy w „lustro” walki
   Online.obslugi.pojedynek = (d, od) => new Promise(res => {
     if (tryb !== 'gra' || Online.tryb === 'podglad' || !G.druzyna.length) return res({ zajety: 1 });
     zadania.push(async () => {
@@ -1001,7 +1004,7 @@ async function walkaDruzyny(opt, P) {
   return wynik;
 }
 
-// POJEDYNEK (2.16): ja (gospodarz, strona p) kontra brat (strona e). Walczą kopie drużyn – po walce nic się nie zmienia.
+// POJEDYNEK (2.17): ja (gospodarz, strona p) kontra brat (strona e). Walczą kopie drużyn – po walce nic się nie zmienia.
 async function wyzwijNaPojedynek(o) {
   if (!G.druzyna.length) return Okna.mow('Nie masz Kulfonów do pojedynku.');
   dymekSystemowy('Czekam, czy ' + o.imie + ' przyjmie wyzwanie…');
@@ -1045,7 +1048,7 @@ function walkaZSojusznikiem(opt) {
 
 // Partner: ogląda walkę 2 na 2 „w lustrze” i wybiera ruchy swojego Kulfona
 const ZAMIANA2 = { p: 'p2', p2: 'p', e: 'e', e2: 'e2' };   // walka 2 na 2: u partnera jego Kulfon stoi z przodu
-const ZAMIANA1 = { p: 'e', e: 'p' };                      // pojedynek (2.16): u brata jego Kulfon stoi po naszej stronie
+const ZAMIANA1 = { p: 'e', e: 'p' };                      // pojedynek (2.17): u brata jego Kulfon stoi po naszej stronie
 // tryb: 'trener' | 'dziki' (walka 2 na 2 drużyny) | 'pojedynek' (1 na 1 między braćmi)
 async function lustroWalki(od, tryb = 'trener') {
   const poj = tryb === 'pojedynek', ZAMIANA = poj ? ZAMIANA1 : ZAMIANA2;
@@ -1082,7 +1085,7 @@ async function lustroWalki(od, tryb = 'trener') {
   if (koniec && !koniec.pojedynek) {   // pojedynek to sparing – stan gry się nie zmienia
     const dr = (koniec.druzyna || []).map(naprawKulfona).filter(Boolean);
     if (dr.length) G.druzyna = dr;
-    for (const m of (Array.isArray(koniec.skrzynka) ? koniec.skrzynka.slice(0, 2) : []).map(naprawKulfona).filter(Boolean)) { G.skrzynka.push(m); G.zlapane[m.id] = 1; }   // złapany przy pełnej drużynie (2.16)
+    for (const m of (Array.isArray(koniec.skrzynka) ? koniec.skrzynka.slice(0, 2) : []).map(naprawKulfona).filter(Boolean)) { G.skrzynka.push(m); G.zlapane[m.id] = 1; }   // złapany przy pełnej drużynie (2.17)
     for (const k of Object.keys(PRZEDMIOTY)) if (k in G.plecak || (koniec.plecak || {})[k]) G.plecak[k] = Math.max(0, Math.min(999, Math.floor(+(koniec.plecak || {})[k]) || 0));
     G.kd = Math.max(0, Math.min(999999, koniec.kd | 0));
     for (const id of Object.keys(koniec.widziane || {})) if (GATUNKI[id]) G.widziane[id] = 1;

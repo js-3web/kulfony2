@@ -1,5 +1,5 @@
 // =====================================================================
-// TEST WALK ONLINE 2.16 – dwie karty (FRANEK i TYMEK) przez kanał lokalny.
+// TEST WALK ONLINE 2.17 – dwie karty (FRANEK i TYMEK) przez kanał lokalny.
 // 1) Drużyna w trawie: krok w trawie, gdy brat jest blisko → 2 na 2 z DWOMA dzikimi;
 //    TYMEK łapie jednego KULFOKULĄ (trafia do niego, nie do FRANKA).
 // 2) POJEDYNEK: FRANEK wyzywa TYMKA, TYMEK przyjmuje, walczą 1 na 1;
@@ -58,7 +58,7 @@ function gracz(strona) {
 }
 
 
-console.log('KULFONY 2 – walki online 2.16: drużyna w trawie (2 na 2 z dzikimi) i pojedynek braci');
+console.log('KULFONY 2 – walki online 2.17: drużyna w trawie (2 na 2 z dzikimi) i pojedynek braci');
 const F = gracz(await kontekst.newPage()), T = gracz(await kontekst.newPage());
 for (const g of [F, T]) await g.strona.addInitScript(() => { window.__testy = true; });
 await F.start('franek'); await T.start('tymek');
@@ -156,5 +156,5 @@ ok(gdzieT.mapa === 'droga' && gdzieT.x === 11, 'przegrany TYMEK nie wraca do dom
 
 ok(bledyStrony.length === 0, 'brak błędów JavaScript' + (bledyStrony.length ? ': ' + bledyStrony.slice(0, 3).join(' | ') : ''));
 await przegladarka.close(); serwer.close();
-console.log(bledy ? `\nTEST WALK ONLINE 2.16: ${bledy} BŁĘDÓW` : '\nTEST WALK ONLINE 2.16: OK');
+console.log(bledy ? `\nTEST WALK ONLINE 2.17: ${bledy} BŁĘDÓW` : '\nTEST WALK ONLINE 2.17: OK');
 process.exit(bledy ? 1 : 0);

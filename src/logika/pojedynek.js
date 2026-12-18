@@ -1,5 +1,5 @@
 // =====================================================================
-// POJEDYNEK BRACI (2.16) – 1 na 1 między dwoma graczami online,
+// POJEDYNEK BRACI (2.17) – 1 na 1 między dwoma graczami online,
 // po zaproszeniu i akceptacji. Sama logika, bez rysowania – jak walka2.js.
 //
 // Zasady (sparing „na niby”):

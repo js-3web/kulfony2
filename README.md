@@ -124,7 +124,7 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - Konsola przeglądarki (F12): narzędzia testowe tylko na komputerze testowym (localhost), w trybie `?siec=lokalna` albo po zalogowaniu TATY. To utrudnienie, a nie zabezpieczenie – zapis bez internetu i tak leży w przeglądarce.
 - Poprawione napisy: plansza po rozdziale 4 (następny cel: Hrubieszawa), wyjście na Dymne Pustkowia jest PÓŁNOCNE.
 
-## Walki online braci (2.16)
+## Walki online braci (2.17)
 - **Drużyna w trawie:** gdy bracia są w drużynie, a drugi stoi na tej samej mapie (do 10 pól) i nic nie robi, krok w trawie (albo w wodzie z Kulfonami) wypuszcza **dwa dzikie Kulfony naraz** – walka 2 na 2, jak z trenerem. Drugi dziki pochodzi z tej samej listy spotkań mapy.
 - W menu walki z dzikimi jest **UCIEKAJ** (udaje się albo nie – dla całej drużyny) i **KULFOKULA** z wyborem, którego Kulfona łapiesz. Złapany trafia do tego, kto rzucił (przy 6 Kulfonach – do jego SKRZYNKI). Za pokonane dzikie każdy dostaje PD jak w zwykłej walce z dzikim, bez KD; przegrana – jak 1 na 1 (połowa KD, powrót do leczenia).
 - Jak dawniej 1 na 1: brat daleko albo zajęty, **CHRUMAS** (zagadka z marchewką), legendy i dziki Kulfon zesłany przez tatę.
@@ -186,8 +186,16 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-tata.mjs` – funkcje taty: obowiązek (zgłoszenie → zaliczenie → bonus), walka z tatą, 2× PD, czat, przywołanie, wiadomość dla syna poza grą, przełączenie na podgląd, klawisz 1, STAN CHŁOPCÓW.
 - `tests/e2e-poprawki.mjs` – poprawki z przeglądu 2.15.1: bracia razem pokonują Czempiona 2 na 2 i OBAJ zostają Czempionami, przywołanie do ściany ląduje na wolnym polu, NOWA GRA z zajętym imieniem pyta przed nadpisaniem.
 - `tests/e2e-drobne.mjs` – reszta przeglądu 2.15.2: bufory karty graficznej nie rosną przy zmianach mapy, CO DALEJ? i POMOC w menu, pad do gry, zapis w chmurze przy chowaniu karty, wymiana z potwierdzeniem, wyjście gospodarza walki 2 na 2, konsola bez narzędzi na zwykłej stronie.
-- `tests/e2e-walki-online.mjs` – walki online 2.16: drużyna w trawie walczy 2 na 2 z dwoma dzikimi (TYMEK łapie jednego KULFOKULĄ), pojedynek FRANEK–TYMEK po przyjęciu wyzwania (drużyny po sparingu bez zmian).
+- `tests/e2e-walki-online.mjs` – walki online 2.17: drużyna w trawie walczy 2 na 2 z dwoma dzikimi (TYMEK łapie jednego KULFOKULĄ), pojedynek FRANEK–TYMEK po przyjęciu wyzwania (drużyny po sparingu bez zmian).
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
+
+## Mapa świata (2.16.0)
+- **Menu START → MAPA:** plan Zarzecza z miejscami, w których gracz już był. Obok nich szare „???” – sąsiednie miejsca, do których jeszcze nie dotarł; dalszych miejsc nie widać wcale.
+- Czerwona migająca ramka i ★ = tu jesteś (w domu, Kulfocentrum albo laboratorium – na mieście, w którym ten budynek stoi). ✚ = miasto z Kulfocentrum, niebieska kratka = rejs łódką.
+- W grze online widać też imiona braci i taty – ale tylko w miejscach, które już znasz. Tata widzi cały świat.
+- Zapis pamięta odwiedzone miejsca. Starsze zapisy (sprzed 2.16.0) odtwarzają je z postępu fabuły – pokażą się też boczne ścieżki, na które syn mógł jeszcze nie zajrzeć.
+- Nowa mapa „na zewnątrz” = jeden wpis w `UKLAD` w `src/logika/mapa-swiata.js` (test w `tests/logika.test.mjs` pilnuje, żeby żadnej nie zabrakło).
+- `tests/e2e-mapa.mjs` – mapa w przeglądarce: początek gry, odkrywanie nowych miejsc, gwiazdka w budynku, połowa gry, zapis.
 
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:

@@ -89,7 +89,7 @@ function losujZListy(lista0) {
   const [id, a, b] = lista[lista.length - 1]; return stworzKulfona(id, losInt(a, b));
 }
 
-// 2.16: drużyna braci w trawie – wyskakuje DRUGI dziki Kulfon z tej samej listy co pierwszy.
+// 2.17: drużyna braci w trawie – wyskakuje DRUGI dziki Kulfon z tej samej listy co pierwszy.
 // Bez wybrednych Kulfonów (z przysmakiem, np. CHRUMAS) – ich zagadka działa tylko w walce 1 na 1.
 export function drugiDziki(G, pierwszy) {
   const m = MAPY[G.mapa], lista = ((m.spotkania && m.spotkania.lista) || []).filter(([id]) => !GATUNKI[id].przysmak);

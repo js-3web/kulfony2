@@ -1,6 +1,6 @@
 // =====================================================================
 // WALKA 2 NA 2 – bracia (albo syn z tatą) razem przeciw trenerowi
-// albo (od 2.16) przeciw DWÓM DZIKIM Kulfonom z trawy.
+// albo (od 2.17) przeciw DWÓM DZIKIM Kulfonom z trawy.
 // Sama logika, bez rysowania – jak walka.js.
 //
 // Strony na arenie:  p, p2 – Kulfony graczy (p = gracz-gospodarz, p2 = partner)
