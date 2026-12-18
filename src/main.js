@@ -9,6 +9,7 @@ import { ETAP } from './logika/fabula-dane.js';
 import { ODZNAKI, ileOdznak, poWalcePomocnika } from './logika/fabula-zarzecze.js';
 import { walka, nauczRuchu } from './logika/walka.js';
 import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomputer } from './logika/walka2.js';
+import { pojedynek, menuPojedynku, kopiaDruzyny } from './logika/pojedynek.js';
 import { RUCHY } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
 import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
@@ -26,7 +27,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.16.0';   // KULFONY 2: drużyna braci walczy 2 na 2 także z dwoma dzikimi Kulfonami w trawie (2.16.0)
+export const WERSJA = '2.16.0';   // KULFONY 2: walki online braci – 2 na 2 z dwoma dzikimi w trawie i POJEDYNEK (2.16.0)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -538,9 +539,11 @@ function paletaGracza() { return konto && konto.rola === 'tata' ? WYGLAD.tata : 
 
 async function menuGracza(o) {
   const wDruzynie = Online.partner === o.id;
-  const opcje = ['POMACHAJ', 'PRZYBIJ PIĄTKĘ', wDruzynie ? 'OPUŚĆ DRUŻYNĘ' : 'ZAPROŚ DO DRUŻYNY', 'WYMIANA KULFONÓW', ...(Online.jaTata() ? ['PREZENT…'] : []), 'WRÓĆ'];
+  const opcje = ['POMACHAJ', 'PRZYBIJ PIĄTKĘ', wDruzynie ? 'OPUŚĆ DRUŻYNĘ' : 'ZAPROŚ DO DRUŻYNY', 'WYMIANA KULFONÓW', 'POJEDYNEK', ...(Online.jaTata() ? ['PREZENT…'] : []), 'WRÓĆ'];
   const c = await Okna.wybierz(opcje, { tytul: o.imie + (o.rola === 'tata' ? ' (TATA)' : '') + (wDruzynie ? ' · DRUŻYNA' : ''), zapamietaj: 'gracz',
-    info: i => ({ 'ZAPROŚ DO DRUŻYNY': 'Razem walczycie 2 na 2 – z trenerami i z dwoma dzikimi Kulfonami w trawie, gdy drugi jest blisko.' })[opcje[i]] || '' });
+    info: i => ({ 'ZAPROŚ DO DRUŻYNY': 'Razem walczycie 2 na 2 – z trenerami i z dwoma dzikimi Kulfonami w trawie, gdy drugi jest blisko.',
+      'POJEDYNEK': 'Wyzwij na walkę 1 na 1. To sparing: Kulfony są w pełni sił, a po walce nikt nic nie traci.' })[opcje[i]] || '' });
+  if (opcje[c] === 'POJEDYNEK') await wyzwijNaPojedynek(o);
   if (opcje[c] === 'ZAPROŚ DO DRUŻYNY') await zaprosDoDruzyny(o);
   if (opcje[c] === 'WYMIANA KULFONÓW') await wymiana(o);
   if (opcje[c] === 'OPUŚĆ DRUŻYNĘ') { Online.wyslijDo(o.id, 'druzynaKoniec', {}); Online.partner = null; await Okna.mow('Drużyna z ' + o.imie + ' rozwiązana.'); }
@@ -923,9 +926,19 @@ function podlaczDruzyne() {
   Online.na.druzynaKoniec = (d, od) => { if (Online.partner === od) { Online.partner = null; dymekSystemowy('Drużyna rozwiązana.'); } };
   Online.obslugi.w2start = async (d, od) => {
     if (tryb !== 'gra' || zajety || Okna.otwarte() || Online.partner !== od || Online.tryb === 'podglad' || !G.druzyna.some(m => m.pz > 0)) return { nie: 1 };
-    lustro.kolejka = []; skrypt(() => lustroWalki(od, !!d.dziki));
+    lustro.kolejka = []; skrypt(() => lustroWalki(od, d.dziki ? 'dziki' : 'trener'));
     return { imie: G.imie, druzyna: G.druzyna, plecak: G.plecak, kd: G.kd };
   };
+  // POJEDYNEK (2.16): brat wyzywa – pytamy, a po TAK od razu wchodzimy w „lustro” walki
+  Online.obslugi.pojedynek = (d, od) => new Promise(res => {
+    if (tryb !== 'gra' || Online.tryb === 'podglad' || !G.druzyna.length) return res({ zajety: 1 });
+    zadania.push(async () => {
+      const c = await Okna.wybierz(['TAK, WALCZĘ!', 'NIE'], { tytul: d.imie + ' wyzywa cię na POJEDYNEK 1 na 1! To sparing – nikt nic nie traci.', anuluj: false });
+      if (c !== 0) return res(null);
+      lustro.kolejka = []; skrypt(() => lustroWalki(od, 'pojedynek'));
+      res({ druzyna: G.druzyna });
+    });
+  });
   Online.obslugi.w2akcja = d => new Promise(res => doLustra({ typ: 'akcja', dane: d, res }));
   Online.obslugi.w2zmiana = d => new Promise(res => doLustra({ typ: 'zmiana', dane: d, res }));
   Online.obslugi.w2nauka = d => new Promise(res => doLustra({ typ: 'nauka', dane: d, res }));
@@ -988,6 +1001,42 @@ async function walkaDruzyny(opt, P) {
   return wynik;
 }
 
+// POJEDYNEK (2.16): ja (gospodarz, strona p) kontra brat (strona e). Walczą kopie drużyn – po walce nic się nie zmienia.
+async function wyzwijNaPojedynek(o) {
+  if (!G.druzyna.length) return Okna.mow('Nie masz Kulfonów do pojedynku.');
+  dymekSystemowy('Czekam, czy ' + o.imie + ' przyjmie wyzwanie…');
+  let odp = null;
+  try { odp = await Online.zapytaj(o.id, 'pojedynek', { imie: G.imie }, 60000); } catch (e) { odp = null; }
+  const jego = odp && Array.isArray(odp.druzyna) ? odp.druzyna.map(naprawKulfona).filter(Boolean).slice(0, 6) : [];
+  if (!jego.length) return Okna.mow(o.imie + (odp && odp.zajety ? ' jest teraz zajęty. Spróbuj za chwilę.' : ' nie przyjął wyzwania.'));
+  const Gm = { imie: G.imie, druzyna: kopiaDruzyny(G.druzyna), widziane: G.widziane };
+  const Gb = { imie: o.imie, druzyna: kopiaDruzyny(jego), widziane: {} };
+  let Wref = null;
+  const wyslijB = (typ, x) => Online.wyslijDo(o.id, 'w2z', { typ, ...x, sl: Wref ? { p: migawka(Wref.sloty.p), e: migawka(Wref.sloty.e) } : null });
+  const portL = { ...port,
+    mow: t => { wyslijB('mow', { t }); return port.mow(t); },
+    anim: (a, d = {}) => {
+      if (a === 'start') Wref = d;
+      wyslijB('anim', { a, d: a === 'start' ? {} : { strona: d.strona, cel: d.cel, typ: d.typ, e: d.e, w_gore: d.w_gore, moc: d.moc, kryt: d.kryt, m: migawka(d.m) } });
+      return port.anim(a, d);
+    } };
+  const akcjaOk = (a, m) => a && ((a.t === 'ruch' && Number.isInteger(a.i) && a.i >= -1 && a.i < m.ruchy.length) || (a.t === 'zmiana' && Number.isInteger(a.i)) || a.t === 'poddaj') ? a : null;
+  const A = { G: Gm, imie: G.imie,
+    akcja: async W => { const a = await menuPojedynku(Gm, W.sloty.p, W.sloty.e, port, G.imie); if (a.t !== 'poddaj') dymekSystemowy('Czekam na wybór: ' + o.imie + '…'); return a; },
+    zmiana: async () => port.druzyna(Gm, 'musisz') };
+  const B = { G: Gb, imie: o.imie,
+    akcja: async (W, s) => { try { return akcjaOk(await Online.zapytaj(o.id, 'w2akcja', { pojedynek: true, ja: W.idx.e, druzyna: Gb.druzyna, wrog: { id: W.sloty.p.id } }, 120000), W.sloty.e) || automat(W, s); } catch (e) { return automat(W, s); } },
+    zmiana: async () => { try { return await Online.zapytaj(o.id, 'w2zmiana', { druzyna: Gb.druzyna }, 120000); } catch (e) { return -1; } } };
+  Dzwiek.graj('trener'); await blysk(); await zaslona(true, 200);
+  const wynikP = pojedynek({ gracze: [A, B] }, portL).finally(() => Online.wyslijDo(o.id, 'w2koniec', { pojedynek: true }));
+  await new Promise(r => setTimeout(r, 30));
+  await zaslona(false, 200);
+  try { await wynikP; } catch (e) { zglosBlad(e); }
+  await zaslona(true, 250);
+  Dzwiek.graj(MAPY[G.mapa].muzyka); scena.ustawKulfona(kulfonZaGraczem(G));
+  await zaslona(false, 250);
+}
+
 // Finał bez brata: gracz + sojusznik sterowany przez komputer (MŁODY JAREK z PUSZKIEM)
 function walkaZSojusznikiem(opt) {
   const A = { G, imie: G.imie, akcja: (W, s) => menuWalki2(G, W.sloty[s], celeDla(W, s), port, G.imie), zmiana: async () => port.druzyna(G, 'musisz') };
@@ -995,12 +1044,15 @@ function walkaZSojusznikiem(opt) {
 }
 
 // Partner: ogląda walkę 2 na 2 „w lustrze” i wybiera ruchy swojego Kulfona
-const ZAMIANA = { p: 'p2', p2: 'p', e: 'e', e2: 'e2' };   // u partnera jego Kulfon stoi z przodu
-const zamienSloty = sl => { const o = {}; for (const k in sl) o[ZAMIANA[k]] = sl[k]; return o; };
-async function lustroWalki(od, dziki = false) {
+const ZAMIANA2 = { p: 'p2', p2: 'p', e: 'e', e2: 'e2' };   // walka 2 na 2: u partnera jego Kulfon stoi z przodu
+const ZAMIANA1 = { p: 'e', e: 'p' };                      // pojedynek (2.16): u brata jego Kulfon stoi po naszej stronie
+// tryb: 'trener' | 'dziki' (walka 2 na 2 drużyny) | 'pojedynek' (1 na 1 między braćmi)
+async function lustroWalki(od, tryb = 'trener') {
+  const poj = tryb === 'pojedynek', ZAMIANA = poj ? ZAMIANA1 : ZAMIANA2;
+  const zamienSloty = sl => { const o = {}; for (const k in sl) if (ZAMIANA[k]) o[ZAMIANA[k]] = sl[k]; return o; };
   lustro.od = od;   // gdy gospodarz wyjdzie z gry, Online.odszedl() budzi nas od razu (2.15.2), a nie po 3 minutach
-  Dzwiek.graj(dziki ? 'walka' : 'trener'); await blysk(); await zaslona(true, 200);
-  const W = { dwa: true, sloty: {}, kto: s => W.sloty[s] };
+  Dzwiek.graj(tryb === 'dziki' ? 'walka' : 'trener'); await blysk(); await zaslona(true, 200);
+  const W = { dwa: !poj, sloty: {}, kto: s => W.sloty[s] };
   let koniec = null, ciemno = true;
   const odslon = async () => { if (ciemno) { ciemno = false; await zaslona(false, 200); } };
   try {
@@ -1016,6 +1068,7 @@ async function lustroWalki(od, dziki = false) {
         if (ev.a === 'koniec') continue;
         await port.anim(ev.a, d);
       }
+      else if (ev.typ === 'akcja' && ev.dane.pojedynek) { await odslon(); ev.res(await menuPojedynku({ druzyna: ev.dane.druzyna }, ev.dane.druzyna[ev.dane.ja], ev.dane.wrog, port, G.imie)); }
       else if (ev.typ === 'akcja') { await odslon(); ev.res(await menuWalki2({ druzyna: ev.dane.druzyna, plecak: G.plecak, kd: G.kd }, ev.dane.druzyna[ev.dane.ja], ev.dane.cele, port, G.imie, !!ev.dane.dzicy)); }
       else if (ev.typ === 'zmiana') ev.res(await Okna.druzyna({ druzyna: ev.dane.druzyna }, 'musisz'));
       else if (ev.typ === 'nauka') { const m = { nazwa: ev.dane.nazwa, ruchy: ev.dane.ruchy }; await nauczRuchu(m, ev.dane.id, port); ev.res(m.ruchy); }
@@ -1026,7 +1079,7 @@ async function lustroWalki(od, dziki = false) {
     await port.anim('koniec', W);
     if (!ciemno) await zaslona(true, 250);
   }
-  if (koniec) {
+  if (koniec && !koniec.pojedynek) {   // pojedynek to sparing – stan gry się nie zmienia
     const dr = (koniec.druzyna || []).map(naprawKulfona).filter(Boolean);
     if (dr.length) G.druzyna = dr;
     for (const m of (Array.isArray(koniec.skrzynka) ? koniec.skrzynka.slice(0, 2) : []).map(naprawKulfona).filter(Boolean)) { G.skrzynka.push(m); G.zlapane[m.id] = 1; }   // złapany przy pełnej drużynie (2.16)
@@ -1042,6 +1095,7 @@ async function lustroWalki(od, dziki = false) {
   zapiszGre(true);
   await zaslona(false, 250);
   if (!koniec) await Okna.mow('Połączenie z bratem się urwało – walka przerwana.');
+  else if (koniec.pojedynek) return;
   else if (koniec.wynik === 'wygrana') await Okna.mow('Wygraliście razem!');
   if (koniec) { if (koniec.wynik === 'wygrana') port.odswiezMape(); await poWalcePomocnika(G, port, koniec); zapiszGre(true); }   // fabuła i finał Ligi także u pomocnika
 }

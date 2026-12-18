@@ -325,6 +325,33 @@ test('Drugi dziki z trawy: z listy mapy, nigdy wybredny CHRUMAS', async () => {
   for (let i = 0; i < 200; i++) { ustawLosowanie(staly(i / 200)); const d = drugiDziki(G, stworzKulfona('kicajek', 3)); assert.ok(d && !GATUNKI[d.id].przysmak); }
 });
 
+// ------------------------------------------------------------------ 2.16: POJEDYNEK braci (sparing 1 na 1)
+test('Pojedynek: silniejszy wygrywa, a prawdziwe drużyny obu braci zostają nietknięte', async () => {
+  const { pojedynek, kopiaDruzyny } = await import('../src/logika/pojedynek.js');
+  ustawLosowanie(staly(0.3));
+  const A = nowyStan('FRANEK'), B = nowyStan('TYMEK');
+  A.druzyna.push(stworzKulfona('zarus', 30)); B.druzyna.push(stworzKulfona('kicajek', 5), stworzKulfona('pelzak', 5));
+  B.druzyna[0].pz = 3;   // ranny przed pojedynkiem – w pojedynku i tak walczy w pełni sił
+  const przed = JSON.stringify([A.druzyna, B.druzyna]);
+  const gA = { imie: 'FRANEK', druzyna: kopiaDruzyny(A.druzyna), widziane: {} }, gB = { imie: 'TYMEK', druzyna: kopiaDruzyny(B.druzyna), widziane: {} };
+  assert.equal(gB.druzyna[0].pz, gB.druzyna[0].maxpz, 'kopia jest wyleczona');
+  const p = port();
+  const w = await pojedynek({ gracze: [graczAuto(gA, 'FRANEK'), graczAuto(gB, 'TYMEK')] }, p);
+  assert.equal(w, 'p');
+  assert.equal(JSON.stringify([A.druzyna, B.druzyna]), przed, 'prawdziwe drużyny bez zmian (PŻ, PP, PD)');
+  assert.ok(p.teksty.some(t => /POJEDYNEK! FRANEK kontra TYMEK/.test(t)) && p.teksty.some(t => /FRANEK wygrywa pojedynek/.test(t)));
+  assert.ok(p.teksty.some(t => /^TYMEK: (KICAJEK|PEŁZAK) mdleje/.test(t)), 'pod nazwą Kulfona widać, czyj jest');
+  assert.ok(!p.teksty.some(t => /pkt\. doświadczenia|KD/.test(t)), 'bez PD i KD');
+});
+test('Pojedynek: PODDAJ SIĘ kończy walkę wygraną brata; menu pyta „Na pewno?”', async () => {
+  const { pojedynek, menuPojedynku } = await import('../src/logika/pojedynek.js');
+  const gA = { druzyna: [stworzKulfona('zarus', 10)], widziane: {} }, gB = { druzyna: [stworzKulfona('kicajek', 10)], widziane: {} };
+  const poddaje = { G: gB, imie: 'TYMEK', akcja: async () => ({ t: 'poddaj' }), zmiana: async () => 0 };
+  assert.equal(await pojedynek({ gracze: [graczAuto(gA, 'FRANEK'), poddaje] }, port()), 'p');
+  assert.deepEqual(await menuPojedynku(gA, gA.druzyna[0], { id: 'kicajek' }, port([2, 1])), { t: 'poddaj' });
+  assert.deepEqual(await menuPojedynku(gA, gA.druzyna[0], { id: 'kicajek' }, port([2, 0, 0, 0])), { t: 'ruch', i: 0 });
+});
+
 
 // ------------------------------------------------------------------ Zarzecze (etap 4: rozdziały 1–4)
 import { LIDERZY, ileOdznak, TRENER_ASYSTENTKA, TRENER_ROZA2 } from '../src/logika/fabula-zarzecze.js';

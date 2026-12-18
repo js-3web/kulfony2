@@ -1,8 +1,10 @@
 // =====================================================================
-// TEST: DRUŻYNA BRACI W TRAWIE (2.16) – dwie karty (FRANEK i TYMEK) przez kanał
-// lokalny. Krok w trawie, gdy brat jest blisko → walka 2 na 2 z DWOMA dzikimi.
-// TYMEK łapie jednego KULFOKULĄ (trafia do niego, nie do FRANKA).
-// Uruchom:  node tests/e2e-dzicy.mjs
+// TEST WALK ONLINE 2.16 – dwie karty (FRANEK i TYMEK) przez kanał lokalny.
+// 1) Drużyna w trawie: krok w trawie, gdy brat jest blisko → 2 na 2 z DWOMA dzikimi;
+//    TYMEK łapie jednego KULFOKULĄ (trafia do niego, nie do FRANKA).
+// 2) POJEDYNEK: FRANEK wyzywa TYMKA, TYMEK przyjmuje, walczą 1 na 1;
+//    po sparingu drużyny obu są takie same jak przed walką.
+// Uruchom:  node tests/e2e-walki-online.mjs
 // =====================================================================
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -56,7 +58,7 @@ function gracz(strona) {
 }
 
 
-console.log('KULFONY 2 – drużyna braci i walka 2 na 2 z dwoma dzikimi Kulfonami w trawie (2.16)');
+console.log('KULFONY 2 – walki online 2.16: drużyna w trawie (2 na 2 z dzikimi) i pojedynek braci');
 const F = gracz(await kontekst.newPage()), T = gracz(await kontekst.newPage());
 for (const g of [F, T]) await g.strona.addInitScript(() => { window.__testy = true; });
 await F.start('franek'); await T.start('tymek');
@@ -116,7 +118,43 @@ ok(dF.length === 2, 'FRANEK nie dostał złapanego Kulfona (' + dF.join(', ') + 
 ok(dT.pd > pdPrzed, 'Kulfon TYMKA dostał PD (' + pdPrzed + ' → ' + dT.pd + ')');
 ok(await F.strona.evaluate(() => window.KULFONY2.scena === 'swiat') && await T.strona.evaluate(() => window.KULFONY2.scena === 'swiat'), 'po walce obaj wracają do świata');
 
+// ---- POJEDYNEK: FRANEK wyzywa TYMKA ----
+await F.strona.evaluate(() => { const K = window.KULFONY2; K.G.druzyna = []; K.dodajKulfona('zarus', 30); });
+await T.strona.evaluate(() => { const K = window.KULFONY2; K.G.druzyna.splice(1); K.G.druzyna[0].pz = 5; });   // ranny ŻARUŚ – w pojedynku i tak w pełni sił
+await F.teleport('droga', 10, 3); await T.teleport('droga', 11, 3); await F.czekaj(2500);
+const druzyny = () => Promise.all([F, T].map(g => g.strona.evaluate(() => JSON.stringify(window.KULFONY2.G.druzyna))));
+const przedPoj = await druzyny();
+await F.strona.evaluate(() => { window.KULFONY2.G.kier = 'right'; });
+await F.strona.bringToFront(); await F.strona.keyboard.press('Space'); await F.czekaj(500);
+await F.opcja('POJEDYNEK'); await F.czekaj(1000);
+await T.strona.bringToFront(); await T.czekaj(800);
+ok(/wyzywa cię na POJEDYNEK/.test(await tekst(T)), 'TYMEK dostaje wyzwanie na pojedynek');
+await T.strona.keyboard.press('Space'); await T.czekaj(2500);   // TAK, WALCZĘ!
+ok(await F.strona.evaluate(() => window.KULFONY2.scena === 'walka') && await T.strona.evaluate(() => window.KULFONY2.scena === 'walka'), 'pojedynek: obaj na arenie');
+await F.czekaj(1500);
+await F.strona.screenshot({ path: path.join(ZRZUTY, '43-pojedynek-franek.png') });
+let wynikPoj = '', hudT = null, zrzutPoj = false, i = 0;
+for (; i < 900; i++) {
+  const a = await F.K(), b = await T.K();
+  if (!a.zajety && !a.okna && !b.zajety && !b.okna) break;
+  if (!hudT) hudT = await T.strona.evaluate(() => { const r = s => document.getElementById('hud-' + s); if (getComputedStyle(r('p')).visibility !== 'visible' || getComputedStyle(r('e')).visibility !== 'visible') return null; return ['p', 'e'].map(s => r(s).querySelector('.hud-nazwa').textContent + ' ' + r(s).querySelector('.hud-lvl').textContent); });
+  if (hudT && !zrzutPoj) { zrzutPoj = true; await T.strona.bringToFront(); await T.czekaj(400); await T.strona.screenshot({ path: path.join(ZRZUTY, '44-pojedynek-tymek.png') }); }
+  const t = await tekst(F); if (/wygrywa pojedynek/.test(t)) wynikPoj = t.match(/(\S+) wygrywa pojedynek/)[1];
+  const g = i % 2 ? F : T;
+  await g.strona.bringToFront(); await g.strona.keyboard.press('Space'); await g.czekaj(150);
+}
+ok(hudT && hudT[0] === 'ŻARUŚ Lv 10' && hudT[1] === 'ŻARUŚ Lv 30', 'u TYMKA jego Kulfon stoi z przodu, Kulfon FRANKA naprzeciwko (' + (hudT || []).join(' / ') + ')');
+ok(wynikPoj === 'FRANEK', 'FRANEK (ŻARUŚ poz. 30) wygrywa pojedynek (' + wynikPoj + ')');
+const poPoj = await druzyny();
+ok(poPoj[0] === przedPoj[0] && poPoj[1] === przedPoj[1], 'po sparingu drużyny obu braci są dokładnie takie jak przed walką');
+await F.czekaj(1500);
+const scenyPoj = [await F.strona.evaluate(() => window.KULFONY2.scena), await T.strona.evaluate(() => window.KULFONY2.scena)];
+ok(scenyPoj.every(x => x === 'swiat'), 'po pojedynku obaj wracają do świata (' + scenyPoj.join(', ') + ')');
+if (!scenyPoj.every(x => x === 'swiat')) for (const g of [F, T]) console.log('    ' + JSON.stringify(await g.K()).slice(0, 120) + ' | ' + (await tekst(g)).replace(/\s+/g, ' ').slice(0, 300));
+const gdzieT = await T.K();
+ok(gdzieT.mapa === 'droga' && gdzieT.x === 11, 'przegrany TYMEK nie wraca do domu (zostaje na DRODZE)');
+
 ok(bledyStrony.length === 0, 'brak błędów JavaScript' + (bledyStrony.length ? ': ' + bledyStrony.slice(0, 3).join(' | ') : ''));
 await przegladarka.close(); serwer.close();
-console.log(bledy ? `\nTEST DZIKICH 2 NA 2: ${bledy} BŁĘDÓW` : '\nTEST DZIKICH 2 NA 2: OK');
+console.log(bledy ? `\nTEST WALK ONLINE 2.16: ${bledy} BŁĘDÓW` : '\nTEST WALK ONLINE 2.16: OK');
 process.exit(bledy ? 1 : 0);

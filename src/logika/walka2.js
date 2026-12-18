@@ -135,7 +135,7 @@ function ruchWroga(m) {
   return ok[losInt(0, ok.length - 1)];
 }
 
-const pre = (s, W) => s.startsWith('e') ? (W && W.dzicy ? 'Dziki ' : 'Wrogi ') : '';
+const pre = (s, W) => W && W.pojedynek ? W.gracz[s].imie + ': ' : s.startsWith('e') ? (W && W.dzicy ? 'Dziki ' : 'Wrogi ') : '';
 
 // KULFOKULA w walce 2 na 2: łapie gracz, który rzucił – złapany Kulfon znika z areny i trafia do JEGO drużyny
 async function rzutKula(W, s, cel, id, port) {
@@ -160,7 +160,7 @@ async function koniecDzikich(W, port) {
   return 'wygrana';
 }
 
-async function atak(W, s, sD, idx, port) {
+export async function atak(W, s, sD, idx, port) {   // używa też pojedynek.js
   const A = W.sloty[s], D = W.sloty[sD];
   const slot = idx >= 0 ? A.ruchy[idx] : null, r = RUCHY[slot ? slot.id : 'szarza'];
   if (await przytulony(W, s, A, port)) return;
