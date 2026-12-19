@@ -286,15 +286,19 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (typ === 'status') { const o = walczacy[s]; if (!o) return; efekty.status(srodek(s), d.w_gore); const sk = W.dwa ? 0.85 : 1; return animuj(0.4, k => o.scale.setScalar(sk * (1 + Math.sin(k * Math.PI * 2) * (d.w_gore ? 0.08 : -0.06)))); }
     if (typ === 'mdleje') { const o = walczacy[s]; if (!o) return; efekty.kurz(srodek(s)); const y0 = stanowisko[s].y; return animuj(0.5, k => { o.position.y = y0 - k * 1.6; o.scale.y = 1 - k * 0.5; }); }
     if (typ === 'kula') {
-      const o = walczacy.e, start = new THREE.Vector3(-3.5, 1.2, 3.5), koniec = stanowisko.e.clone().add(new THREE.Vector3(0, 0.25, 0));
+      const sk = d.strona && stanowisko[d.strona] ? d.strona : 'e';   // 2.17: w walce 2 na 2 kula leci w wybranego dzikiego
+      const o = walczacy[sk], start = new THREE.Vector3(-3.5, 1.2, 3.5), koniec = stanowisko[sk].clone().add(new THREE.Vector3(0, 0.25, 0));
       kula.visible = true; kula.position.copy(start);
       await animuj(0.55, k => { kula.position.lerpVectors(start, koniec, k); kula.position.y += Math.sin(k * Math.PI) * 2.2; kula.rotation.z = -k * 10; });
       await animuj(0.25, k => o && o.scale.setScalar(Math.max(0.01, 1 - k)));
       for (let i = 0; i < d.potrzasniecia; i++) { await czekaj(0.25); await animuj(0.35, k => { kula.rotation.z = Math.sin(k * Math.PI * 2) * 0.5; }); }
       await czekaj(0.3);
-      if (!d.zlapany) { kula.visible = false; await animuj(0.25, k => o && o.scale.setScalar(Math.max(0.01, k))); }
+      if (!d.zlapany) { const kon = W.dwa ? 0.85 : 1; kula.visible = false; await animuj(0.25, k => o && o.scale.setScalar(Math.max(0.01, kon * k))); }
       else { efekty.gwiazdki(koniec.clone(), 40); await animuj(0.5, k => { kula.position.y = koniec.y + Math.abs(Math.sin(k * Math.PI * 2)) * 0.15; }); }
       return;
+    }
+    if (typ === 'zabierz') {   // złapany w walce 2 na 2: kula i Kulfon znikają, walka trwa dalej
+      kula.visible = false; if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } return czekaj(0.2);
     }
     if (typ === 'ewolucja') {
       for (const x of STRONY) if (walczacy[x]) walczacy[x].visible = false; kula.visible = false;

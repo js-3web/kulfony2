@@ -2,6 +2,7 @@
 // ŚWIAT – zasady poruszania się: kolizje, przejścia, postacie, trenerzy,
 // spotkania w trawie. Czysta logika na danych z src/dane/mapy.js.
 // =====================================================================
+import { GATUNKI } from '../dane/kulfony.js';
 import { MAPY, SOLIDNE, PRZEZ_LADE, WARUNKOWE } from '../dane/mapy.js';
 import { stworzKulfona, rnd, losInt } from './kulfon.js';
 import { aktywne } from './wydarzenia.js';
@@ -78,11 +79,22 @@ export function losujSpotkanie(G) {
   const k = kafel(G.mapa, G.x, G.y), trawa = k === ',' || (m.spotkania && m.spotkania.woda && k === '~');
   if (!m.spotkania || !trawa || !G.druzyna.some(k => k.pz > 0)) return null;
   if (rnd() >= m.spotkania.szansa) return null;
+  return losujZListy(m.spotkania.lista);
+}
+function losujZListy(lista0) {
   // wydarzenie taty „rzadkie”: waga odwrócona – najrzadsze gatunki wyskakują najczęściej
-  const lista = aktywne('rzadkie') ? m.spotkania.lista.map(([id, a, b, w]) => [id, a, b, 100 / w]) : m.spotkania.lista, suma = lista.reduce((s, e) => s + e[3], 0);
+  const lista = aktywne('rzadkie') ? lista0.map(([id, a, b, w]) => [id, a, b, 100 / w]) : lista0, suma = lista.reduce((s, e) => s + e[3], 0);
   let r = rnd() * suma;
   for (const [id, a, b, w] of lista) { if ((r -= w) < 0) return stworzKulfona(id, losInt(a, b)); }
   const [id, a, b] = lista[lista.length - 1]; return stworzKulfona(id, losInt(a, b));
+}
+
+// 2.17: drużyna braci w trawie – wyskakuje DRUGI dziki Kulfon z tej samej listy co pierwszy.
+// Bez wybrednych Kulfonów (z przysmakiem, np. CHRUMAS) – ich zagadka działa tylko w walce 1 na 1.
+export function drugiDziki(G, pierwszy) {
+  const m = MAPY[G.mapa], lista = ((m.spotkania && m.spotkania.lista) || []).filter(([id]) => !GATUNKI[id].przysmak);
+  if (!lista.length) return stworzKulfona(pierwszy.id, pierwszy.lvl);
+  return losujZListy(lista);
 }
 
 // Pierwszy sprawny Kulfon – chodzi za graczem po świecie

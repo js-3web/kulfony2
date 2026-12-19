@@ -124,6 +124,13 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - Konsola przeglądarki (F12): narzędzia testowe tylko na komputerze testowym (localhost), w trybie `?siec=lokalna` albo po zalogowaniu TATY. To utrudnienie, a nie zabezpieczenie – zapis bez internetu i tak leży w przeglądarce.
 - Poprawione napisy: plansza po rozdziale 4 (następny cel: Hrubieszawa), wyjście na Dymne Pustkowia jest PÓŁNOCNE.
 
+## Walki online braci (2.17)
+- **Drużyna w trawie:** gdy bracia są w drużynie, a drugi stoi na tej samej mapie (do 10 pól) i nic nie robi, krok w trawie (albo w wodzie z Kulfonami) wypuszcza **dwa dzikie Kulfony naraz** – walka 2 na 2, jak z trenerem. Drugi dziki pochodzi z tej samej listy spotkań mapy.
+- W menu walki z dzikimi jest **UCIEKAJ** (udaje się albo nie – dla całej drużyny) i **KULFOKULA** z wyborem, którego Kulfona łapiesz. Złapany trafia do tego, kto rzucił (przy 6 Kulfonach – do jego SKRZYNKI). Za pokonane dzikie każdy dostaje PD jak w zwykłej walce z dzikim, bez KD; przegrana – jak 1 na 1 (połowa KD, powrót do leczenia).
+- Jak dawniej 1 na 1: brat daleko albo zajęty, **CHRUMAS** (zagadka z marchewką), legendy i dziki Kulfon zesłany przez tatę.
+- **POJEDYNEK:** Spacja przy bracie → POJEDYNEK. Brat musi przyjąć wyzwanie (TAK, WALCZĘ!). Walka 1 na 1 drużyna na drużynę, każdy u siebie wybiera ruchy. To **sparing**: walczą kopie drużyn wyleczone do pełna, bez przedmiotów, PD i KD – po walce każdy ma Kulfony dokładnie takie jak przed nią, a przegrany nie wraca do domu. W menu jest też PODDAJ SIĘ. Logika: `src/logika/pojedynek.js`.
+- Test: `node tests/e2e-walki-online.mjs` (dwie karty: trawa 2 na 2 z łapaniem KULFOKULĄ + pojedynek).
+
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
 - Gra zapisuje się sama: po zmianie mapy, walce, leczeniu, przy zamknięciu karty. Jest też START → ZAPISZ.
@@ -146,7 +153,8 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
 | `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
-| `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi) – sama logika, testowana w Node |
+| `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi albo dwóm dzikim) – sama logika, testowana w Node |
+| `src/logika/pojedynek.js` | pojedynek braci 1 na 1 (sparing na kopiach drużyn) – sama logika |
 | `src/online.js`, `src/siec/` | gra online: konto i zapis w chmurze (`konto.js`), kanał na żywo – Supabase albo lokalny do testów (`kanal.js`), widzenie innych graczy i panel taty (`online.js`) |
 | `supabase/k2_schema.sql` | tabela zapisów i reguły bezpieczeństwa części 2 (do wklejenia w SQL Editor) |
 | `supabase/k2_rodzina.sql` | nagrody za obowiązki, prezenty i wydarzenia taty – osobne dla części 2 (do wklejenia w SQL Editor) |
@@ -178,6 +186,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-tata.mjs` – funkcje taty: obowiązek (zgłoszenie → zaliczenie → bonus), walka z tatą, 2× PD, czat, przywołanie, wiadomość dla syna poza grą, przełączenie na podgląd, klawisz 1, STAN CHŁOPCÓW.
 - `tests/e2e-poprawki.mjs` – poprawki z przeglądu 2.15.1: bracia razem pokonują Czempiona 2 na 2 i OBAJ zostają Czempionami, przywołanie do ściany ląduje na wolnym polu, NOWA GRA z zajętym imieniem pyta przed nadpisaniem.
 - `tests/e2e-drobne.mjs` – reszta przeglądu 2.15.2: bufory karty graficznej nie rosną przy zmianach mapy, CO DALEJ? i POMOC w menu, pad do gry, zapis w chmurze przy chowaniu karty, wymiana z potwierdzeniem, wyjście gospodarza walki 2 na 2, konsola bez narzędzi na zwykłej stronie.
+- `tests/e2e-walki-online.mjs` – walki online 2.17: drużyna w trawie walczy 2 na 2 z dwoma dzikimi (TYMEK łapie jednego KULFOKULĄ), pojedynek FRANEK–TYMEK po przyjęciu wyzwania (drużyny po sparingu bez zmian).
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Mapa świata (2.16.0)
