@@ -86,7 +86,7 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 ## Etap 12 – nowe Kulfony i efekty walki (2.12)
 - **113 Kulfonów** (było 63): 50 nowych w tej samej strukturze – 5 linii z trzema formami (np. BZYCZEK → TRZMIELOT → ULOWIEC, SMOCZĄTKO → SMOKUN → SMOKOWŁADCA), 13 linii z dwiema formami i 9 Kulfonów bez ewolucji. Każda mapa z wysoką trawą ma 2–6 nowych gatunków, dopasowanych poziomem do krainy (`src/dane/kulfony-nowe.js`).
 - **Ewolucje widać od razu**: forma 2 jest o 20% większa, forma 3 o 40%, legendy o 45%. Formy 2 i 3 dostają ozdobę na głowie (rogi, koronę, płomień, kolce, czułki, liście, płetwę albo czub) – liczoną automatycznie z rysunku formy 1 (`ozdob()` w `src/dane/szablony.js`).
-- **Efekty walki według typu** (`src/grafika/efekty.js`): ogień, woda, liście, wiatr, rój, kamienie, wstrząsy, lód, mrok, gwiazdki wróżki, smoczy promień; silne ruchy (moc ≥ 90) mają więcej cząstek, błysk i trzęsienie. Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
+- **Efekty walki według typu** (`src/grafika/efekty.js`): ogień, woda, liście, wiatr, rój, kamienie, wstrząsy, lód, mrok, gwiazdki wróżki, smoczy promień; mocne ruchy (moc ≥ 70) mają więcej cząstek, błysk i trzęsienie, a najmocniejszy ruch w każdym typie – wielkie widowisko (patrz „Ruchy popisowe”). Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
 - KULFODEKS liczy teraz 113. Kto już dostał ZŁOTE KULE za 63, może je zdobyć **jeszcze raz** za komplet 113 (profesor mówi o nowych Kulfonach).
 
 ## Etap 13 – zagadka z CHRUMASEM i towarzysz (2.13)
@@ -131,6 +131,11 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - **POJEDYNEK:** Spacja przy bracie → POJEDYNEK. Brat musi przyjąć wyzwanie (TAK, WALCZĘ!). Walka 1 na 1 drużyna na drużynę, każdy u siebie wybiera ruchy. To **sparing**: walczą kopie drużyn wyleczone do pełna, bez przedmiotów, PD i KD – po walce każdy ma Kulfony dokładnie takie jak przed nią, a przegrany nie wraca do domu. W menu jest też PODDAJ SIĘ. Logika: `src/logika/pojedynek.js`.
 - Test: `node tests/e2e-walki-online.mjs` (dwie karty: trawa 2 na 2 z łapaniem KULFOKULĄ + pojedynek).
 
+## Ruchy popisowe – wielkie animacje
+- Najmocniejszy ruch każdego typu ma własne widowisko: RZEKA LAWY (ocean ognia), WIELKA FALA, SŁONECZNY PROMIEŃ, SMOCZY ODDECH, NURKOWANIE Z NIEBA (tornado), ZAMIEĆ, TRZĘSIENIE ZIEMI, LAWINA KAMIENI, WILCZY PAZUREK, CZAR GWIAZD, RÓJ, HIPERSZARŻA. Do tego najazd kamery, zmiana światła i dźwięk.
+- Który ruch jest popisowy, wynika z danych: `czyPopisowy(typ, moc)` w `src/dane/kulfony.js` = największa moc w typie. Dodasz mocniejszy ruch – on przejmie animację.
+- Nowe widowisko dopisuje się w `POKAZY` w `src/grafika/popisowe.js`. Klocki rysowane są od nowa co klatkę w dwóch siatkach (2 wywołania rysowania), więc po ataku nic nie zostaje w pamięci. Bez szybkiego migotania ekranu.
+
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
 - Gra zapisuje się sama: po zmianie mapy, walce, leczeniu, przy zamknięciu karty. Jest też START → ZAPISZ.
@@ -152,8 +157,10 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/logika/` | **zasady gry bez rysowania**: walka, statystyki, zapis, świat (kolizje, trenerzy, trawa), fabuła |
 | `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
+| `src/grafika/popisowe.js` | wielkie animacje najmocniejszych ruchów każdego typu (ocean ognia, wielka fala, głowa smoka…) |
 | `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi albo dwóm dzikim) – sama logika, testowana w Node |
+| `src/dane/zmiany.js`, `src/logika/zmiany.js` | lista zmian (okno CO NOWEGO?) i numer wersji gry |
 | `src/logika/pojedynek.js` | pojedynek braci 1 na 1 (sparing na kopiach drużyn) – sama logika |
 | `src/online.js`, `src/siec/` | gra online: konto i zapis w chmurze (`konto.js`), kanał na żywo – Supabase albo lokalny do testów (`kanal.js`), widzenie innych graczy i panel taty (`online.js`) |
 | `supabase/k2_schema.sql` | tabela zapisów i reguły bezpieczeństwa części 2 (do wklejenia w SQL Editor) |
@@ -168,7 +175,7 @@ bez przeglądarki – i łatwo kiedyś zmienić grafikę bez psucia zasad. Walka
 
 ## Testy
 ```
-node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 42 testy logiki (≈4 s)
+node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 74 testy logiki (≈4 s)
 node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9 i gry po finale w przeglądarce test online w 3 kartach i test funkcji taty (Playwright, ≈32 min)
 ```
 - `tests/walidator-map.mjs` – wymiary map, znane kafle, budynki i drzwi, przejścia z drogą powrotną, osiągalność wszystkiego od startu, czy każdy Kulfon da się zdobyć.
@@ -187,6 +194,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-poprawki.mjs` – poprawki z przeglądu 2.15.1: bracia razem pokonują Czempiona 2 na 2 i OBAJ zostają Czempionami, przywołanie do ściany ląduje na wolnym polu, NOWA GRA z zajętym imieniem pyta przed nadpisaniem.
 - `tests/e2e-drobne.mjs` – reszta przeglądu 2.15.2: bufory karty graficznej nie rosną przy zmianach mapy, CO DALEJ? i POMOC w menu, pad do gry, zapis w chmurze przy chowaniu karty, wymiana z potwierdzeniem, wyjście gospodarza walki 2 na 2, konsola bez narzędzi na zwykłej stronie.
 - `tests/e2e-walki-online.mjs` – walki online 2.17: drużyna w trawie walczy 2 na 2 z dwoma dzikimi (TYMEK łapie jednego KULFOKULĄ), pojedynek FRANEK–TYMEK po przyjęciu wyzwania (drużyny po sparingu bez zmian).
+- `tests/e2e-ruchy.mjs` – ruchy popisowe w prawdziwych walkach: SMOCZY ODDECH na dzikim Kulfonie, pojedynek z RZEKĄ LAWY i NURKOWANIEM (obaj bracia widzą te same animacje).
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Mapa świata (2.16.0)
@@ -196,6 +204,28 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Zapis pamięta odwiedzone miejsca. Starsze zapisy (sprzed 2.16.0) odtwarzają je z postępu fabuły – pokażą się też boczne ścieżki, na które syn mógł jeszcze nie zajrzeć.
 - Nowa mapa „na zewnątrz” = jeden wpis w `UKLAD` w `src/logika/mapa-swiata.js` (test w `tests/logika.test.mjs` pilnuje, żeby żadnej nie zabrakło).
 - `tests/e2e-mapa.mjs` – mapa w przeglądarce: początek gry, odkrywanie nowych miejsc, gwiazdka w budynku, połowa gry, zapis.
+
+## Lista zmian po aktualizacji (2.18.0)
+- Przy pierwszym uruchomieniu po aktualizacji każdy gracz widzi raz okno **CO NOWEGO?** z listą zmian. Kto przez kilka aktualizacji nie grał, dostaje wszystkie, które go ominęły (najwyżej 3 najnowsze). Nowy gracz (NOWA GRA) listy nie widzi – dla niego wszystko jest nowe.
+- Listę można obejrzeć jeszcze raz: START → OPCJE → CO NOWEGO?
+- To, co gracz już widział, pamięta jego zapis gry (`G.zmiany`), więc w grze online lista nie wyskoczy drugi raz na innym komputerze.
+- **Nowa wersja gry = nowy wpis na górze `src/dane/zmiany.js`.** Numer wersji gry jest brany z tego wpisu, więc nie da się wydać wersji bez listy zmian.
+- `tests/e2e-zmiany.mjs` – lista w przeglądarce: stary zapis, drugie uruchomienie, nowy gracz, gra online, podgląd taty, OPCJE.
+
+## Szukanie ukrytych przedmiotów
+- **Spacja przed szafą, półką, łóżkiem, doniczką, kamieniem, skałą albo dziwnym (fioletowym) drzewem** – czasem coś tam leży: KULFOKULE, MIKSTURY, OŻYWIACZE, monety… Razem 73 schowki w całej krainie.
+- Na zewnątrz i w jaskiniach nieznaleziony schowek ma mały **złoty błysk**, który gaśnie po znalezieniu. W domach podpowiedzi nie ma – trzeba zaglądać.
+- Każdy schowek działa **raz dla każdego gracza**: Franek i Tymek mają osobne skarby. Gra pokazuje „Znalezione skarby: 5 z 73”, a za komplet daje ZŁOTĄ KULĘ.
+- Schowki leżą tylko na kaflach, które już wcześniej blokowały drogę, więc stare zapisy działają bez zmian. Znalezione zapisują się jako flagi `skarb_<id>`.
+- **Nowy schowek** = jedna linijka w `src/dane/schowki.js` (mapa, współrzędne, przedmiot, ile). Walidator map sprawdza, czy da się przed nim stanąć. Zasady: `src/logika/schowki.js`.
+- `tests/e2e-schowki.mjs` – szafa, drzewo, kamień i skała w przeglądarce, zapis w chmurze, osobne skarby braci.
+
+## Ścieżki i przejścia
+- **Ścieżki** mają ciemny brzeg i kamyki, więc widać je także na piasku, śniegu i popiele; w mieście to asfalt z białymi kreskami. Na każdej mapie droga łączy wszystkie wyjścia i drzwi domów (pilnuje tego test logiki). Przez wysoką trawę w poprzek drogi prowadzi wydeptany pas – dzikie Kulfony dalej tam siedzą.
+- **Wyjście z mapy:** biała strzałka na ziemi, dwa słupki z zielonymi lampami i szyld z nazwą miejsca, gdy gracz jest blisko. **Zamknięte:** czerwony X, szlaban, czerwone lampy i kłódka na szyldzie. Szlaban znika sam, gdy fabuła otworzy drogę.
+- Domy podpisują się, gdy gracz stoi przy drzwiach; w budynkach strzałka i szyld WYJŚCIE pokazują drogę na dwór.
+- Kod: `src/logika/drogi.js` (gdzie droga, dokąd przejście – bez rysowania), `src/grafika/przejscia3d.js` (strzałki, słupki, szyldy), `sciezka()` w `src/grafika/swiat3d.js`. Nowa mapa dostaje to wszystko sama z listy `przejscia`.
+- `tests/e2e-przejscia.mjs` – szlaban i jego otwarcie, szyld tylko z bliska, przejście na drugą mapę, pamięć karty graficznej.
 
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:

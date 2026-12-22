@@ -312,6 +312,33 @@ export function plansza(html) {
   });
 }
 
+// ------------------------------------------------------------------ CO NOWEGO? (2.18.0) – lista zmian po aktualizacji
+// lista = wpisy z dane/zmiany.js. Góra/dół przewija. Przez pierwszą sekundę okna nie da się zamknąć,
+// żeby szybkie klikanie A na ekranie tytułowym nie zamknęło go, zanim ktokolwiek je zobaczy.
+export function coNowego(lista) {
+  return new Promise(res => {
+    const e = el('div', 'plansza nowosci'), tresc = el('div', 'nowosci-lista'), dalej = el('p', 'mrug', 'naciśnij A');
+    for (const z of lista) {
+      tresc.append(el('h2', '', 'WERSJA ' + z.wersja + '  ·  ' + z.data));
+      for (const [ikona, tytul, opis] of z.zmiany) {
+        const w = el('div', 'nowosc'), t = el('div');
+        t.append(el('b', '', tytul), el('span', '', opis)); w.append(el('div', 'nowosc-ikona', ikona), t); tresc.append(w);
+      }
+    }
+    e.append(el('h1', '', 'CO NOWEGO?'), tresc, dalej);
+    dalej.style.visibility = 'hidden';
+    let gotowe = false;
+    setTimeout(() => { gotowe = true; dalej.style.visibility = 'visible'; }, 1000);
+    const okno = { el: e, klawisz(k) {
+      if (k === 'up' || k === 'down') tresc.scrollBy({ top: k === 'up' ? -80 : 80 });
+      else if (gotowe && (k === 'a' || k === 'b' || k === 'start')) { Dzwiek.efekt('klik'); zamknij(okno); res(); }
+    } };
+    e.addEventListener('click', () => okno.klawisz('a'));   // 'click', a nie 'pointerdown' – przewijanie listy palcem nie zamyka okna
+    otworz(okno);
+    if (tresc.scrollHeight > tresc.clientHeight + 4) dalej.textContent = '▲▼ przewijanie   ·   naciśnij A';
+  });
+}
+
 // ------------------------------------------------------------------ HUD walki
 const STRONY_HUD = ['e', 'p', 'e2', 'p2'];
 const ktoW = (W, s) => W.kto ? W.kto(s) : s === 'e' ? W.E : s === 'p' ? W.P : null;

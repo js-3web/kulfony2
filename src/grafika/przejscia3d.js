@@ -1,0 +1,92 @@
+// =====================================================================
+// PRZEJŚCIA – po czym gracz poznaje, że tędy wyjdzie z mapy i dokąd:
+//  • biała strzałka na ziemi, która „podjeżdża” w stronę wyjścia,
+//  • dwa słupki z lampami: zielone = otwarte, czerwone = zamknięte,
+//  • czerwony X na ziemi i biało-czerwony szlaban, dopóki przejście jest zamknięte (nie tylko kolor – także kształt),
+//  • szyld z nazwą miejsca, gdy gracz jest blisko (kłódka = zamknięte).
+// Drzwi domów dostają tylko szyld, a wyjścia z domów – strzałkę i szyld.
+// =====================================================================
+import * as THREE from '../../vendor/three/three.module.js';
+import { paczka } from './woksele.js';
+import { opisPrzejsc } from '../logika/drogi.js';
+
+const OBROT = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+// wzory z klocków, grot w górę: k – ciemny kontur, w – biały środek, r – czerwony
+const STRZALKA = ['....k....', '...kwk...', '..kwwwk..', '.kwwwwwk.', 'kkkwwwkkk', '..kwwwk..', '..kwwwk..', '..kkkkk..'];
+const ZAKAZ = ['.kk...kk.', 'krrk.krrk', '.krrkrrk.', '..krrrk..', '.krrkrrk.', 'krrk.krrk', '.kk...kk.'];
+const KOLOR = { k: '#18284a', w: '#ffffff', r: '#f03838' };
+const WIDAC_SZYLD = 6.5, WIDAC_DRZWI = 1.8;   // z ilu pól widać szyld wyjścia / drzwi
+
+function znak(wzor, kier) {   // płaski znak na ziemi, obrócony w stronę wyjścia
+  const [dx, dy] = OBROT[kier], S = paczka(), r = 0.1, sr = (wzor.length - 1) / 2;
+  wzor.forEach((w, j) => [...w].forEach((c, i) => {
+    if (c === '.') return;
+    const bok = (i - 4) * r, przod = (sr - j) * r, kontur = c === 'k';
+    S.add(dx * przod - dy * bok, kontur ? 0 : 0.02, dy * przod + dx * bok, r, kontur ? 0.06 : 0.08, r, KOLOR[c]);
+  }));
+  const m = S.build({ cien: false, material: new THREE.MeshBasicMaterial() }); m.receiveShadow = false;
+  return m;
+}
+
+function szyld(p) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), czcionka = 'bold 40px "Courier New",monospace';
+  x.font = czcionka;
+  const klodka = p.zamkniete ? 44 : 0, w = Math.ceil(x.measureText(p.nazwa).width) + 40 + klodka, h = 68;
+  c.width = w; c.height = h;   // zmiana rozmiaru czyści ustawienia rysowania
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.fillStyle = p.zamkniete ? '#7a2028' : '#18284a'; x.fillRect(5, 5, w - 10, h - 10);
+  if (klodka) {
+    x.strokeStyle = '#ffffff'; x.lineWidth = 5; x.beginPath(); x.arc(38, 30, 9, Math.PI, 0); x.stroke();
+    x.fillStyle = '#ffffff'; x.fillRect(24, 30, 28, 22); x.fillStyle = '#7a2028'; x.fillRect(35, 37, 6, 9);
+  }
+  x.font = czcionka; x.fillStyle = '#ffffff'; x.textBaseline = 'middle'; x.fillText(p.nazwa, 20 + klodka, h / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, fog: false }));
+  s.scale.set(w / 150, h / 150, 1); s.renderOrder = 8; return s;
+}
+
+export function zbudujPrzejscia(mapa, flagi) {
+  const grupa = new THREE.Group(), lista = opisPrzejsc(mapa, flagi), B = paczka(), L = paczka(), ruchome = [];
+  for (const p of lista) {
+    const [dx, dy] = OBROT[p.kier], wMapie = p.ax >= 0 && p.ay >= 0 && p.ax < mapa.w && p.ay < mapa.h;
+    const [sx, sy] = !mapa.wnetrze || (wMapie && mapa.kafle[p.ay][p.ax] === 'E') ? [p.ax, p.ay] : [p.x, p.y];   // w budynku: na wycieraczce, a przy schodach i drzwiach w ścianie – przed nimi
+    const wejscie = p.drzwi && !mapa.wnetrze;   // drzwi domu od strony ulicy
+    const zx = sx + (p.drzwi ? 0 : dx * 0.3), zy = sy + (p.drzwi ? 0 : dy * 0.3);   // za słupkami, żeby ich lampy nie zasłaniały znaku
+    if (!wejscie) {
+      const s = znak(p.zamkniete ? ZAKAZ : STRZALKA, p.kier); s.position.set(zx, 0.1, zy); grupa.add(s);
+      if (!p.zamkniete) ruchome.push({ s, x: zx, y: zy, dx, dy });
+    }
+    if (!p.drzwi) {
+      const kx = p.x + dx * 0.44, ky = p.y + dy * 0.44;   // słupki stoją na krawędzi mapy, po obu stronach drogi
+      for (const b of [-0.45, 0.45]) {
+        const x = kx + dy * b, y = ky + dx * b;
+        B.add(x, 0.45, y, 0.12, 0.9, 0.12, '#f4f0e8'); B.add(x, 0.3, y, 0.13, 0.16, 0.13, '#18284a');
+        L.add(x, 1.0, y, 0.2, 0.2, 0.2, p.zamkniete ? '#ff3030' : '#38e070');
+      }
+      if (p.zamkniete) for (let i = 0; i < 5; i++) { const b = (i - 2) * 0.17; B.add(kx + dy * b, 0.62, ky + dx * b, dx ? 0.08 : 0.17, 0.16, dx ? 0.17 : 0.08, i % 2 ? '#ffffff' : '#e03030'); }
+    }
+    const wDol = mapa.wnetrze && p.kier === 'down';   // w domu szyld wisi pod strzałką, żeby jej nie zasłaniał
+    p.szx = sx; p.szy = wDol ? mapa.h - 0.05 : sy; p.wys = wDol ? 0 : 1.75;
+  }
+  if (B.ile) grupa.add(B.build());
+  if (L.ile) { const m = L.build({ cien: false, material: new THREE.MeshBasicMaterial() }); m.receiveShadow = false; grupa.add(m); }
+
+  const zamki = l => l.map(p => +p.zamkniete + 2 * p.zastawione).join(''), stan = zamki(lista);
+  return {
+    grupa,
+    // czy fabuła otworzyła jakieś przejście od czasu narysowania? (wtedy scena buduje je od nowa)
+    nieaktualne: () => zamki(opisPrzejsc(mapa, flagi)) !== stan,
+    klatka(czas, gx, gy) {
+      const k = (czas * 0.9) % 1, wysun = Math.sin(Math.min(1, k * 1.6) * Math.PI) * 0.16;
+      for (const r of ruchome) r.s.position.set(r.x + r.dx * wysun, 0.1, r.y + r.dy * wysun);
+      for (const p of lista) {
+        const widac = !p.zastawione && Math.hypot(p.x - gx, p.y - gy) < (p.drzwi ? WIDAC_DRZWI : WIDAC_SZYLD);
+        if (widac && !p.szyld) { p.szyld = szyld(p); p.szyld.position.set(p.szx, p.wys, p.szy); grupa.add(p.szyld); }   // szyld powstaje dopiero, gdy jest potrzebny
+        if (p.szyld) p.szyld.visible = widac;
+      }
+    },
+    opis: () => lista.map(p => ({ do: p.do, nazwa: p.nazwa, zamkniete: p.zamkniete, szyld: !!(p.szyld && p.szyld.visible) })),   // do testów
+    zwolnij() {   // pamięć karty graficznej; kostki i kształtu szyldu nie ruszamy – są wspólne
+      for (const o of grupa.children) { if (o.isInstancedMesh) o.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+    }
+  };
+}

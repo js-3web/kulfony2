@@ -10,7 +10,7 @@ import { ODZNAKI, ileOdznak, poWalcePomocnika } from './logika/fabula-zarzecze.j
 import { walka, nauczRuchu } from './logika/walka.js';
 import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomputer } from './logika/walka2.js';
 import { pojedynek, menuPojedynku, kopiaDruzyny } from './logika/pojedynek.js';
-import { RUCHY } from './dane/kulfony.js';
+import { RUCHY, czyPopisowy } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
 import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
@@ -21,6 +21,9 @@ import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzien
 import { ustawWydarzenia, aktywne } from './logika/wydarzenia.js';
 import { coDalej, biezacyKrok } from './logika/podpowiedzi.js';
 import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
+import { ZMIANY } from './dane/zmiany.js';
+import { noweZmiany } from './logika/zmiany.js';
+import { przeszukaj } from './logika/schowki.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { stworzScene, JAKOSCI } from './grafika/scena.js';
@@ -28,7 +31,7 @@ import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 
-export const WERSJA = '2.17.0';   // KULFONY 2: walki online braci – 2 na 2 z dwoma dzikimi w trawie i POJEDYNEK (2.17.0)
+export const WERSJA = ZMIANY[0].wersja;   // numer wersji i opis zmian: src/dane/zmiany.js (pierwszy wpis)
 const $ = id => document.getElementById(id);
 // Pamięć przeglądarki. Gdy jest niedostępna (np. tryb prywatny, osadzona ramka), gra działa dalej
 // z pamięcią tymczasową – zapis przetrwa wtedy tylko do zamknięcia karty.
@@ -145,10 +148,11 @@ const port = {
     if (typ === 'wyslij') { Dzwiek.efekt('kula'); await scena.polecenie(typ, d); Okna.HUD.ukryjStrone(d.strona, false); Okna.HUD.odswiez(true); return; }
     if (typ === 'powrot') Okna.HUD.ukryjStrone(d.strona, true);
     if (typ === 'trafienie') Dzwiek.efekt('cios');
-    if (typ === 'atak') Dzwiek.efekt('klik');
+    if (typ === 'atak') Dzwiek.efekt(czyPopisowy(d.typ, d.moc) ? 'popis' : 'klik');
     if (typ === 'pz') return Okna.HUD.animujPZ(d.strona);
     if (typ === 'poziom') { Dzwiek.efekt('wyzej'); Okna.HUD.odswiez(true); return; }
     if (typ === 'wygrana') { Dzwiek.graj('wygrana'); return; }
+    if (typ === 'znalezisko') { Dzwiek.efekt('wyzej'); return; }   // przedmiot ze schowka
     if (typ === 'kula') Dzwiek.efekt('kula');
     if (typ === 'mdleje') { await scena.polecenie(typ, d); Okna.HUD.ukryjStrone(d.strona, true); return; }
     if (typ === 'zabierz') { Okna.HUD.ukryjStrone(d.strona, true); return scena.polecenie(typ, d); }   // złapany w walce 2 na 2 znika z areny
@@ -267,6 +271,7 @@ function interakcja() {
   if (co.typ === 'npc') return skrypt(() => rozmowa(G, co.npc, port));
   if (co.typ === 'skrzynia') return skrypt(() => otworzSkrzynie(G, co.skrzynia, port));
   if (co.typ === 'tabliczka') return skrypt(() => tabliczka(G, co.tekst, port));
+  if (co.typ === 'schowek') return skrypt(() => przeszukaj(G, co.schowek, co.kafel, port));
   if (co.kafel === 'v') return skrypt(() => SKRYPTY.dzwignia(G, port, co.x, co.y));
   if (co.kafel === 'j') return skrypt(() => SKRYPTY.pochodnia(G, port, co.x, co.y));
   const opisy = { C: 'Pęknięta skała. Gdyby tak mieć KILOF…', Y: 'Zboże jest wyższe od ciebie! Bez ODZNAKI KŁOSA nie przejdziesz.', Z: G.mapa === 'lab1' ? 'Laserowa bariera! Brzęczy groźnie. Może te przyciski pod ścianami coś zmienią?' : 'Zawał! Gruz zasypał korytarz. Może te dźwignie coś pomogą?',
@@ -274,7 +279,7 @@ function interakcja() {
     L: 'LAWA! Bulgocze i syczy. Lepiej nie podchodzić bliżej.',
     o: 'Szklana kapsuła. W środku śpi sklonowany Kulfon… Brrr.', R: 'Lita skała.', b: 'Czerwona boja.', '~': 'Woda jest czyściutka. Coś w niej pluska...', r: 'Półka pełna książek o Kulfonach.', s: 'Szafa. Same ubrania.', l: 'Łóżko. Ale jeszcze nie pora spać!',
     q: G.mapa === 'dom_babci' ? 'Garnek pełen pierogów. Pachnie jagodami!' : 'Kuchenka. Ktoś tu gotował zupę.', w: 'Stół z narzędziami. Młotki, śrubki, gwoździe…', h: 'Maszyna lecząca. Tylko pielęgniarka umie ją obsługiwać.',
-    B: 'Ściana domu. Drzwi są obok.', F: 'Płot.', K: 'Wielki kamień.', g: 'Grządki babci. Rośnie marchewka i koperek.' };
+    B: 'Ściana domu. Drzwi są obok.', F: 'Płot.', K: 'Wielki kamień. Nic pod nim nie ma.', P: 'Kwiat w doniczce. Pod doniczką nic nie ma.', g: 'Grządki babci. Rośnie marchewka i koperek.' };
   if (opisy[co.kafel]) skrypt(() => Okna.mow(opisy[co.kafel]));
 }
 
@@ -361,7 +366,7 @@ async function pomoc() {
   const u = umiejetnosc(G);
   await Okna.plansza(`<h1>POMOC – STEROWANIE</h1><ul class="pomoc">
     <li><b>STRZAŁKI</b> albo <b>W A S D</b> – chodzenie</li>
-    <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A)</li>
+    <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A); przed szafą, kamieniem albo dziwnym drzewem – szukanie</li>
     <li><b>X</b>, <b>ESC</b> albo <b>BACKSPACE</b> – wstecz (przycisk B)</li>
     <li><b>ENTER</b> – menu START</li>
     <li><b>Q</b> – pomachaj innym graczom</li>
@@ -414,10 +419,11 @@ async function menuStart() {
 async function opcje_() {
   for (;;) {
     const kol = ['wysoka', 'srednia', 'niska'];
-    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
-    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Wyloguj z gry online na tym komputerze.', ''][i] || '' });
+    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, 'CO NOWEGO?', ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
+    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Lista zmian z ostatnich aktualizacji gry.', !konto ? '' : 'Wyloguj z gry online na tym komputerze.', ''][i] || '' });
     if (c < 0 || o[c] === 'WRÓĆ') return;
     if (c === 5) { G.stroj = (G.stroj + 1) % STROJE.length; zapiszGre(true); Online.zmienionoWyglad(); continue; }
+    if (o[c] === 'CO NOWEGO?') { await Okna.coNowego(ZMIANY.slice(0, 3)); continue; }
     if (o[c] === 'WYLOGUJ') { zapiszGre(true); await new Promise(r => setTimeout(r, 1700)); await konto.wyloguj(); location.reload(); return; }
     if (c === 0) { const j = kol[(kol.indexOf(scena.jakosc) + 1) % 3]; scena.ustawJakosc(j, true); mag.setItem('kulfony2_jakosc', j); pokazFps(); }
     if (c === 1) Dzwiek.przelacz();
@@ -463,7 +469,21 @@ async function ekranTytulowy() {
   }
   $('tytul').hidden = true; tryb = 'gra';
   wczytajMape();
-  if (G.flagi.nowa) { delete G.flagi.nowa; zapiszGre(true); skrypt(intro); }
+  if (G.flagi.nowa) { delete G.flagi.nowa; G.zmiany = WERSJA; zapiszGre(true); skrypt(intro); }   // nowy gracz: dla niego wszystko jest nowe – bez listy zmian
+  else pokazNoweZmiany();
+}
+
+// CO NOWEGO? (2.18.0) – lista zmian raz po każdej aktualizacji, każdemu graczowi osobno. Pamięta ją zapis gry
+// (online: chmura), więc na drugim komputerze nie wyskoczy znowu. Podgląd taty niczego nie zapisuje – pamięta go przeglądarka.
+function pokazNoweZmiany() {
+  const podglad = Online.tryb === 'podglad';
+  const lista = noweZmiany(podglad ? mag.getItem('kulfony2_zmiany_podglad') : G.zmiany);
+  if (!lista.length) return;
+  skrypt(async () => {
+    await Okna.coNowego(lista);
+    if (podglad) mag.setItem('kulfony2_zmiany_podglad', WERSJA);   // dopiero po zamknięciu okna: kto odświeży stronę w trakcie, zobaczy listę jeszcze raz
+    else { G.zmiany = WERSJA; zapiszGre(true); }
+  });
 }
 
 function zaloguj(k) {

@@ -5,8 +5,9 @@
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
 import { MAPY, WYGLAD } from '../dane/mapy.js';
-import { GATUNKI } from '../dane/kulfony.js';
+import { GATUNKI, czyPopisowy } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
+import { zbudujPrzejscia } from './przejscia3d.js';
 import { modelCzlowieka, modelKulfona, cienPod, paczka, szum, odcien, kostka } from './woksele.js';
 import { stworzEfekty } from './efekty.js';
 
@@ -33,6 +34,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   slonce.shadow.bias = -0.0008; slonce.shadow.normalBias = 0.02;
   swiat.add(hemi, slonce, slonce.target);
 
+  let przejscia = null, flagiMapy = {}, sprawdzZamki = 0;   // strzałki, słupki i szyldy przy wyjściach z mapy
   let mapaGrupa = null, mapa = null, czas = 0, kulfonId = null;
   const postacie = new Map();   // id → model postaci w świecie
   const cel = new THREE.Vector3(), kam = { dyst: 15, dystCel: 15, pochylenie: 1.0 };
@@ -89,6 +91,11 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     const g = wzorLodki.clone(); p.root.add(g); p.lodka = g;
   }
 
+  function ustawPrzejscia() {
+    if (przejscia) { swiat.remove(przejscia.grupa); przejscia.zwolnij(); }
+    przejscia = zbudujPrzejscia(mapa, flagiMapy); swiat.add(przejscia.grupa);
+  }
+
   function ustawMape(id, npcList, flagi) {
     if (mapaGrupa) { swiat.remove(mapaGrupa); wyczysc(mapaGrupa); }
     for (const p of postacie.values()) { swiat.remove(p.root); if (p.zzz) { p.zzz.material.map.dispose(); p.zzz.material.dispose(); } }
@@ -97,6 +104,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     inni.clear();
     mapa = MAPY[id];
     mapaGrupa = zbudujMape(mapa, flagi); swiat.add(mapaGrupa);
+    flagiMapy = flagi || {}; ustawPrzejscia();
     const niebo = mapa.wnetrze ? '#1a1410' : (mapa.niebo || '#9fd8f0');
     swiat.background = new THREE.Color(niebo); swiat.fog.color.set(niebo);
     swiat.fog.near = mapa.wnetrze ? 30 : mapa.mgla ? mapa.mgla[0] : 24; swiat.fog.far = mapa.wnetrze ? 60 : mapa.mgla ? mapa.mgla[1] : 52;   // Wyspa Mgieł: gęsta mgła
@@ -250,7 +258,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const anim = [];
   function animuj(czasTrwania, fn) { return new Promise(res => anim.push({ t: 0, czas: czasTrwania, fn, res })); }
   const czekaj = s => animuj(s, () => {});
-  const efekty = stworzEfekty(arena, animuj);
+  const efekty = stworzEfekty(arena, animuj, () => jakosc === 'niska' ? 0.45 : 1);
   // środek Kulfona na danym stanowisku (wyżej dla dużych form)
   const srodek = strona => { const o = walczacy[strona], m = o && o.userData.skala || 1; return (o ? o.position : stanowisko[strona]).clone().setY(0.08 + 0.7 * m); };
 
@@ -272,6 +280,10 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (typ === 'atak') {
       const o = walczacy[s]; if (!o) return; const sc = d.cel || (s.startsWith('p') ? 'e' : 'p'), start = stanowisko[s].clone(), cel2 = stanowisko[sc];
       const A = srodek(s), B = srodek(sc), wpad = !d.typ || d.typ === 'NORMALNY' || d.typ === 'LATAJĄCY' || d.typ === 'ROBAL';
+      if (czyPopisowy(d.typ, d.moc)) {   // najmocniejszy ruch danego typu: wielkie widowisko (popisowe.js)
+        const swoi = STRONY.filter(x => x[0] === s[0] && x !== s && walczacy[x] && walczacy[x].visible).map(x => walczacy[x].position);
+        return efekty.popisowy({ typ: d.typ, atak: o, cel: walczacy[sc], A, C: B, swoi });
+      }
       // kontaktowe ataki: Kulfon wpada na przeciwnika; pozostałe: podskok i „wystrzał” (iskry, krople, liście…)
       const ruch = animuj(0.36, k => { const q = Math.sin(k * Math.PI) * (wpad ? 0.45 : 0.12); o.position.lerpVectors(start, cel2, q * 0.6); o.position.y = start.y + Math.sin(k * Math.PI) * (wpad ? 0.4 : 0.25); });
       if (wpad) await ruch;
@@ -358,9 +370,11 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (tryb === 'walka') {
       for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + STRONY.indexOf(s)) * 0.03; }
       efekty.klatka(dt);
-      aKam.position.set(0.2, 4.4, 8.4); aKam.lookAt(0.1, 0.2, -1.0);
+      const kk = efekty.kam;   // najazd kamery w ruchach popisowych (poza nimi same zera)
+      aKam.position.set(0.2 + kk.x, 4.4 + kk.y, 8.4 + kk.z); aKam.lookAt(0.1 + kk.x * 0.8, 0.2 + kk.patrz, -1.0);
       const w = efekty.wstrzas; if (w > 0) { aKam.position.x += Math.sin(czas * 61) * 0.14 * w; aKam.position.y += Math.cos(czas * 47) * 0.08 * w; }
-      aHemi.intensity = 2.0 + efekty.blysk * 2.5;
+      const zm = efekty.zmrok, ci = efekty.cien; aHemi.color.set('#ffffff'); if (zm) aHemi.color.lerp(efekty.swiatlo, zm);
+      aHemi.intensity = 2.0 * (1 - 0.55 * ci) + efekty.blysk * 2.5; aSlonce.intensity = 2.2 * (1 - 0.85 * ci);
       renderer.render(arena, aKam);
       return;
     }
@@ -370,6 +384,10 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     slonce.position.set(cel.x - 8, 16, cel.z + 10); slonce.target.position.copy(cel);
     if (mapaGrupa && mapaGrupa.userData.woda) mapaGrupa.userData.woda.position.y = Math.sin(czas * 1.6) * 0.015;
     if (mapaGrupa && mapaGrupa.userData.lawa) mapaGrupa.userData.lawa.material.color.setScalar(0.85 + 0.15 * Math.sin(czas * 2.2));   // lawa pulsuje
+    if (przejscia) {
+      if ((sprawdzZamki += dt) > 0.5) { sprawdzZamki = 0; if (przejscia.nieaktualne()) ustawPrzejscia(); }   // np. po rozmowie szlaban się podnosi
+      przejscia.klatka(czas, cel.x, cel.z);
+    }
     if (wstrzas > 0) { wstrzas = Math.max(0, wstrzas - dt); kamera.position.x += Math.sin(czas * 60) * 0.12 * wstrzas; }
     renderer.render(swiat, kamera);
   }
@@ -387,6 +405,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     ustawJakosc, get jakosc() { return jakosc; }, get reczna() { return reczna; },
     przybliz(z) { kam.dystCel = Math.min(24, Math.max(8, kam.dystCel * (z > 0 ? 1.1 : 0.9))); },
     get tryb() { return tryb; },
+    przejscia: () => przejscia ? przejscia.opis() : [],   // co stoi przy wyjściach z mapy (do testów)
     get kulfonId() { return kulfonId; }   // kto chodzi za graczem (do testów)
   };
 }

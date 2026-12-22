@@ -4,12 +4,14 @@
 // =====================================================================
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { GATUNKI, RUCHY, skutecznosc } from '../src/dane/kulfony.js';
+import { GATUNKI, RUCHY, skutecznosc, czyPopisowy } from '../src/dane/kulfony.js';
 import { MAPY, DOM } from '../src/dane/mapy.js';
 import { stworzKulfona, dodajPD, ustawLosowanie, pdNaPoziom, wylecz } from '../src/logika/kulfon.js';
 import { walka, obrazenia, szansaZlapania } from '../src/logika/walka.js';
 import { nowyStan, napraw, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from '../src/logika/stan.js';
 import { trenerWidzi, losujSpotkanie, coPrzedGraczem, moznaWejsc } from '../src/logika/swiat.js';
+import { ZMIANY } from '../src/dane/zmiany.js';
+import { noweZmiany, porownajWersje } from '../src/logika/zmiany.js';
 import { SKRYPTY, rozmowa, TRENER_JACEK } from '../src/logika/fabula.js';
 
 afterEach(() => ustawLosowanie());   // po każdym teście wracamy do prawdziwego losowania
@@ -1044,4 +1046,130 @@ test('Mapa świata: zapis pamięta odwiedzone, stary zapis odtwarza je z postęp
   assert.ok(o.kulfonowo && o.droga && o.radzyniowo && !o.trzcinowy, 'bez tratwy nie było za rzeką');
   stary.flagi.tratwa = 1;
   assert.ok(odtworzOdwiedzone(stary).zbozyce);
+});
+
+test('Lista zmian: wpisy są poprawne, najnowsza wersja jest pierwsza', () => {
+  for (const z of ZMIANY) {
+    assert.match(z.wersja, /^\d+\.\d+\.\d+$/); assert.match(z.data, /^\d{1,2}\.\d{2}\.\d{4}$/);
+    assert.ok(z.zmiany.length > 0, z.wersja + ': pusta lista');
+    for (const w of z.zmiany) { assert.equal(w.length, 3); assert.ok(w.every(t => typeof t === 'string' && t)); assert.ok(w[2].length <= 130, 'za długi opis dla dzieci: ' + w[1]); }
+  }
+  for (let i = 1; i < ZMIANY.length; i++) assert.ok(porownajWersje(ZMIANY[i - 1].wersja, ZMIANY[i].wersja) > 0, 'zła kolejność: ' + ZMIANY[i].wersja);
+  assert.ok(porownajWersje('2.18.0', '2.9.0') > 0, 'numery porównywane jak liczby, nie jak tekst');
+});
+
+test('Lista zmian: raz po aktualizacji, a po przerwie w graniu wszystkie pominięte (do 3)', () => {
+  const l = ['2.20.0', '2.19.1', '2.19.0', '2.18.0', '2.17.0'].map(wersja => ({ wersja }));
+  const w = widziana => noweZmiany(widziana, l).map(z => z.wersja);
+  assert.deepEqual(w(''), ['2.20.0'], 'stary zapis: tylko ostatnia aktualizacja');
+  assert.deepEqual(w(null), ['2.20.0']);
+  assert.deepEqual(w('2.20.0'), [], 'już widział');
+  assert.deepEqual(w('2.21.0'), [], 'zapis z nowszej wersji');
+  assert.deepEqual(w('2.19.0'), ['2.20.0', '2.19.1']);
+  assert.deepEqual(w('2.17.0'), ['2.20.0', '2.19.1', '2.19.0'], 'najwyżej 3');
+});
+
+test('Lista zmian: zapis pamięta widzianą wersję, śmieci naprawia', () => {
+  const G = nowyStan('FRANEK'); G.zmiany = '2.18.0';
+  assert.equal(napraw(JSON.parse(JSON.stringify(G))).G.zmiany, '2.18.0');
+  assert.equal(napraw({ ...G, zmiany: { a: 1 } }).G.zmiany, '');
+  const stary = JSON.parse(JSON.stringify(G)); delete stary.zmiany;
+  assert.equal(napraw(stary).G.zmiany, '');
+});
+
+// ---------------------------------------------------------------- szukanie przedmiotów
+import { SCHOWKI } from '../src/dane/schowki.js';
+import { przeszukaj, ileZnalezionych, ILE_SCHOWKOW } from '../src/logika/schowki.js';
+
+test('Schowki: A przed szafą daje przedmiot raz, zapis to pamięta, brat ma swój', async () => {
+  const G = nowyStan('FRANEK'), p = port(); G.mapa = 'dom_gracza'; G.x = 1; G.y = 2; G.kier = 'up';
+  const co = coPrzedGraczem(G);
+  assert.equal(co.typ, 'schowek'); assert.equal(co.kafel, 's');
+  await przeszukaj(G, co.schowek, co.kafel, p);
+  assert.equal(G.plecak.kula, 2); assert.ok(p.teksty.some(t => t.includes('KULFOKULA ×2')));
+  await przeszukaj(G, co.schowek, co.kafel, p);
+  assert.equal(G.plecak.kula, 2, 'drugi raz nic nie ma');
+  const { G: po } = napraw(JSON.parse(JSON.stringify(G)));
+  await przeszukaj(po, co.schowek, co.kafel, port());
+  assert.equal(po.plecak.kula, 2, 'po wczytaniu zapisu schowek dalej pusty');
+  assert.equal(ileZnalezionych(nowyStan('TYMEK')), 0);
+  G.x = 2; assert.equal(coPrzedGraczem(G).typ, 'kafel', 'sąsiednia szafa jest zwykła');
+});
+
+test('Schowki: stary zapis bez schowków działa, gracz stoi tam, gdzie stał', () => {
+  const G = nowyStan('TYMEK'); G.mapa = 'droga'; G.x = 12; G.y = 3; G.flagi = { starter: 'zarus', czempion: 1 };
+  const r = napraw(JSON.parse(JSON.stringify(G)));
+  assert.deepEqual([r.G.mapa, r.G.x, r.G.y], ['droga', 12, 3]); assert.equal(r.uwagi.length, 0); assert.equal(ileZnalezionych(r.G), 0);
+});
+
+test('Schowki: wszystkie da się zebrać, monety trafiają do KD, za komplet jedna ZŁOTA KULA', async () => {
+  const G = nowyStan('FRANEK'), p = port(), kd0 = G.kd; let kd = 0;
+  for (const [mapa, l] of Object.entries(SCHOWKI)) for (const [k, s] of Object.entries(l)) {
+    assert.equal(G.plecak.zlotakula || 0, 0);
+    const [x, y] = k.split(',').map(Number); await przeszukaj(G, s, MAPY[mapa].kafle[y][x], p); kd += s.kd || 0;
+  }
+  assert.equal(ileZnalezionych(G), ILE_SCHOWKOW); assert.equal(G.kd, kd0 + kd); assert.equal(G.plecak.zlotakula, 1);
+  assert.ok(p.teksty.every(t => t && !t.includes('undefined')));
+});
+
+// ---------------------------------------------------------------- ścieżki i przejścia
+import { korytarze, przezTrawe, opisPrzejsc, DROGA } from '../src/logika/drogi.js';
+test('Ścieżki: na każdej mapie droga łączy wszystkie wyjścia i drzwi', () => {
+  for (const [id, m] of Object.entries(MAPY)) {
+    if (m.wnetrze || m.morze) continue;
+    // zboże i pęknięta skała też liczą się jako droga – otwierają się po zdobyciu odznaki albo KILOFA
+    const droga = (x, y) => { const k = (m.kafle[y] || '')[x]; return DROGA.has(k) || k === 'Y' || k === 'C' || (!!k && przezTrawe(m, x, y)); };
+    const p0 = m.przejscia[0], byl = new Set([p0.x + ',' + p0.y]), kolejka = [[p0.x, p0.y]];
+    while (kolejka.length) {
+      const [x, y] = kolejka.pop();
+      for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (!byl.has(a + ',' + b) && droga(a, b)) { byl.add(a + ',' + b); kolejka.push([a, b]); }
+    }
+    for (const p of m.przejscia) assert.ok(droga(p.x, p.y) && byl.has(p.x + ',' + p.y), `${id}: do przejścia ${p.do} (${p.x},${p.y}) nie prowadzi ścieżka`);
+  }
+});
+
+test('Przejścia: droga ciągnie się za mapą, zamknięte są oznaczone, sekretów nie zdradzamy', () => {
+  assert.equal(korytarze(MAPY.gniazdowo).get('24,8'), '=');   // dawniej wyglądało jak lita skała
+  assert.equal(korytarze(MAPY.portowo).get('30,8'), 'd');     // pomost nie kończy się w krzakach
+  assert.equal(korytarze(MAPY.dom_gracza).size, 0);
+  const jakie = (mapa, cel, flagi) => opisPrzejsc(MAPY[mapa], flagi).find(p => p.do === cel);
+  assert.equal(jakie('kulfonowo', 'droga', {}).zamkniete, true);
+  assert.equal(jakie('kulfonowo', 'droga', { starter: 1 }).zamkniete, false);
+  assert.equal(jakie('szosa', 'srodmiescie', {}).nazwa, 'HRUBIESZAWA');
+  assert.equal(jakie('dom_gracza', 'kulfonowo', {}).nazwa, 'WYJŚCIE');
+  assert.equal(jakie('fabryczna', 'lab1', {}).nazwa, 'ZAMKNIĘTE');
+  assert.ok(przezTrawe(MAPY.droga, 28, 7) && !przezTrawe(MAPY.droga, 28, 4));
+});
+
+// ---------------- ruchy popisowe (wielkie animacje najmocniejszych ruchów) ----------------
+test('ruch popisowy: w każdym typie najmocniejszy, słabsze i ruchy bez mocy nie', () => {
+  for (const typ of new Set(Object.values(RUCHY).map(r => r.typ))) {
+    const l = Object.values(RUCHY).filter(r => r.typ === typ), maks = Math.max(...l.map(r => r.moc));
+    assert.deepEqual(l.filter(r => czyPopisowy(r.typ, r.moc)).map(r => r.moc), l.filter(r => r.moc === maks).map(r => r.moc), typ);
+  }
+  assert.ok(czyPopisowy('OGIEŃ', RUCHY.lawa.moc)); assert.ok(!czyPopisowy('OGIEŃ', RUCHY.plomien.moc)); assert.ok(!czyPopisowy('NORMALNY', 0)); assert.ok(!czyPopisowy(undefined, undefined));
+});
+
+test('wielka animacja jest dla każdego typu, mieści się w limicie klocków i odstawia Kulfony na miejsce', async () => {
+  const THREE = await import('../vendor/three/three.module.js'), { stworzEfekty } = await import('../src/grafika/efekty.js');
+  for (const typ of new Set(Object.values(RUCHY).map(r => r.typ))) for (const [a, c] of [[[-2.5, 0.7], [2.4, -2.2]], [[3.7, -1.7], [-3.6, 0.3]]]) {   // gracz → wróg i (2 na 2) wróg → gracz
+    const arena = new THREE.Scene(); arena.background = new THREE.Color('#bfe6f8'); arena.fog = new THREE.Fog('#bfe6f8', 18, 40);
+    const anim = [], animuj = (czas, fn) => new Promise(res => anim.push({ t: 0, czas, fn, res }));
+    const ef = stworzEfekty(arena, animuj), kulfon = ([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0.08, z); g.rotation.y = 0.5; g.scale.setScalar(0.85); g.userData.skala = 1.4; return g; };
+    const atak = kulfon(a), cel = kulfon(c), stan = () => [atak, cel].map(o => [...o.position, o.rotation.y, ...o.scale].map(v => +v.toFixed(6)));
+    const przed = stan(), srodek = o => o.position.clone().setY(1.06), siatki = arena.children.filter(o => o.isInstancedMesh);
+    let koniec = false, sek = 0, maks = 0, suma = 0;
+    const p = ef.popisowy({ typ, atak, cel, A: srodek(atak), C: srodek(cel), swoi: [] }).then(() => { koniec = true; });
+    for (let i = 0; i < 60 * 5; i++) {
+      for (let j = anim.length - 1; j >= 0; j--) { const q = anim[j]; q.t += 1 / 60; q.fn(Math.min(1, q.t / q.czas)); if (q.t >= q.czas) { anim.splice(j, 1); q.res(); } }
+      ef.klatka(1 / 60); for (let k = 0; k < 8; k++) await null;
+      if (!koniec) sek += 1 / 60;
+      for (const m of siatki.slice(1)) { maks = Math.max(maks, m.count / m.instanceMatrix.count); suma += m.count; }   // [0] to iskry, dalej klocki
+    }
+    await p;
+    assert.ok(sek > 1.5 && sek < 3, typ + ': czas ' + sek.toFixed(2) + ' s'); assert.ok(suma > 5000, typ + ': coś widać');
+    assert.ok(maks < 1, typ + ': klocki mieszczą się w limicie (nic nie jest ucięte)');
+    assert.ok(siatki.every(m => m.count === 0), typ + ': po ataku nic nie zostaje na arenie');
+    assert.deepEqual(stan(), przed, typ + ': Kulfony wróciły na miejsca'); assert.ok(Math.abs(ef.kam.z) < 0.01, 'kamera wróciła');
+  }
 });

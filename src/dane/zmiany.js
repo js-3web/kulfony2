@@ -1,0 +1,26 @@
+// =====================================================================
+// LISTA ZMIAN – to, co gracz widzi w oknie CO NOWEGO? po aktualizacji gry.
+//
+// Najnowsza wersja jest PIERWSZA. Numer z pierwszego wpisu to zarazem numer wersji
+// całej gry (main.js bierze go stąd), więc nie da się wydać nowej wersji i zapomnieć o liście.
+//
+// Nowa wersja gry = nowy wpis na górze:
+//   wersja – trzy liczby: duża.nowości.poprawki (np. 2.18.0)
+//   data   – dzień wydania
+//   zmiany – [ikona, TYTUŁ, jedno krótkie zdanie dla dzieci]
+// =====================================================================
+export const ZMIANY = [
+  { wersja: '2.18.0', data: '22.12.2026', zmiany: [
+    ['🔥', 'WIELKIE ANIMACJE', 'Najmocniejszy ruch każdego typu wygląda jak w filmie: ocean ognia, ogromna fala, a nawet głowa smoka!'],
+    ['➡️', 'WIDAĆ, DOKĄD IŚĆ', 'Ścieżki są wyraźne, a przejścia mają strzałki i nazwy. Zielone lampy = otwarte, czerwone = zamknięte.'],
+    ['💎', 'UKRYTE SKARBY', 'Zaglądaj do szaf, pod kamienie i do fioletowych drzew: stań przed nimi i naciśnij SPACJĘ. Są aż 73 skarby!'],
+    ['📜', 'CO NOWEGO?', 'Po każdej aktualizacji gra sama pokaże ci listę zmian. Wrócisz do niej w START → OPCJE.']
+  ] },
+  { wersja: '2.17.0', data: '19.12.2026', zmiany: [
+    ['🤝', 'DWA DZIKIE NARAZ', 'Gdy jesteś w drużynie z bratem, w trawie walczycie razem z dwoma dzikimi Kulfonami.'],
+    ['⚔️', 'POJEDYNEK', 'Podejdź do brata, naciśnij SPACJĘ i wyzwij go na walkę. To sparing – nikt nic nie traci.']
+  ] },
+  { wersja: '2.16.0', data: '18.12.2026', zmiany: [
+    ['🗺️', 'MAPA', 'START → MAPA pokazuje miejsca, w których już byłeś, i gdzie teraz jesteś.']
+  ] }
+];

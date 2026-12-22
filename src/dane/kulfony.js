@@ -124,3 +124,8 @@ export function liniaEwolucji(id) {
   return l;
 }
 DEKS.splice(0, DEKS.length, ...Object.keys(GATUNKI).sort((a, b) => GATUNKI[a].nr - GATUNKI[b].nr));
+// Ruch POPISOWY = najmocniejszy w swoim typie (np. OGIEŃ: RZEKA LAWY). Liczymy z danych, więc gdy kiedyś
+// dodamy mocniejszy ruch, to on przejmie wielką animację (src/grafika/popisowe.js) bez zmian w grafice.
+const najwiecejMocy = {};
+for (const r of Object.values(RUCHY)) najwiecejMocy[r.typ] = Math.max(najwiecejMocy[r.typ] || 0, r.moc);
+export const czyPopisowy = (typ, moc) => moc > 0 && moc >= najwiecejMocy[typ];
