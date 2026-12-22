@@ -68,8 +68,14 @@ async function kliknij(tekst) {
 }
 // spacja, aż na ekranie pojawi się tekst
 async function spacjaDo(re) {
-  for (let i = 0; i < 60; i++) { if (re.test(await strona.evaluate(() => document.body.innerText))) return true; const pisze = await strona.evaluate(() => { const d = document.querySelector('.dymek-dalej'); return !!d && d.style.visibility === 'hidden'; });   // tekst jeszcze się „pisze” – czekamy, żeby go nie przeskoczyć
-    if (!pisze && !(await strona.locator('.menu-poz').first().isVisible().catch(() => false))) await strona.keyboard.press('Space'); await czekaj(150); }
+  for (let i = 0; i < 60; i++) {
+    // treść i „czy tekst jeszcze się pisze” czytamy W TEJ SAMEJ chwili: przy dwóch osobnych odczytach tekst potrafił
+    // dopisać się pomiędzy nimi i spacja przeskakiwała właśnie ten dymek, na który test czekał
+    const { tekst, pisze } = await strona.evaluate(() => { const d = document.querySelector('.dymek-dalej'); return { tekst: document.body.innerText, pisze: !!d && d.style.visibility === 'hidden' }; });
+    if (re.test(tekst)) return true;
+    if (!pisze && !(await strona.locator('.menu-poz').first().isVisible().catch(() => false))) await strona.keyboard.press('Space');
+    await czekaj(150);
+  }
   return false;
 }
 
