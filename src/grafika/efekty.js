@@ -4,15 +4,18 @@
 // Jak to działa: wszystkie cząstki to małe kostki narysowane JEDNYM
 // wywołaniem rysowania (InstancedMesh – jedna siatka, wiele kopii).
 // Każda cząstka ma pozycję, prędkość, grawitację i czas życia; co klatkę
-// przesuwamy je i zmniejszamy, aż znikną. Dzięki temu nawet 600 cząstek
+// przesuwamy je i zmniejszamy, aż znikną. Dzięki temu nawet 900 cząstek
 // prawie nie obciąża komputera (płynne 60 klatek na sekundę).
 //
-// Atak każdego typu wygląda inaczej (KOLORY i STYL niżej). Silne ruchy
-// (moc ≥ 90) mają więcej cząstek, błysk i trzęsienie kamery.
+// Atak każdego typu wygląda inaczej (KOLORY i STYL niżej). Trzy poziomy:
+//   słaby ruch (moc < 70)       – kilka iskier, jak zawsze,
+//   mocny ruch (moc ≥ 70)       – więcej cząstek, błysk i trzęsienie kamery,
+//   najmocniejszy w swoim typie – wielkie widowisko z popisowe.js.
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
+import { stworzPopisowe } from './popisowe.js';
 
-const MAKS = 600;
+const MAKS = 900;
 export const KOLORY = {
   'NORMALNY': ['#ffffff', '#f8f0c0', '#e0e0e0'],
   'OGIEŃ': ['#ff5a1a', '#ffb020', '#fff060', '#e02010'],
@@ -30,7 +33,8 @@ export const KOLORY = {
 const losuj = (a, b) => a + Math.random() * (b - a);
 const wybierz = l => l[Math.floor(Math.random() * l.length)];
 
-export function stworzEfekty(arena, animuj) {
+// gestosc() – ile cząstek w ruchach popisowych (1 = wszystkie; mniej przy niskiej jakości grafiki)
+export function stworzEfekty(arena, animuj, gestosc = () => 1) {
   const geo = new THREE.BoxGeometry(1, 1, 1);
   const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.92, depthWrite: false });
   const siatka = new THREE.InstancedMesh(geo, mat, MAKS);
@@ -39,7 +43,7 @@ export function stworzEfekty(arena, animuj) {
   siatka.frustumCulled = false; siatka.count = 0; siatka.renderOrder = 5;
   arena.add(siatka);
   const cz = [], o = new THREE.Object3D();
-  const tlo = { baza: arena.background.clone(), cel: null, sila: 0 };
+  const tlo = { baza: arena.background.clone(), cel: null, sila: 0, swiatlo: null };
   let wstrzas = 0, blysk = 0;
 
   // jedna cząstka: p – pozycja, v – prędkość, g – grawitacja, r – rozmiar, zycie – sekundy, obrot – czy się kręci
@@ -67,11 +71,13 @@ export function stworzEfekty(arena, animuj) {
         new THREE.Vector3(losuj(-0.4, 0.4), losuj(-0.2, 0.6), losuj(-0.4, 0.4)), wybierz(kolory), { r: r * losuj(0.6, 1.3), zycie: 0.35 });
     });
   }
-  const przyciemnij = (kolor, sila) => { tlo.cel = new THREE.Color(kolor); tlo.sila = sila; };
+  // swiatlo (tylko ruchy popisowe): na jaki kolor zabarwić światło na arenie
+  const przyciemnij = (kolor, sila, swiatlo = null) => { tlo.cel = (tlo.cel || new THREE.Color()).set(kolor); tlo.sila = sila; tlo.swiatlo = swiatlo && (tlo.swiatlo || new THREE.Color()).set(swiatlo); };
+  const popisowe = stworzPopisowe(arena, { dodaj, wybuch, pierscien, animuj, przyciemnij, gestosc, blysk: x => { blysk = Math.max(blysk, x); }, wstrzas: x => { wstrzas = Math.max(wstrzas, x); } });
 
   // ---------------- atak według typu ----------------
   async function atak(typ, A, B, moc = 50) {
-    const K = KOLORY[typ] || KOLORY.NORMALNY, mocny = moc >= 90, x = mocny ? 1.8 : 1;
+    const K = KOLORY[typ] || KOLORY.NORMALNY, mocny = moc >= 70, x = mocny ? 1.8 : 1;
     if (!moc) return;   // ruchy bez mocy (np. WARKNIĘCIE) – efekt pokazuje „status”
     if (mocny) blysk = 0.5;
     switch (typ) {
@@ -88,7 +94,7 @@ export function stworzEfekty(arena, animuj) {
       case 'TRAWA':
         await pocisk(A, B, K, { gestosc: Math.round(3 * x), r: 0.12, luk: 0.3, rozrzut: 0.05, tor: (p, k) => { p.x += Math.cos(k * 18) * 0.35; p.y += Math.sin(k * 18) * 0.35; } });
         wybuch(B, K, Math.round(26 * x), { sila: 2, g: 1.2, r: 0.12, zycie: 0.9 });
-        if (mocny) { przyciemnij('#fff8c0', 0.5); pierscien(B.clone().setY(0.2), ['#fff8a0', '#ffffff'], 30, 3.5); }
+        if (mocny) { pierscien(B.clone().setY(0.2), ['#c0f080', '#ffffff'], 30, 3.5); wstrzas = 0.5; }
         break;
       case 'LATAJĄCY':
         for (let i = 0; i < 3; i++) pocisk(A.clone().add(new THREE.Vector3(0, i * 0.3 - 0.3, 0)), B, K, { czas: 0.3, gestosc: 2, r: 0.07, luk: 0.2 + i * 0.2 });
@@ -142,7 +148,7 @@ export function stworzEfekty(arena, animuj) {
   }
 
   return {
-    atak,
+    atak, popisowy: popisowe.pokaz, kam: popisowe.kam,
     wybuch, pierscien,
     trafienie(B, typ, { e = 1, kryt = false } = {}) {
       const K = KOLORY[typ] || KOLORY.NORMALNY;
@@ -169,8 +175,13 @@ export function stworzEfekty(arena, animuj) {
     },
     get wstrzas() { return wstrzas; },
     get blysk() { return blysk; },
-    wyczysc() { cz.length = 0; siatka.count = 0; tlo.cel = null; tlo.sila = 0; arena.background.copy(tlo.baza); wstrzas = 0; blysk = 0; },
+    get swiatlo() { return tlo.swiatlo; },
+    // jak bardzo przygasić słońce: im ciemniejsze tło ataku, tym mocniej (noc, żar lawy); przy SŁONECZNYM PROMIENIU wcale
+    get cien() { return tlo.swiatlo && tlo.cel ? tlo.sila * (1 - Math.min(1, (tlo.cel.r + tlo.cel.g + tlo.cel.b) / 1.6)) : 0; },
+    get zmrok() { return tlo.swiatlo ? tlo.sila : 0; },   // 0…1: jak bardzo światło areny ustępuje kolorowi ataku
+    wyczysc() { popisowe.wyczysc(); cz.length = 0; siatka.count = 0; tlo.cel = tlo.swiatlo = null; tlo.sila = 0; arena.background.copy(tlo.baza); arena.fog.color.copy(tlo.baza); wstrzas = 0; blysk = 0; },
     klatka(dt) {
+      popisowe.klatka(dt);
       let n = 0;
       for (let i = cz.length - 1; i >= 0; i--) {
         const c = cz[i]; c.zycie -= dt;
@@ -183,7 +194,7 @@ export function stworzEfekty(arena, animuj) {
       }
       siatka.count = n; siatka.instanceMatrix.needsUpdate = true; if (siatka.instanceColor) siatka.instanceColor.needsUpdate = true;
       // tło: przyciemnienie (MROK, SMOK) albo rozjaśnienie, potem powolny powrót
-      if (tlo.cel && tlo.sila > 0) { arena.background.copy(tlo.baza).lerp(tlo.cel, tlo.sila); arena.fog.color.copy(arena.background); tlo.sila = Math.max(0, tlo.sila - dt * 0.9); if (!tlo.sila) { arena.background.copy(tlo.baza); arena.fog.color.copy(tlo.baza); tlo.cel = null; } }
+      if (tlo.cel && tlo.sila > 0) { arena.background.copy(tlo.baza).lerp(tlo.cel, tlo.sila); arena.fog.color.copy(arena.background); tlo.sila = Math.max(0, tlo.sila - dt * 0.9); if (!tlo.sila) { arena.background.copy(tlo.baza); arena.fog.color.copy(tlo.baza); tlo.cel = tlo.swiatlo = null; } }
       wstrzas = Math.max(0, wstrzas - dt); blysk = Math.max(0, blysk - dt * 2.2);
     }
   };

@@ -96,6 +96,11 @@ export const Dzwiek = {
     if (!this.ac || this.wyciszony) return;
     const t = this.ac.currentTime, sq = v => ({ typ: 'sq', duty: 0.5, vol: v });
     if (typ === 'klik') this.nuta(sq(0.25), 1320, t, 0.04);
+    else if (typ === 'popis') {   // najmocniejszy ruch: narastające buczenie (ładowanie mocy), pomruk i grzmot
+      [110, 131, 165, 220, 294].forEach((f, i) => this.nuta(sq(0.1 + i * 0.04), f, t + i * 0.1, 0.1));
+      for (let i = 0; i < 9; i++) this.nuta({ typ: 'szum', vol: 0.15 + i * 0.05 }, 'K', t + 0.5 + i * 0.09, 0.1);
+      for (let i = 0; i < 6; i++) { this.nuta({ typ: 'szum', vol: 0.9 - i * 0.13 }, 'K', t + 1.35 + i * 0.08, 0.1); this.nuta({ typ: 'szum', vol: 0.4 - i * 0.06 }, 'S', t + 1.37 + i * 0.08, 0.1); }
+    }
     else if (typ === 'bum') this.nuta(sq(0.3), 110, t, 0.08);
     else if (typ === 'cios') { this.nuta({ typ: 'szum', vol: 0.7 }, 'K', t, 0.1); this.nuta({ typ: 'szum', vol: 0.5 }, 'S', t + 0.04, 0.1); }
     else if (typ === 'kula') { this.nuta({ typ: 'sq', duty: 0.25, vol: 0.3 }, 660, t, 0.06); this.nuta({ typ: 'sq', duty: 0.25, vol: 0.3 }, 990, t + 0.07, 0.08); }

@@ -5,7 +5,7 @@
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
 import { MAPY, WYGLAD } from '../dane/mapy.js';
-import { GATUNKI } from '../dane/kulfony.js';
+import { GATUNKI, czyPopisowy } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
 import { zbudujPrzejscia } from './przejscia3d.js';
 import { modelCzlowieka, modelKulfona, cienPod, paczka, szum, odcien, kostka } from './woksele.js';
@@ -258,7 +258,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const anim = [];
   function animuj(czasTrwania, fn) { return new Promise(res => anim.push({ t: 0, czas: czasTrwania, fn, res })); }
   const czekaj = s => animuj(s, () => {});
-  const efekty = stworzEfekty(arena, animuj);
+  const efekty = stworzEfekty(arena, animuj, () => jakosc === 'niska' ? 0.45 : 1);
   // środek Kulfona na danym stanowisku (wyżej dla dużych form)
   const srodek = strona => { const o = walczacy[strona], m = o && o.userData.skala || 1; return (o ? o.position : stanowisko[strona]).clone().setY(0.08 + 0.7 * m); };
 
@@ -280,6 +280,10 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (typ === 'atak') {
       const o = walczacy[s]; if (!o) return; const sc = d.cel || (s.startsWith('p') ? 'e' : 'p'), start = stanowisko[s].clone(), cel2 = stanowisko[sc];
       const A = srodek(s), B = srodek(sc), wpad = !d.typ || d.typ === 'NORMALNY' || d.typ === 'LATAJĄCY' || d.typ === 'ROBAL';
+      if (czyPopisowy(d.typ, d.moc)) {   // najmocniejszy ruch danego typu: wielkie widowisko (popisowe.js)
+        const swoi = STRONY.filter(x => x[0] === s[0] && x !== s && walczacy[x] && walczacy[x].visible).map(x => walczacy[x].position);
+        return efekty.popisowy({ typ: d.typ, atak: o, cel: walczacy[sc], A, C: B, swoi });
+      }
       // kontaktowe ataki: Kulfon wpada na przeciwnika; pozostałe: podskok i „wystrzał” (iskry, krople, liście…)
       const ruch = animuj(0.36, k => { const q = Math.sin(k * Math.PI) * (wpad ? 0.45 : 0.12); o.position.lerpVectors(start, cel2, q * 0.6); o.position.y = start.y + Math.sin(k * Math.PI) * (wpad ? 0.4 : 0.25); });
       if (wpad) await ruch;
@@ -366,9 +370,11 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (tryb === 'walka') {
       for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + STRONY.indexOf(s)) * 0.03; }
       efekty.klatka(dt);
-      aKam.position.set(0.2, 4.4, 8.4); aKam.lookAt(0.1, 0.2, -1.0);
+      const kk = efekty.kam;   // najazd kamery w ruchach popisowych (poza nimi same zera)
+      aKam.position.set(0.2 + kk.x, 4.4 + kk.y, 8.4 + kk.z); aKam.lookAt(0.1 + kk.x * 0.8, 0.2 + kk.patrz, -1.0);
       const w = efekty.wstrzas; if (w > 0) { aKam.position.x += Math.sin(czas * 61) * 0.14 * w; aKam.position.y += Math.cos(czas * 47) * 0.08 * w; }
-      aHemi.intensity = 2.0 + efekty.blysk * 2.5;
+      const zm = efekty.zmrok, ci = efekty.cien; aHemi.color.set('#ffffff'); if (zm) aHemi.color.lerp(efekty.swiatlo, zm);
+      aHemi.intensity = 2.0 * (1 - 0.55 * ci) + efekty.blysk * 2.5; aSlonce.intensity = 2.2 * (1 - 0.85 * ci);
       renderer.render(arena, aKam);
       return;
     }

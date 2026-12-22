@@ -86,7 +86,7 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 ## Etap 12 – nowe Kulfony i efekty walki (2.12)
 - **113 Kulfonów** (było 63): 50 nowych w tej samej strukturze – 5 linii z trzema formami (np. BZYCZEK → TRZMIELOT → ULOWIEC, SMOCZĄTKO → SMOKUN → SMOKOWŁADCA), 13 linii z dwiema formami i 9 Kulfonów bez ewolucji. Każda mapa z wysoką trawą ma 2–6 nowych gatunków, dopasowanych poziomem do krainy (`src/dane/kulfony-nowe.js`).
 - **Ewolucje widać od razu**: forma 2 jest o 20% większa, forma 3 o 40%, legendy o 45%. Formy 2 i 3 dostają ozdobę na głowie (rogi, koronę, płomień, kolce, czułki, liście, płetwę albo czub) – liczoną automatycznie z rysunku formy 1 (`ozdob()` w `src/dane/szablony.js`).
-- **Efekty walki według typu** (`src/grafika/efekty.js`): ogień, woda, liście, wiatr, rój, kamienie, wstrząsy, lód, mrok, gwiazdki wróżki, smoczy promień; silne ruchy (moc ≥ 90) mają więcej cząstek, błysk i trzęsienie. Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
+- **Efekty walki według typu** (`src/grafika/efekty.js`): ogień, woda, liście, wiatr, rój, kamienie, wstrząsy, lód, mrok, gwiazdki wróżki, smoczy promień; mocne ruchy (moc ≥ 70) mają więcej cząstek, błysk i trzęsienie, a najmocniejszy ruch w każdym typie – wielkie widowisko (patrz „Ruchy popisowe”). Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
 - KULFODEKS liczy teraz 113. Kto już dostał ZŁOTE KULE za 63, może je zdobyć **jeszcze raz** za komplet 113 (profesor mówi o nowych Kulfonach).
 
 ## Etap 13 – zagadka z CHRUMASEM i towarzysz (2.13)
@@ -131,6 +131,11 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - **POJEDYNEK:** Spacja przy bracie → POJEDYNEK. Brat musi przyjąć wyzwanie (TAK, WALCZĘ!). Walka 1 na 1 drużyna na drużynę, każdy u siebie wybiera ruchy. To **sparing**: walczą kopie drużyn wyleczone do pełna, bez przedmiotów, PD i KD – po walce każdy ma Kulfony dokładnie takie jak przed nią, a przegrany nie wraca do domu. W menu jest też PODDAJ SIĘ. Logika: `src/logika/pojedynek.js`.
 - Test: `node tests/e2e-walki-online.mjs` (dwie karty: trawa 2 na 2 z łapaniem KULFOKULĄ + pojedynek).
 
+## Ruchy popisowe – wielkie animacje
+- Najmocniejszy ruch każdego typu ma własne widowisko: RZEKA LAWY (ocean ognia), WIELKA FALA, SŁONECZNY PROMIEŃ, SMOCZY ODDECH, NURKOWANIE Z NIEBA (tornado), ZAMIEĆ, TRZĘSIENIE ZIEMI, LAWINA KAMIENI, WILCZY PAZUREK, CZAR GWIAZD, RÓJ, HIPERSZARŻA. Do tego najazd kamery, zmiana światła i dźwięk.
+- Który ruch jest popisowy, wynika z danych: `czyPopisowy(typ, moc)` w `src/dane/kulfony.js` = największa moc w typie. Dodasz mocniejszy ruch – on przejmie animację.
+- Nowe widowisko dopisuje się w `POKAZY` w `src/grafika/popisowe.js`. Klocki rysowane są od nowa co klatkę w dwóch siatkach (2 wywołania rysowania), więc po ataku nic nie zostaje w pamięci. Bez szybkiego migotania ekranu.
+
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
 - Gra zapisuje się sama: po zmianie mapy, walce, leczeniu, przy zamknięciu karty. Jest też START → ZAPISZ.
@@ -152,6 +157,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/logika/` | **zasady gry bez rysowania**: walka, statystyki, zapis, świat (kolizje, trenerzy, trawa), fabuła |
 | `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
+| `src/grafika/popisowe.js` | wielkie animacje najmocniejszych ruchów każdego typu (ocean ognia, wielka fala, głowa smoka…) |
 | `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi albo dwóm dzikim) – sama logika, testowana w Node |
 | `src/dane/zmiany.js`, `src/logika/zmiany.js` | lista zmian (okno CO NOWEGO?) i numer wersji gry |
@@ -188,6 +194,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-poprawki.mjs` – poprawki z przeglądu 2.15.1: bracia razem pokonują Czempiona 2 na 2 i OBAJ zostają Czempionami, przywołanie do ściany ląduje na wolnym polu, NOWA GRA z zajętym imieniem pyta przed nadpisaniem.
 - `tests/e2e-drobne.mjs` – reszta przeglądu 2.15.2: bufory karty graficznej nie rosną przy zmianach mapy, CO DALEJ? i POMOC w menu, pad do gry, zapis w chmurze przy chowaniu karty, wymiana z potwierdzeniem, wyjście gospodarza walki 2 na 2, konsola bez narzędzi na zwykłej stronie.
 - `tests/e2e-walki-online.mjs` – walki online 2.17: drużyna w trawie walczy 2 na 2 z dwoma dzikimi (TYMEK łapie jednego KULFOKULĄ), pojedynek FRANEK–TYMEK po przyjęciu wyzwania (drużyny po sparingu bez zmian).
+- `tests/e2e-ruchy.mjs` – ruchy popisowe w prawdziwych walkach: SMOCZY ODDECH na dzikim Kulfonie, pojedynek z RZEKĄ LAWY i NURKOWANIEM (obaj bracia widzą te same animacje).
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Mapa świata (2.16.0)
