@@ -21,6 +21,7 @@ import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzien
 import { ustawWydarzenia, aktywne } from './logika/wydarzenia.js';
 import { coDalej, biezacyKrok } from './logika/podpowiedzi.js';
 import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
+import { przeszukaj } from './logika/schowki.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { stworzScene, JAKOSCI } from './grafika/scena.js';
@@ -149,6 +150,7 @@ const port = {
     if (typ === 'pz') return Okna.HUD.animujPZ(d.strona);
     if (typ === 'poziom') { Dzwiek.efekt('wyzej'); Okna.HUD.odswiez(true); return; }
     if (typ === 'wygrana') { Dzwiek.graj('wygrana'); return; }
+    if (typ === 'znalezisko') { Dzwiek.efekt('wyzej'); return; }   // przedmiot ze schowka
     if (typ === 'kula') Dzwiek.efekt('kula');
     if (typ === 'mdleje') { await scena.polecenie(typ, d); Okna.HUD.ukryjStrone(d.strona, true); return; }
     if (typ === 'zabierz') { Okna.HUD.ukryjStrone(d.strona, true); return scena.polecenie(typ, d); }   // złapany w walce 2 na 2 znika z areny
@@ -267,6 +269,7 @@ function interakcja() {
   if (co.typ === 'npc') return skrypt(() => rozmowa(G, co.npc, port));
   if (co.typ === 'skrzynia') return skrypt(() => otworzSkrzynie(G, co.skrzynia, port));
   if (co.typ === 'tabliczka') return skrypt(() => tabliczka(G, co.tekst, port));
+  if (co.typ === 'schowek') return skrypt(() => przeszukaj(G, co.schowek, co.kafel, port));
   if (co.kafel === 'v') return skrypt(() => SKRYPTY.dzwignia(G, port, co.x, co.y));
   if (co.kafel === 'j') return skrypt(() => SKRYPTY.pochodnia(G, port, co.x, co.y));
   const opisy = { C: 'Pęknięta skała. Gdyby tak mieć KILOF…', Y: 'Zboże jest wyższe od ciebie! Bez ODZNAKI KŁOSA nie przejdziesz.', Z: G.mapa === 'lab1' ? 'Laserowa bariera! Brzęczy groźnie. Może te przyciski pod ścianami coś zmienią?' : 'Zawał! Gruz zasypał korytarz. Może te dźwignie coś pomogą?',
@@ -274,7 +277,7 @@ function interakcja() {
     L: 'LAWA! Bulgocze i syczy. Lepiej nie podchodzić bliżej.',
     o: 'Szklana kapsuła. W środku śpi sklonowany Kulfon… Brrr.', R: 'Lita skała.', b: 'Czerwona boja.', '~': 'Woda jest czyściutka. Coś w niej pluska...', r: 'Półka pełna książek o Kulfonach.', s: 'Szafa. Same ubrania.', l: 'Łóżko. Ale jeszcze nie pora spać!',
     q: G.mapa === 'dom_babci' ? 'Garnek pełen pierogów. Pachnie jagodami!' : 'Kuchenka. Ktoś tu gotował zupę.', w: 'Stół z narzędziami. Młotki, śrubki, gwoździe…', h: 'Maszyna lecząca. Tylko pielęgniarka umie ją obsługiwać.',
-    B: 'Ściana domu. Drzwi są obok.', F: 'Płot.', K: 'Wielki kamień.', g: 'Grządki babci. Rośnie marchewka i koperek.' };
+    B: 'Ściana domu. Drzwi są obok.', F: 'Płot.', K: 'Wielki kamień. Nic pod nim nie ma.', P: 'Kwiat w doniczce. Pod doniczką nic nie ma.', g: 'Grządki babci. Rośnie marchewka i koperek.' };
   if (opisy[co.kafel]) skrypt(() => Okna.mow(opisy[co.kafel]));
 }
 
@@ -361,7 +364,7 @@ async function pomoc() {
   const u = umiejetnosc(G);
   await Okna.plansza(`<h1>POMOC – STEROWANIE</h1><ul class="pomoc">
     <li><b>STRZAŁKI</b> albo <b>W A S D</b> – chodzenie</li>
-    <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A)</li>
+    <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A); przed szafą, kamieniem albo dziwnym drzewem – szukanie</li>
     <li><b>X</b>, <b>ESC</b> albo <b>BACKSPACE</b> – wstecz (przycisk B)</li>
     <li><b>ENTER</b> – menu START</li>
     <li><b>Q</b> – pomachaj innym graczom</li>

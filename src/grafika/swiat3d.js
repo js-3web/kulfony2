@@ -5,6 +5,7 @@
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
 import { paczka, odcien, szum } from './woksele.js';
+import { schowekNa, znaleziony } from '../logika/schowki.js';
 
 const OBRZEZE = 4, WYS_SCIANY = 1.5;
 
@@ -39,6 +40,16 @@ export function zbudujMape(m, flagi = {}) {
   return g;
 }
 
+// SCHOWKI: złoty błysk (świeci i pulsuje jak lawa), dopóki gracz niczego tu nie znalazł.
+// W domach błysku nie ma – szafy i półki trzeba sprawdzać samemu.
+const blysk = (s, x, h, z) => { if (!znaleziony(F, s)) { LW.add(x, h, z, 0.26, 0.08, 0.06, '#ffe060'); LW.add(x, h, z, 0.08, 0.26, 0.06, '#ffe060'); } };
+function dziwneDrzewo(s, B, D, x, y) {   // krzywy pień z dziuplą i fioletowe liście – z daleka widać, że inne niż wszystkie
+  B.add(x - 0.12, 0.25, y, 0.36, 0.5, 0.34, '#5a4668'); B.add(x + 0.06, 0.7, y, 0.3, 0.5, 0.3, '#6a5478');
+  D.add(x - 0.12, 0.36, y + 0.18, 0.26, 0.32, 0.02, '#201828');
+  B.add(x + 0.12, 1.15, y, 0.95, 0.4, 0.9, '#8a50c0'); B.add(x - 0.1, 1.5, y, 0.7, 0.36, 0.68, '#a068d8'); B.add(x + 0.16, 1.8, y, 0.36, 0.28, 0.36, '#b888e8');
+  blysk(s, x - 0.12, 0.36, y + 0.22);
+}
+
 function dwor(m, B, D, W) {
   for (let y = -OBRZEZE; y < m.h + OBRZEZE; y++) for (let x = -OBRZEZE; x < m.w + OBRZEZE; x++) {
     const ch = kafelZ(m, x, y), r = szum(x, y), r2 = szum(y + 7, x + 3);
@@ -65,7 +76,9 @@ function dwor(m, B, D, W) {
       else { B.add(x, 0.05, y, 0.5, 0.3, 0.5, '#e03030'); B.add(x, 0.3, y, 0.4, 0.2, 0.4, '#ffffff'); B.add(x, 0.5, y, 0.1, 0.3, 0.1, '#e03030'); D.add(x, 0.7, y, 0.14, 0.14, 0.14, '#f8e040'); }
       continue;
     }
+    const schowek = schowekNa(m.id, x, y);
     if (ch === 'R') {   // skała: nierówne bloki szarego kamienia
+      if (schowek) { D.add(x, 0.35, y + 0.505, 0.3, 0.36, 0.02, '#2a2420'); blysk(schowek, x, 0.35, y + 0.54); }   // szczelina ze schowkiem
       const h = 0.9 + r * 0.7; B.add(x, h / 2 - 0.5, y, 1, h + 0.5, 1, odcien('#8a8078', r2, 0.12)); B.add(x + (r - 0.5) * 0.3, h, y, 0.6, 0.3, 0.6, odcien('#a09890', r, 0.1));
       continue;
     }
@@ -98,7 +111,8 @@ function dwor(m, B, D, W) {
       B.add(x, 0.1, y, 0.92, 0.2, 0.92, odcien(k1, r, 0.1));
     }
     if (ch === 'f') [[-0.22, -0.2, '#f86060'], [0.2, 0.15, '#f8e040'], [-0.1, 0.25, '#f8a0d0'], [0.25, -0.25, '#ffffff']].forEach(([a, b, c]) => { D.add(x + a, 0.1, y + b, 0.05, 0.2, 0.05, '#3a8a3a'); D.add(x + a, 0.22, y + b, 0.14, 0.1, 0.14, c); });
-    if (ch === 'T' && '=m'.includes(kafelZ(m, x, y - 1))) {   // drzewo tuż pod drogą zasłaniałoby gracza – rośnie tam krzak
+    if (ch === 'T' && schowek) dziwneDrzewo(schowek, B, D, x, y);
+    else if (ch === 'T' && '=m'.includes(kafelZ(m, x, y - 1))) {   // drzewo tuż pod drogą zasłaniałoby gracza – rośnie tam krzak
       B.add(x, 0.3, y + 0.05, 0.9, 0.6, 0.8, odcien('#2f7a3a', r2, 0.12)); B.add(x, 0.62, y + 0.05, 0.6, 0.2, 0.5, odcien('#3a8a42', r, 0.1));
       if (r > 0.5) D.add(x - 0.2, 0.66, y + 0.3, 0.1, 0.1, 0.1, '#e04040');
     } else if (ch === 'T') {
@@ -117,6 +131,7 @@ function dwor(m, B, D, W) {
       for (const d of [-0.35, 0.35]) B.add(x + (sx === 1 ? d : 0), 0.3, y + (sz === 1 ? d : 0), 0.12, 0.6, 0.12, '#e8e0d0');
       B.add(x, 0.42, y, sx, 0.08, sz, '#e8e0d0'); B.add(x, 0.22, y, sx, 0.08, sz, '#e8e0d0');
     }
+    if (ch === 'K' && schowek) blysk(schowek, x - 0.3, 0.16, y + 0.4);
     if (ch === 'K') { B.add(x, 0.25, y, 0.8, 0.5, 0.7, odcien('#9a9a9a', r, 0.15)); B.add(x + 0.1, 0.55, y - 0.05, 0.5, 0.2, 0.45, odcien('#b0b0b0', r2, 0.1)); }
     if (ch === 'c') { B.add(x, 0.25, y, 0.7, 0.5, 0.5, '#a0642a'); B.add(x, 0.52, y, 0.74, 0.08, 0.54, '#7a4a1a'); D.add(x, 0.3, y + 0.27, 0.12, 0.14, 0.04, '#f8d040'); }
     if (ch === 'X') {   // zamknięte przejście: zwalone drzewo / połamany most z barierką
@@ -264,6 +279,8 @@ function wnetrze(m, B, D) {
       P: () => { B.add(x, 0.2, y, 0.4, 0.4, 0.4, '#c06030'); B.add(x, 0.6, y, 0.6, 0.5, 0.6, '#3a9a42'); B.add(x, 0.95, y, 0.35, 0.3, 0.35, '#4aaa4a'); }
     }[ch];
     if (mebel) mebel();
+    const schowek = ch === 'R' && schowekNa(m.id, x, y);
+    if (schowek) { D.add(x, 0.4, y + 0.505, 0.3, 0.36, 0.02, '#2a2420'); blysk(schowek, x, 0.4, y + 0.54); }   // szczelina w skale
   }
   // na stole w laboratorium leżą trzy kule, a u babci garnek z pierogami
   if (m.id === 'lab') for (let i = 0; i < 3; i++) { const x = 3 + i, y = 3; D.add(x, 0.62, y, 0.22, 0.11, 0.22, '#e03030'); D.add(x, 0.73, y, 0.22, 0.11, 0.22, '#f8f8f8'); }

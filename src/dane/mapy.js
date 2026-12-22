@@ -104,7 +104,7 @@ export const MAPY = {
     },
     npc: [
       { id: 'tata', x: 2, y: 7, kier: 'right', wyglad: 'tata', mowi: ['TATA JAREK: Hej, mistrzu! Ruszasz w nową wyprawę?', 'Słyszałem, że za Radzyniowem, po drugiej stronie rzeki, żyją Kulfony, których nikt jeszcze nie widział.', 'Tylko pamiętaj: prawdziwy trener dba też o swoje obowiązki!'] },
-      { id: 'dziewczynka', x: 12, y: 15, kier: 'left', wyglad: 'dziewczynka', mowi: ['Wiesz, że Kulfony w wysokiej trawie chowają się najchętniej?', 'Jak idziesz przez trawę, zawsze bądź gotowy do walki!'] },
+      { id: 'dziewczynka', x: 12, y: 15, kier: 'left', wyglad: 'dziewczynka', mowi: ['Wiesz, że Kulfony w wysokiej trawie chowają się najchętniej?', 'Jak idziesz przez trawę, zawsze bądź gotowy do walki!', 'A ja lubię szukać skarbów! Zaglądam do szaf, pod kamienie i za dziwne, FIOLETOWE drzewa.'] },
       { id: 'chlopiec', x: 5, y: 12, kier: 'right', wyglad: 'chlopiec', mowi: ['Zmęczonego Kulfona wyleczysz w KULFOCENTRUM.', 'To ten dom z czerwonym dachem i krzyżykiem nad drzwiami.'] },
       { id: 'rybak', x: 5, y: 14, kier: 'left', wyglad: 'rybak', mowi: ['W stawie żyją wodne Kulfony.', 'Ale bez wędki ich nie złowisz. Może kiedyś...'] }
     ]

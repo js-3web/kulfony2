@@ -197,6 +197,14 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Nowa mapa „na zewnątrz” = jeden wpis w `UKLAD` w `src/logika/mapa-swiata.js` (test w `tests/logika.test.mjs` pilnuje, żeby żadnej nie zabrakło).
 - `tests/e2e-mapa.mjs` – mapa w przeglądarce: początek gry, odkrywanie nowych miejsc, gwiazdka w budynku, połowa gry, zapis.
 
+## Szukanie ukrytych przedmiotów
+- **Spacja przed szafą, półką, łóżkiem, doniczką, kamieniem, skałą albo dziwnym (fioletowym) drzewem** – czasem coś tam leży: KULFOKULE, MIKSTURY, OŻYWIACZE, monety… Razem 73 schowki w całej krainie.
+- Na zewnątrz i w jaskiniach nieznaleziony schowek ma mały **złoty błysk**, który gaśnie po znalezieniu. W domach podpowiedzi nie ma – trzeba zaglądać.
+- Każdy schowek działa **raz dla każdego gracza**: Franek i Tymek mają osobne skarby. Gra pokazuje „Znalezione skarby: 5 z 73”, a za komplet daje ZŁOTĄ KULĘ.
+- Schowki leżą tylko na kaflach, które już wcześniej blokowały drogę, więc stare zapisy działają bez zmian. Znalezione zapisują się jako flagi `skarb_<id>`.
+- **Nowy schowek** = jedna linijka w `src/dane/schowki.js` (mapa, współrzędne, przedmiot, ile). Walidator map sprawdza, czy da się przed nim stanąć. Zasady: `src/logika/schowki.js`.
+- `tests/e2e-schowki.mjs` – szafa, drzewo, kamień i skała w przeglądarce, zapis w chmurze, osobne skarby braci.
+
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:
 `python -m http.server 8000` w folderze gry, potem w przeglądarce `http://localhost:8000`.
