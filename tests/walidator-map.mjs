@@ -13,6 +13,7 @@
 import { MAPY, SOLIDNE, START, DOM } from '../src/dane/mapy.js';
 import { GATUNKI, RUCHY, PRZEDMIOTY } from '../src/dane/kulfony.js';
 import { SCHOWKI, GDZIE, PUSTE } from '../src/dane/schowki.js';
+import { DROGA } from '../src/logika/drogi.js';
 import { TPL } from '../src/dane/szablony.js';
 import { STARTERY, PREZENTY_FABULY, JESZCZE_NIEDOSTEPNE } from '../src/logika/fabula-dane.js';
 
@@ -101,6 +102,7 @@ for (const [id, l] of Object.entries(SCHOWKI)) {
     ok(s.kd > 0 || (PRZEDMIOTY[s.przedmiot] && s.ile > 0), `${id}: schowek ${s.id} ma złą zawartość`);
     ok(!m.tabliczki[k] && !m.skrzynie[k], `${id}: schowek ${s.id} zasłania tabliczka albo skrzynia`);
     ok(c !== 'R' || odw.has(id + ':' + x + ',' + (y + 1)), `${id}: szczeliny schowka ${s.id} nie widać (skała musi mieć wolne pole od dołu)`);
+    ok(c !== 'T' || !DROGA.has((m.kafle[y - 1] || '')[x]), `${id}: dziwne drzewo ${s.id} zasłania drogę (przesuń je z pola tuż pod drogą)`);
     ok(Object.values(DIR).some(([dx, dy]) => odw.has(id + ':' + (x + dx) + ',' + (y + dy))), `${id}: nie da się stanąć przed schowkiem ${s.id} (${k})`);
   }
 }

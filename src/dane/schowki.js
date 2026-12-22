@@ -22,7 +22,7 @@ const S = {
   warsztat: { '9,6': ['warsztat_szafa', 'mikstura', 2], '2,3': ['warsztat_szafka', 'kula', 2] },
   sklepik: { '6,4': ['sklepik_kwiat', 'kd', 50] },
   // --- Zarzecze: rozdziały 1–4
-  trzcinowy: { '13,0': ['trzcinowy_drzewo', 'kula', 3], '31,8': ['trzcinowy_wschod', 'mikstura', 2] },
+  trzcinowy: { '13,0': ['trzcinowy_drzewo', 'kula', 3], '31,9': ['trzcinowy_wschod', 'mikstura', 2] },
   zbozyce: { '27,9': ['zbozyce_drzewo', 'kd', 200], '0,14': ['zbozyce_zachod', 'mikstura', 2] },
   zagroda: { '9,5': ['zagroda_kwiat', 'mikstura', 1] },
   wawoz: { '16,4': ['wawoz_kamien', 'kd', 200], '7,12': ['wawoz_kamien2', 'kula', 3], '9,17': ['wawoz_kamien3', 'mikstura', 2], '8,8': ['wawoz_skala', 'supermikstura', 1] },
