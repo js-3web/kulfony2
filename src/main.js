@@ -10,7 +10,7 @@ import { ODZNAKI, ileOdznak, poWalcePomocnika } from './logika/fabula-zarzecze.j
 import { walka, nauczRuchu } from './logika/walka.js';
 import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomputer } from './logika/walka2.js';
 import { pojedynek, menuPojedynku, kopiaDruzyny } from './logika/pojedynek.js';
-import { RUCHY } from './dane/kulfony.js';
+import { RUCHY, czyPopisowy } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
 import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
@@ -145,7 +145,7 @@ const port = {
     if (typ === 'wyslij') { Dzwiek.efekt('kula'); await scena.polecenie(typ, d); Okna.HUD.ukryjStrone(d.strona, false); Okna.HUD.odswiez(true); return; }
     if (typ === 'powrot') Okna.HUD.ukryjStrone(d.strona, true);
     if (typ === 'trafienie') Dzwiek.efekt('cios');
-    if (typ === 'atak') Dzwiek.efekt('klik');
+    if (typ === 'atak') Dzwiek.efekt(czyPopisowy(d.typ, d.moc) ? 'popis' : 'klik');
     if (typ === 'pz') return Okna.HUD.animujPZ(d.strona);
     if (typ === 'poziom') { Dzwiek.efekt('wyzej'); Okna.HUD.odswiez(true); return; }
     if (typ === 'wygrana') { Dzwiek.graj('wygrana'); return; }

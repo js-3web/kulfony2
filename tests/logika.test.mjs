@@ -4,7 +4,7 @@
 // =====================================================================
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { GATUNKI, RUCHY, skutecznosc } from '../src/dane/kulfony.js';
+import { GATUNKI, RUCHY, skutecznosc, czyPopisowy } from '../src/dane/kulfony.js';
 import { MAPY, DOM } from '../src/dane/mapy.js';
 import { stworzKulfona, dodajPD, ustawLosowanie, pdNaPoziom, wylecz } from '../src/logika/kulfon.js';
 import { walka, obrazenia, szansaZlapania } from '../src/logika/walka.js';
@@ -1044,4 +1044,37 @@ test('Mapa świata: zapis pamięta odwiedzone, stary zapis odtwarza je z postęp
   assert.ok(o.kulfonowo && o.droga && o.radzyniowo && !o.trzcinowy, 'bez tratwy nie było za rzeką');
   stary.flagi.tratwa = 1;
   assert.ok(odtworzOdwiedzone(stary).zbozyce);
+});
+
+// ---------------- ruchy popisowe (wielkie animacje najmocniejszych ruchów) ----------------
+test('ruch popisowy: w każdym typie najmocniejszy, słabsze i ruchy bez mocy nie', () => {
+  for (const typ of new Set(Object.values(RUCHY).map(r => r.typ))) {
+    const l = Object.values(RUCHY).filter(r => r.typ === typ), maks = Math.max(...l.map(r => r.moc));
+    assert.deepEqual(l.filter(r => czyPopisowy(r.typ, r.moc)).map(r => r.moc), l.filter(r => r.moc === maks).map(r => r.moc), typ);
+  }
+  assert.ok(czyPopisowy('OGIEŃ', RUCHY.lawa.moc)); assert.ok(!czyPopisowy('OGIEŃ', RUCHY.plomien.moc)); assert.ok(!czyPopisowy('NORMALNY', 0)); assert.ok(!czyPopisowy(undefined, undefined));
+});
+
+test('wielka animacja jest dla każdego typu, mieści się w limicie klocków i odstawia Kulfony na miejsce', async () => {
+  const THREE = await import('../vendor/three/three.module.js'), { stworzEfekty } = await import('../src/grafika/efekty.js');
+  for (const typ of new Set(Object.values(RUCHY).map(r => r.typ))) for (const [a, c] of [[[-2.5, 0.7], [2.4, -2.2]], [[3.7, -1.7], [-3.6, 0.3]]]) {   // gracz → wróg i (2 na 2) wróg → gracz
+    const arena = new THREE.Scene(); arena.background = new THREE.Color('#bfe6f8'); arena.fog = new THREE.Fog('#bfe6f8', 18, 40);
+    const anim = [], animuj = (czas, fn) => new Promise(res => anim.push({ t: 0, czas, fn, res }));
+    const ef = stworzEfekty(arena, animuj), kulfon = ([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0.08, z); g.rotation.y = 0.5; g.scale.setScalar(0.85); g.userData.skala = 1.4; return g; };
+    const atak = kulfon(a), cel = kulfon(c), stan = () => [atak, cel].map(o => [...o.position, o.rotation.y, ...o.scale].map(v => +v.toFixed(6)));
+    const przed = stan(), srodek = o => o.position.clone().setY(1.06), siatki = arena.children.filter(o => o.isInstancedMesh);
+    let koniec = false, sek = 0, maks = 0, suma = 0;
+    const p = ef.popisowy({ typ, atak, cel, A: srodek(atak), C: srodek(cel), swoi: [] }).then(() => { koniec = true; });
+    for (let i = 0; i < 60 * 5; i++) {
+      for (let j = anim.length - 1; j >= 0; j--) { const q = anim[j]; q.t += 1 / 60; q.fn(Math.min(1, q.t / q.czas)); if (q.t >= q.czas) { anim.splice(j, 1); q.res(); } }
+      ef.klatka(1 / 60); for (let k = 0; k < 8; k++) await null;
+      if (!koniec) sek += 1 / 60;
+      for (const m of siatki.slice(1)) { maks = Math.max(maks, m.count / m.instanceMatrix.count); suma += m.count; }   // [0] to iskry, dalej klocki
+    }
+    await p;
+    assert.ok(sek > 1.5 && sek < 3, typ + ': czas ' + sek.toFixed(2) + ' s'); assert.ok(suma > 5000, typ + ': coś widać');
+    assert.ok(maks < 1, typ + ': klocki mieszczą się w limicie (nic nie jest ucięte)');
+    assert.ok(siatki.every(m => m.count === 0), typ + ': po ataku nic nie zostaje na arenie');
+    assert.deepEqual(stan(), przed, typ + ': Kulfony wróciły na miejsca'); assert.ok(Math.abs(ef.kam.z) < 0.01, 'kamera wróciła');
+  }
 });
