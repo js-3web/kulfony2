@@ -154,6 +154,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
 | `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi albo dwóm dzikim) – sama logika, testowana w Node |
+| `src/dane/zmiany.js`, `src/logika/zmiany.js` | lista zmian (okno CO NOWEGO?) i numer wersji gry |
 | `src/logika/pojedynek.js` | pojedynek braci 1 na 1 (sparing na kopiach drużyn) – sama logika |
 | `src/online.js`, `src/siec/` | gra online: konto i zapis w chmurze (`konto.js`), kanał na żywo – Supabase albo lokalny do testów (`kanal.js`), widzenie innych graczy i panel taty (`online.js`) |
 | `supabase/k2_schema.sql` | tabela zapisów i reguły bezpieczeństwa części 2 (do wklejenia w SQL Editor) |
@@ -168,7 +169,7 @@ bez przeglądarki – i łatwo kiedyś zmienić grafikę bez psucia zasad. Walka
 
 ## Testy
 ```
-node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 42 testy logiki (≈4 s)
+node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 67 testów logiki (≈4 s)
 node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9 i gry po finale w przeglądarce test online w 3 kartach i test funkcji taty (Playwright, ≈32 min)
 ```
 - `tests/walidator-map.mjs` – wymiary map, znane kafle, budynki i drzwi, przejścia z drogą powrotną, osiągalność wszystkiego od startu, czy każdy Kulfon da się zdobyć.
@@ -196,6 +197,13 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Zapis pamięta odwiedzone miejsca. Starsze zapisy (sprzed 2.16.0) odtwarzają je z postępu fabuły – pokażą się też boczne ścieżki, na które syn mógł jeszcze nie zajrzeć.
 - Nowa mapa „na zewnątrz” = jeden wpis w `UKLAD` w `src/logika/mapa-swiata.js` (test w `tests/logika.test.mjs` pilnuje, żeby żadnej nie zabrakło).
 - `tests/e2e-mapa.mjs` – mapa w przeglądarce: początek gry, odkrywanie nowych miejsc, gwiazdka w budynku, połowa gry, zapis.
+
+## Lista zmian po aktualizacji (2.18.0)
+- Przy pierwszym uruchomieniu po aktualizacji każdy gracz widzi raz okno **CO NOWEGO?** z listą zmian. Kto przez kilka aktualizacji nie grał, dostaje wszystkie, które go ominęły (najwyżej 3 najnowsze). Nowy gracz (NOWA GRA) listy nie widzi – dla niego wszystko jest nowe.
+- Listę można obejrzeć jeszcze raz: START → OPCJE → CO NOWEGO?
+- To, co gracz już widział, pamięta jego zapis gry (`G.zmiany`), więc w grze online lista nie wyskoczy drugi raz na innym komputerze.
+- **Nowa wersja gry = nowy wpis na górze `src/dane/zmiany.js`.** Numer wersji gry jest brany z tego wpisu, więc nie da się wydać wersji bez listy zmian.
+- `tests/e2e-zmiany.mjs` – lista w przeglądarce: stary zapis, drugie uruchomienie, nowy gracz, gra online, podgląd taty, OPCJE.
 
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:

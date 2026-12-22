@@ -22,7 +22,8 @@ export function nowyStan(imie) {
     mapa: START.mapa, x: START.x, y: START.y, kier: START.kier,
     druzyna: [], skrzynka: [], plecak: { kula: 0, mikstura: 0, pierog: 0 }, kd: 500,
     stroj: 0, flagi: {}, odwiedzone: {}, leczenie: { mapa: DOM.mapa, x: DOM.x, y: DOM.y }, widziane: {}, zlapane: {},
-    czasGry: 0, utworzono: Date.now(), zapisano: 0
+    czasGry: 0, utworzono: Date.now(), zapisano: 0,
+    zmiany: ''   // wersja gry, której listę zmian gracz już widział (okno CO NOWEGO?, 2.18.0)
   };
 }
 
@@ -55,6 +56,7 @@ export function napraw(dane) {
   for (const k of ['czasGry', 'utworzono', 'zapisano']) G[k] = Math.max(0, +dane[k] || 0);
   G.kd = Math.max(0, Math.min(999999, Math.floor(+dane.kd) || 0));
   G.stroj = Math.max(0, Math.min(STROJE.length - 1, Math.floor(+dane.stroj) || 0));
+  G.zmiany = /^\d+\.\d+\.\d+$/.test(dane.zmiany) ? dane.zmiany : '';
   G.flagi = dane.flagi && typeof dane.flagi === 'object' ? { ...dane.flagi } : {};
   G.widziane = { ...(dane.widziane || {}) }; G.zlapane = { ...(dane.zlapane || {}) };
   for (const s of [G.widziane, G.zlapane]) for (const k of Object.keys(s)) if (!GATUNKI[k]) delete s[k];

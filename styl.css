@@ -186,3 +186,12 @@ canvas.piksele { image-rendering: pixelated; display: block; }
 .mapa-swiata .ty { fill: #ff3030; font-size: 18px; paint-order: stroke; stroke: #000; stroke-width: 3px; }
 .mapa-swiata .inny { fill: #9ad8ff; font-size: 11px; paint-order: stroke; stroke: #000; stroke-width: 3px; }
 @keyframes mapa-mig { 50% { stroke: #fff; } }
+/* CO NOWEGO? – lista zmian po aktualizacji (2.18.0) */
+.plansza.nowosci { padding: 3% 5%; }
+.plansza.nowosci h1 { margin: 0 0 6px; }
+.nowosci-lista { width: 100%; max-width: 44em; min-height: 0; overflow-y: auto; text-align: left; }
+.nowosci-lista h2 { font-size: 0.8em; color: #a9c4b6; margin: 10px 0 4px; white-space: pre-wrap; }
+.nowosc { display: flex; gap: 12px; align-items: center; margin: 6px 0; padding: 8px 12px; background: rgba(255,255,255,0.08); border-radius: 8px; line-height: 1.35; }
+.nowosc-ikona { font-size: 1.7em; width: 1.4em; text-align: center; flex: none; }
+.nowosc b { display: block; color: #ffe9a0; }
+.nowosc span { font-size: 0.85em; }

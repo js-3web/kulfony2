@@ -10,6 +10,8 @@ import { stworzKulfona, dodajPD, ustawLosowanie, pdNaPoziom, wylecz } from '../s
 import { walka, obrazenia, szansaZlapania } from '../src/logika/walka.js';
 import { nowyStan, napraw, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from '../src/logika/stan.js';
 import { trenerWidzi, losujSpotkanie, coPrzedGraczem, moznaWejsc } from '../src/logika/swiat.js';
+import { ZMIANY } from '../src/dane/zmiany.js';
+import { noweZmiany, porownajWersje } from '../src/logika/zmiany.js';
 import { SKRYPTY, rozmowa, TRENER_JACEK } from '../src/logika/fabula.js';
 
 afterEach(() => ustawLosowanie());   // po każdym teście wracamy do prawdziwego losowania
@@ -1044,4 +1046,33 @@ test('Mapa świata: zapis pamięta odwiedzone, stary zapis odtwarza je z postęp
   assert.ok(o.kulfonowo && o.droga && o.radzyniowo && !o.trzcinowy, 'bez tratwy nie było za rzeką');
   stary.flagi.tratwa = 1;
   assert.ok(odtworzOdwiedzone(stary).zbozyce);
+});
+
+test('Lista zmian: wpisy są poprawne, najnowsza wersja jest pierwsza', () => {
+  for (const z of ZMIANY) {
+    assert.match(z.wersja, /^\d+\.\d+\.\d+$/); assert.match(z.data, /^\d{1,2}\.\d{2}\.\d{4}$/);
+    assert.ok(z.zmiany.length > 0, z.wersja + ': pusta lista');
+    for (const w of z.zmiany) { assert.equal(w.length, 3); assert.ok(w.every(t => typeof t === 'string' && t)); assert.ok(w[2].length <= 130, 'za długi opis dla dzieci: ' + w[1]); }
+  }
+  for (let i = 1; i < ZMIANY.length; i++) assert.ok(porownajWersje(ZMIANY[i - 1].wersja, ZMIANY[i].wersja) > 0, 'zła kolejność: ' + ZMIANY[i].wersja);
+  assert.ok(porownajWersje('2.18.0', '2.9.0') > 0, 'numery porównywane jak liczby, nie jak tekst');
+});
+
+test('Lista zmian: raz po aktualizacji, a po przerwie w graniu wszystkie pominięte (do 3)', () => {
+  const l = ['2.20.0', '2.19.1', '2.19.0', '2.18.0', '2.17.0'].map(wersja => ({ wersja }));
+  const w = widziana => noweZmiany(widziana, l).map(z => z.wersja);
+  assert.deepEqual(w(''), ['2.20.0'], 'stary zapis: tylko ostatnia aktualizacja');
+  assert.deepEqual(w(null), ['2.20.0']);
+  assert.deepEqual(w('2.20.0'), [], 'już widział');
+  assert.deepEqual(w('2.21.0'), [], 'zapis z nowszej wersji');
+  assert.deepEqual(w('2.19.0'), ['2.20.0', '2.19.1']);
+  assert.deepEqual(w('2.17.0'), ['2.20.0', '2.19.1', '2.19.0'], 'najwyżej 3');
+});
+
+test('Lista zmian: zapis pamięta widzianą wersję, śmieci naprawia', () => {
+  const G = nowyStan('FRANEK'); G.zmiany = '2.18.0';
+  assert.equal(napraw(JSON.parse(JSON.stringify(G))).G.zmiany, '2.18.0');
+  assert.equal(napraw({ ...G, zmiany: { a: 1 } }).G.zmiany, '');
+  const stary = JSON.parse(JSON.stringify(G)); delete stary.zmiany;
+  assert.equal(napraw(stary).G.zmiany, '');
 });
