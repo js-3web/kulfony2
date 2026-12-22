@@ -11,7 +11,9 @@
 // =====================================================================
 export const ZMIANY = [
   { wersja: '2.18.0', data: '22.12.2026', zmiany: [
-    ['💎', 'UKRYTE SKARBY', 'Stań przed szafą, półką, łóżkiem albo kamieniem i naciśnij SPACJĘ. W całej krainie ukryte są 73 skarby!'],
+    ['🔥', 'WIELKIE ANIMACJE', 'Najmocniejszy ruch każdego typu wygląda jak w filmie: ocean ognia, ogromna fala, a nawet głowa smoka!'],
+    ['➡️', 'WIDAĆ, DOKĄD IŚĆ', 'Ścieżki są wyraźne, a przejścia mają strzałki i nazwy. Zielone lampy = otwarte, czerwone = zamknięte.'],
+    ['💎', 'UKRYTE SKARBY', 'Stań przed szafą, półką albo kamieniem i naciśnij SPACJĘ. W całej krainie ukryte są 73 skarby!'],
     ['🌳', 'DZIWNE DRZEWA', 'Wypatruj fioletowych drzew i złotego błysku. Kto znajdzie wszystkie skarby, dostanie ZŁOTĄ KULĘ.'],
     ['📜', 'CO NOWEGO?', 'Po każdej aktualizacji gra sama pokaże ci listę zmian. Wrócisz do niej w START → OPCJE.']
   ] },

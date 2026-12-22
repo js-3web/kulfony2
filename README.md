@@ -175,7 +175,7 @@ bez przeglądarki – i łatwo kiedyś zmienić grafikę bez psucia zasad. Walka
 
 ## Testy
 ```
-node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 67 testów logiki (≈4 s)
+node tests/sprawdz.mjs          # składnia wszystkich plików, walidator map, 74 testy logiki (≈4 s)
 node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9 i gry po finale w przeglądarce test online w 3 kartach i test funkcji taty (Playwright, ≈32 min)
 ```
 - `tests/walidator-map.mjs` – wymiary map, znane kafle, budynki i drzwi, przejścia z drogą powrotną, osiągalność wszystkiego od startu, czy każdy Kulfon da się zdobyć.
