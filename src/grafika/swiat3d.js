@@ -5,20 +5,23 @@
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
 import { paczka, odcien, szum } from './woksele.js';
+import { korytarze, przezTrawe, DROGA, ZA_MAPA } from '../logika/drogi.js';
 
-const OBRZEZE = 4, WYS_SCIANY = 1.5;
+const OBRZEZE = ZA_MAPA, WYS_SCIANY = 1.5;
 
 function kafelZ(m, x, y) {   // poza mapą: drogi/woda/piasek ciągną się dalej, reszta to las (albo skały)
   for (const z of m.zmiany || []) if (F[z.flaga] && z.kafle[x + ',' + y]) return z.kafle[x + ',' + y];   // np. nowy most po finale
   if (y >= 0 && y < m.h && x >= 0 && x < m.w) return m.kafle[y][x];
+  if (KOR.has(x + ',' + y)) return KOR.get(x + ',' + y);   // droga za wyjściem z mapy
   const k = m.kafle[Math.max(0, Math.min(m.h - 1, y))][Math.max(0, Math.min(m.w - 1, x))];
   return '=~p'.includes(k) ? k : (m.obrzeze || 'T');
 }
 
 // flagi gracza: zmieniają wygląd kilku kafli (rozbita skała, odgruzowana kopalnia)
+let KOR = new Map();   // drogi za wyjściami z mapy (korytarze() z logika/drogi.js)
 let F = {}, LW = null;   // LW: klocki lawy (osobna, świecąca siatka)
 export function zbudujMape(m, flagi = {}) {
-  F = flagi;
+  F = flagi; KOR = korytarze(m);
   const g = new THREE.Group(), B = paczka(), D = paczka(), W = paczka();
   LW = paczka();
   if (m.wnetrze) wnetrze(m, B, D); else dwor(m, B, D, W);
@@ -48,7 +51,7 @@ function dwor(m, B, D, W) {
       for (let i = 0; i < 4; i++) B.add(x, -0.02, y - 0.375 + i * 0.25, 1, 0.1, 0.22, odcien('#a87848', szum(x + i, y), 0.12));
       continue;
     }
-    if (ch === '=') { B.add(x, -0.53, y, 1, 1, 1, odcien('#e8d098', r, 0.05)); continue; }
+    if (ch === '=') { sciezka(m, B, D, x, y); continue; }
     if (ch === 'a') {   // miejski chodnik: szare płyty z fugą
       B.add(x, -0.52, y, 1, 1, 1, odcien('#b8b8b0', r, 0.05)); D.add(x, -0.015, y + 0.49, 1, 0.01, 0.03, '#909088'); D.add(x + 0.49, -0.015, y, 0.03, 0.01, 1, '#909088');
       if (x % 4 === 1 && kafelZ(m, x, y + 1) === '=') { B.add(x - 0.4, 0.6, y + 0.4, 0.08, 1.2, 0.08, '#404850'); D.add(x - 0.4, 1.25, y + 0.4, 0.22, 0.12, 0.22, '#f8f0a0'); }   // latarnia przy jezdni, w rogu płyty
@@ -65,8 +68,8 @@ function dwor(m, B, D, W) {
       else { B.add(x, 0.05, y, 0.5, 0.3, 0.5, '#e03030'); B.add(x, 0.3, y, 0.4, 0.2, 0.4, '#ffffff'); B.add(x, 0.5, y, 0.1, 0.3, 0.1, '#e03030'); D.add(x, 0.7, y, 0.14, 0.14, 0.14, '#f8e040'); }
       continue;
     }
-    if (ch === 'R') {   // skała: nierówne bloki szarego kamienia
-      const h = 0.9 + r * 0.7; B.add(x, h / 2 - 0.5, y, 1, h + 0.5, 1, odcien('#8a8078', r2, 0.12)); B.add(x + (r - 0.5) * 0.3, h, y, 0.6, 0.3, 0.6, odcien('#a09890', r, 0.1));
+    if (ch === 'R') {   // skała: nierówne bloki szarego kamienia; tuż pod drogą niska, żeby nie zasłaniała drogi i gracza
+      const h = DROGA.has(kafelZ(m, x, y - 1)) ? 0.3 + r * 0.15 : 0.9 + r * 0.7; B.add(x, h / 2 - 0.5, y, 1, h + 0.5, 1, odcien('#8a8078', r2, 0.12)); B.add(x + (r - 0.5) * 0.3, h, y, 0.6, 0.3, 0.6, odcien('#a09890', r, 0.1));
       continue;
     }
     if (ch === 'L') {   // lawa: ciemne skalne brzegi i świecąca, pomarańczowa tafla
@@ -92,13 +95,17 @@ function dwor(m, B, D, W) {
       else { B.add(x, 0.45, y, 0.9, 0.9, 0.85, odcien('#9a9088', r, 0.1)); D.add(x, 0.5, y + 0.44, 0.06, 0.7, 0.02, '#403830'); D.add(x - 0.15, 0.6, y + 0.44, 0.3, 0.05, 0.02, '#403830'); D.add(x + 0.15, 0.35, y + 0.44, 0.25, 0.05, 0.02, '#403830'); }
     }
     if (ch === '.' && r > 0.62) for (let i = 0; i < 3; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.07, y - 0.3 + szum(y, x + i) * 0.6, 0.06, 0.14 + r2 * 0.08, 0.06, popiol ? '#6a605a' : snieg ? '#c8d8e4' : '#5aa848');
-    if (ch === ',') {   // wysoka trawa: gęste źdźbła
+    if (ch === ',' && przezTrawe(m, x, y)) {   // trawa w poprzek drogi: wydeptana ścieżka i kępki po bokach
+      const k1 = popiol ? '#7a6a60' : snieg ? '#a8c0b8' : '#3f9a3a';
+      D.add(x, 0.01, y, 1, 0.03, 0.7, odcien(KOLORY_DROGI[m.teren] ? KOLORY_DROGI[m.teren][0] : KOLORY_DROGI.trawa[0], r, 0.06));
+      for (let i = 0; i < 6; i++) { const a = szum(x * 3 + i, y), b = szum(y * 3 + i, x); D.add(x - 0.4 + a * 0.8, 0.17, y + (i % 2 ? 0.42 : -0.42) + (b - 0.5) * 0.14, 0.1, 0.32 + a * 0.16, 0.1, i % 3 ? k1 : '#2f8030'); }
+    } else if (ch === ',') {   // wysoka trawa: gęste źdźbła
       const k1 = popiol ? '#7a6a60' : snieg ? '#a8c0b8' : '#3f9a3a', k2 = popiol ? '#5a4c44' : snieg ? '#e8f0f4' : '#2f8030';   // na popiele: suche, szare krzaki
       for (let i = 0; i < 9; i++) { const a = szum(x * 3 + i, y), b = szum(y * 3 + i, x); D.add(x - 0.4 + a * 0.8, 0.2, y - 0.4 + b * 0.8, 0.1, 0.4 + a * 0.2, 0.1, i % 2 ? k1 : k2); }
       B.add(x, 0.1, y, 0.92, 0.2, 0.92, odcien(k1, r, 0.1));
     }
     if (ch === 'f') [[-0.22, -0.2, '#f86060'], [0.2, 0.15, '#f8e040'], [-0.1, 0.25, '#f8a0d0'], [0.25, -0.25, '#ffffff']].forEach(([a, b, c]) => { D.add(x + a, 0.1, y + b, 0.05, 0.2, 0.05, '#3a8a3a'); D.add(x + a, 0.22, y + b, 0.14, 0.1, 0.14, c); });
-    if (ch === 'T' && '=m'.includes(kafelZ(m, x, y - 1))) {   // drzewo tuż pod drogą zasłaniałoby gracza – rośnie tam krzak
+    if (ch === 'T' && DROGA.has(kafelZ(m, x, y - 1))) {   // drzewo tuż pod drogą zasłaniałoby gracza – rośnie tam krzak
       B.add(x, 0.3, y + 0.05, 0.9, 0.6, 0.8, odcien('#2f7a3a', r2, 0.12)); B.add(x, 0.62, y + 0.05, 0.6, 0.2, 0.5, odcien('#3a8a42', r, 0.1));
       if (r > 0.5) D.add(x - 0.2, 0.66, y + 0.3, 0.1, 0.1, 0.1, '#e04040');
     } else if (ch === 'T') {
@@ -128,6 +135,25 @@ function dwor(m, B, D, W) {
     }
   }
   for (const b of m.budynki || []) budynek(b, B, D);
+}
+
+// Ścieżka: [środek, ciemny brzeg, kamyki]. Brzeg jest tylko tam, gdzie droga się kończy – dzięki niemu
+// widać ją także na piasku i na śniegu. W mieście (dużo chodnika) droga to asfalt z białymi kreskami.
+const KOLORY_DROGI = { trawa: ['#e2b878', '#9a6c3c', '#c8bca8'], snieg: ['#c09468', '#7a5638', '#a8b0b8'], popiol: ['#e8cc94', '#54443a', '#6a605a'], miasto: ['#6c7078', '#d8d8d0', '#d8d8d0'] };
+function sciezka(m, B, D, x, y) {
+  const r = szum(x, y), miasto = m.kafle[1].includes('aaa') || m.kafle[5].includes('aaa');
+  const [srodek, brzeg, kamyk] = KOLORY_DROGI[miasto ? 'miasto' : m.teren || 'trawa'] || KOLORY_DROGI.trawa;
+  B.add(x, -0.53, y, 1, 1, 1, odcien(srodek, r, 0.05));
+  const droga = (a, b) => { const k = kafelZ(m, a, b); return k === '=' || k === 'm' || k === 'd' || k === 'D' || k === 'X' || (k === ',' && przezTrawe(m, a, b)); };
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+    if (droga(x + dx, y + dy)) continue;
+    D.add(x + dx * 0.45, 0.0, y + dy * 0.45, dx ? 0.1 : 1, 0.05, dy ? 0.1 : 1, brzeg);
+    if (!miasto && szum(x * 7 + dx, y * 5 + dy) > 0.5) { const a = (szum(x + dx * 3, y + dy * 9) - 0.5) * 0.7; D.add(x + dx * 0.42 + (dy ? a : 0), 0.04, y + dy * 0.42 + (dx ? a : 0), 0.16, 0.1, 0.14, odcien(kamyk, r, 0.12)); }
+  }
+  if (miasto) {   // przerywana linia środkiem jezdni
+    if (droga(x - 1, y) && droga(x + 1, y)) D.add(x, -0.02, y, 0.5, 0.012, 0.08, '#f0f0e8');
+    else if (droga(x, y - 1) || droga(x, y + 1)) D.add(x, -0.02, y, 0.08, 0.012, 0.5, '#f0f0e8');
+  } else if (r > 0.6) D.add(x + (r - 0.8) * 1.6, -0.02, y + (szum(y, x) - 0.5) * 0.5, 0.12, 0.03, 0.1, odcien(kamyk, r, 0.1));
 }
 
 function budynek(b, B, D) {

@@ -197,6 +197,13 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Nowa mapa „na zewnątrz” = jeden wpis w `UKLAD` w `src/logika/mapa-swiata.js` (test w `tests/logika.test.mjs` pilnuje, żeby żadnej nie zabrakło).
 - `tests/e2e-mapa.mjs` – mapa w przeglądarce: początek gry, odkrywanie nowych miejsc, gwiazdka w budynku, połowa gry, zapis.
 
+## Ścieżki i przejścia
+- **Ścieżki** mają ciemny brzeg i kamyki, więc widać je także na piasku, śniegu i popiele; w mieście to asfalt z białymi kreskami. Na każdej mapie droga łączy wszystkie wyjścia i drzwi domów (pilnuje tego test logiki). Przez wysoką trawę w poprzek drogi prowadzi wydeptany pas – dzikie Kulfony dalej tam siedzą.
+- **Wyjście z mapy:** biała strzałka na ziemi, dwa słupki z zielonymi lampami i szyld z nazwą miejsca, gdy gracz jest blisko. **Zamknięte:** czerwony X, szlaban, czerwone lampy i kłódka na szyldzie. Szlaban znika sam, gdy fabuła otworzy drogę.
+- Domy podpisują się, gdy gracz stoi przy drzwiach; w budynkach strzałka i szyld WYJŚCIE pokazują drogę na dwór.
+- Kod: `src/logika/drogi.js` (gdzie droga, dokąd przejście – bez rysowania), `src/grafika/przejscia3d.js` (strzałki, słupki, szyldy), `sciezka()` w `src/grafika/swiat3d.js`. Nowa mapa dostaje to wszystko sama z listy `przejscia`.
+- `tests/e2e-przejscia.mjs` – szlaban i jego otwarcie, szyld tylko z bliska, przejście na drugą mapę, pamięć karty graficznej.
+
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:
 `python -m http.server 8000` w folderze gry, potem w przeglądarce `http://localhost:8000`.
