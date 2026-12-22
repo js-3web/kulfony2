@@ -35,7 +35,7 @@ export const MAPY_R9 = {
       'RRRRRBBBBBBBBBBRRRRR',
       'R....BBBBBBBBBB....R',
       'R....BBBBDBBBBB....R',
-      'R.........=........R',
+      'R........==........R',
       'R...S.....=........R',
       'RRRRRRRR..=.RRRRRRRR',
       'R,,,,,....=....,,,,R',

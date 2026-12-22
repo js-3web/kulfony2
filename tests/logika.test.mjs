@@ -1111,3 +1111,32 @@ test('Schowki: wszystkie da się zebrać, monety trafiają do KD, za komplet jed
   assert.equal(ileZnalezionych(G), ILE_SCHOWKOW); assert.equal(G.kd, kd0 + kd); assert.equal(G.plecak.zlotakula, 1);
   assert.ok(p.teksty.every(t => t && !t.includes('undefined')));
 });
+
+// ---------------------------------------------------------------- ścieżki i przejścia
+import { korytarze, przezTrawe, opisPrzejsc, DROGA } from '../src/logika/drogi.js';
+test('Ścieżki: na każdej mapie droga łączy wszystkie wyjścia i drzwi', () => {
+  for (const [id, m] of Object.entries(MAPY)) {
+    if (m.wnetrze || m.morze) continue;
+    // zboże i pęknięta skała też liczą się jako droga – otwierają się po zdobyciu odznaki albo KILOFA
+    const droga = (x, y) => { const k = (m.kafle[y] || '')[x]; return DROGA.has(k) || k === 'Y' || k === 'C' || (!!k && przezTrawe(m, x, y)); };
+    const p0 = m.przejscia[0], byl = new Set([p0.x + ',' + p0.y]), kolejka = [[p0.x, p0.y]];
+    while (kolejka.length) {
+      const [x, y] = kolejka.pop();
+      for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (!byl.has(a + ',' + b) && droga(a, b)) { byl.add(a + ',' + b); kolejka.push([a, b]); }
+    }
+    for (const p of m.przejscia) assert.ok(droga(p.x, p.y) && byl.has(p.x + ',' + p.y), `${id}: do przejścia ${p.do} (${p.x},${p.y}) nie prowadzi ścieżka`);
+  }
+});
+
+test('Przejścia: droga ciągnie się za mapą, zamknięte są oznaczone, sekretów nie zdradzamy', () => {
+  assert.equal(korytarze(MAPY.gniazdowo).get('24,8'), '=');   // dawniej wyglądało jak lita skała
+  assert.equal(korytarze(MAPY.portowo).get('30,8'), 'd');     // pomost nie kończy się w krzakach
+  assert.equal(korytarze(MAPY.dom_gracza).size, 0);
+  const jakie = (mapa, cel, flagi) => opisPrzejsc(MAPY[mapa], flagi).find(p => p.do === cel);
+  assert.equal(jakie('kulfonowo', 'droga', {}).zamkniete, true);
+  assert.equal(jakie('kulfonowo', 'droga', { starter: 1 }).zamkniete, false);
+  assert.equal(jakie('szosa', 'srodmiescie', {}).nazwa, 'HRUBIESZAWA');
+  assert.equal(jakie('dom_gracza', 'kulfonowo', {}).nazwa, 'WYJŚCIE');
+  assert.equal(jakie('fabryczna', 'lab1', {}).nazwa, 'ZAMKNIĘTE');
+  assert.ok(przezTrawe(MAPY.droga, 28, 7) && !przezTrawe(MAPY.droga, 28, 4));
+});

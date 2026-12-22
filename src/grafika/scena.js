@@ -7,6 +7,7 @@ import * as THREE from '../../vendor/three/three.module.js';
 import { MAPY, WYGLAD } from '../dane/mapy.js';
 import { GATUNKI } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
+import { zbudujPrzejscia } from './przejscia3d.js';
 import { modelCzlowieka, modelKulfona, cienPod, paczka, szum, odcien, kostka } from './woksele.js';
 import { stworzEfekty } from './efekty.js';
 
@@ -33,6 +34,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   slonce.shadow.bias = -0.0008; slonce.shadow.normalBias = 0.02;
   swiat.add(hemi, slonce, slonce.target);
 
+  let przejscia = null, flagiMapy = {}, sprawdzZamki = 0;   // strzałki, słupki i szyldy przy wyjściach z mapy
   let mapaGrupa = null, mapa = null, czas = 0, kulfonId = null;
   const postacie = new Map();   // id → model postaci w świecie
   const cel = new THREE.Vector3(), kam = { dyst: 15, dystCel: 15, pochylenie: 1.0 };
@@ -89,6 +91,11 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     const g = wzorLodki.clone(); p.root.add(g); p.lodka = g;
   }
 
+  function ustawPrzejscia() {
+    if (przejscia) { swiat.remove(przejscia.grupa); przejscia.zwolnij(); }
+    przejscia = zbudujPrzejscia(mapa, flagiMapy); swiat.add(przejscia.grupa);
+  }
+
   function ustawMape(id, npcList, flagi) {
     if (mapaGrupa) { swiat.remove(mapaGrupa); wyczysc(mapaGrupa); }
     for (const p of postacie.values()) { swiat.remove(p.root); if (p.zzz) { p.zzz.material.map.dispose(); p.zzz.material.dispose(); } }
@@ -97,6 +104,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     inni.clear();
     mapa = MAPY[id];
     mapaGrupa = zbudujMape(mapa, flagi); swiat.add(mapaGrupa);
+    flagiMapy = flagi || {}; ustawPrzejscia();
     const niebo = mapa.wnetrze ? '#1a1410' : (mapa.niebo || '#9fd8f0');
     swiat.background = new THREE.Color(niebo); swiat.fog.color.set(niebo);
     swiat.fog.near = mapa.wnetrze ? 30 : mapa.mgla ? mapa.mgla[0] : 24; swiat.fog.far = mapa.wnetrze ? 60 : mapa.mgla ? mapa.mgla[1] : 52;   // Wyspa Mgieł: gęsta mgła
@@ -370,6 +378,10 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     slonce.position.set(cel.x - 8, 16, cel.z + 10); slonce.target.position.copy(cel);
     if (mapaGrupa && mapaGrupa.userData.woda) mapaGrupa.userData.woda.position.y = Math.sin(czas * 1.6) * 0.015;
     if (mapaGrupa && mapaGrupa.userData.lawa) mapaGrupa.userData.lawa.material.color.setScalar(0.85 + 0.15 * Math.sin(czas * 2.2));   // lawa pulsuje
+    if (przejscia) {
+      if ((sprawdzZamki += dt) > 0.5) { sprawdzZamki = 0; if (przejscia.nieaktualne()) ustawPrzejscia(); }   // np. po rozmowie szlaban się podnosi
+      przejscia.klatka(czas, cel.x, cel.z);
+    }
     if (wstrzas > 0) { wstrzas = Math.max(0, wstrzas - dt); kamera.position.x += Math.sin(czas * 60) * 0.12 * wstrzas; }
     renderer.render(swiat, kamera);
   }
@@ -387,6 +399,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     ustawJakosc, get jakosc() { return jakosc; }, get reczna() { return reczna; },
     przybliz(z) { kam.dystCel = Math.min(24, Math.max(8, kam.dystCel * (z > 0 ? 1.1 : 0.9))); },
     get tryb() { return tryb; },
+    przejscia: () => przejscia ? przejscia.opis() : [],   // co stoi przy wyjściach z mapy (do testów)
     get kulfonId() { return kulfonId; }   // kto chodzi za graczem (do testów)
   };
 }

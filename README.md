@@ -213,6 +213,13 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - **Nowy schowek** = jedna linijka w `src/dane/schowki.js` (mapa, współrzędne, przedmiot, ile). Walidator map sprawdza, czy da się przed nim stanąć. Zasady: `src/logika/schowki.js`.
 - `tests/e2e-schowki.mjs` – szafa, drzewo, kamień i skała w przeglądarce, zapis w chmurze, osobne skarby braci.
 
+## Ścieżki i przejścia
+- **Ścieżki** mają ciemny brzeg i kamyki, więc widać je także na piasku, śniegu i popiele; w mieście to asfalt z białymi kreskami. Na każdej mapie droga łączy wszystkie wyjścia i drzwi domów (pilnuje tego test logiki). Przez wysoką trawę w poprzek drogi prowadzi wydeptany pas – dzikie Kulfony dalej tam siedzą.
+- **Wyjście z mapy:** biała strzałka na ziemi, dwa słupki z zielonymi lampami i szyld z nazwą miejsca, gdy gracz jest blisko. **Zamknięte:** czerwony X, szlaban, czerwone lampy i kłódka na szyldzie. Szlaban znika sam, gdy fabuła otworzy drogę.
+- Domy podpisują się, gdy gracz stoi przy drzwiach; w budynkach strzałka i szyld WYJŚCIE pokazują drogę na dwór.
+- Kod: `src/logika/drogi.js` (gdzie droga, dokąd przejście – bez rysowania), `src/grafika/przejscia3d.js` (strzałki, słupki, szyldy), `sciezka()` w `src/grafika/swiat3d.js`. Nowa mapa dostaje to wszystko sama z listy `przejscia`.
+- `tests/e2e-przejscia.mjs` – szlaban i jego otwarcie, szyld tylko z bliska, przejście na drugą mapę, pamięć karty graficznej.
+
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:
 `python -m http.server 8000` w folderze gry, potem w przeglądarce `http://localhost:8000`.
