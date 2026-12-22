@@ -6,6 +6,7 @@ import { GATUNKI } from '../dane/kulfony.js';
 import { MAPY, SOLIDNE, PRZEZ_LADE, WARUNKOWE } from '../dane/mapy.js';
 import { stworzKulfona, rnd, losInt } from './kulfon.js';
 import { aktywne } from './wydarzenia.js';
+import { schowekNa } from './schowki.js';
 
 export const KIER = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const ODWROTNIE = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -46,7 +47,7 @@ export function przejscie(mapa, x, y, kier) {
   return MAPY[mapa].przejscia.find(p => p.x === x && p.y === y && p.kier === kier) || null;
 }
 
-// Co jest przed graczem? Zwraca { typ: 'npc'|'skrzynia'|'tabliczka'|'kafel', ... } albo null
+// Co jest przed graczem? Zwraca { typ: 'npc'|'skrzynia'|'tabliczka'|'schowek'|'kafel', ... } albo null
 export function coPrzedGraczem(G) {
   const [dx, dy] = KIER[G.kier], x = G.x + dx, y = G.y + dy, m = MAPY[G.mapa], k = kafel(G.mapa, x, y);
   let n = npcNa(G.mapa, x, y, G);
@@ -55,6 +56,8 @@ export function coPrzedGraczem(G) {
   const klucz = x + ',' + y;
   if (m.skrzynie[klucz]) return { typ: 'skrzynia', klucz, skrzynia: m.skrzynie[klucz] };
   if (m.tabliczki[klucz]) return { typ: 'tabliczka', klucz, tekst: m.tabliczki[klucz] };
+  const s = schowekNa(G.mapa, x, y);
+  if (s) return { typ: 'schowek', schowek: s, kafel: k };
   if (k) return { typ: 'kafel', kafel: k, x, y };
   return null;
 }

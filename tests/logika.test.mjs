@@ -1076,3 +1076,38 @@ test('Lista zmian: zapis pamięta widzianą wersję, śmieci naprawia', () => {
   const stary = JSON.parse(JSON.stringify(G)); delete stary.zmiany;
   assert.equal(napraw(stary).G.zmiany, '');
 });
+
+// ---------------------------------------------------------------- szukanie przedmiotów
+import { SCHOWKI } from '../src/dane/schowki.js';
+import { przeszukaj, ileZnalezionych, ILE_SCHOWKOW } from '../src/logika/schowki.js';
+
+test('Schowki: A przed szafą daje przedmiot raz, zapis to pamięta, brat ma swój', async () => {
+  const G = nowyStan('FRANEK'), p = port(); G.mapa = 'dom_gracza'; G.x = 1; G.y = 2; G.kier = 'up';
+  const co = coPrzedGraczem(G);
+  assert.equal(co.typ, 'schowek'); assert.equal(co.kafel, 's');
+  await przeszukaj(G, co.schowek, co.kafel, p);
+  assert.equal(G.plecak.kula, 2); assert.ok(p.teksty.some(t => t.includes('KULFOKULA ×2')));
+  await przeszukaj(G, co.schowek, co.kafel, p);
+  assert.equal(G.plecak.kula, 2, 'drugi raz nic nie ma');
+  const { G: po } = napraw(JSON.parse(JSON.stringify(G)));
+  await przeszukaj(po, co.schowek, co.kafel, port());
+  assert.equal(po.plecak.kula, 2, 'po wczytaniu zapisu schowek dalej pusty');
+  assert.equal(ileZnalezionych(nowyStan('TYMEK')), 0);
+  G.x = 2; assert.equal(coPrzedGraczem(G).typ, 'kafel', 'sąsiednia szafa jest zwykła');
+});
+
+test('Schowki: stary zapis bez schowków działa, gracz stoi tam, gdzie stał', () => {
+  const G = nowyStan('TYMEK'); G.mapa = 'droga'; G.x = 12; G.y = 3; G.flagi = { starter: 'zarus', czempion: 1 };
+  const r = napraw(JSON.parse(JSON.stringify(G)));
+  assert.deepEqual([r.G.mapa, r.G.x, r.G.y], ['droga', 12, 3]); assert.equal(r.uwagi.length, 0); assert.equal(ileZnalezionych(r.G), 0);
+});
+
+test('Schowki: wszystkie da się zebrać, monety trafiają do KD, za komplet jedna ZŁOTA KULA', async () => {
+  const G = nowyStan('FRANEK'), p = port(), kd0 = G.kd; let kd = 0;
+  for (const [mapa, l] of Object.entries(SCHOWKI)) for (const [k, s] of Object.entries(l)) {
+    assert.equal(G.plecak.zlotakula || 0, 0);
+    const [x, y] = k.split(',').map(Number); await przeszukaj(G, s, MAPY[mapa].kafle[y][x], p); kd += s.kd || 0;
+  }
+  assert.equal(ileZnalezionych(G), ILE_SCHOWKOW); assert.equal(G.kd, kd0 + kd); assert.equal(G.plecak.zlotakula, 1);
+  assert.ok(p.teksty.every(t => t && !t.includes('undefined')));
+});

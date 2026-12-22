@@ -6,11 +6,13 @@
 //  • każde przejście ląduje na polu, po którym da się chodzić, i ma drogę powrotną
 //  • postacie i skrzynie stoją na mapie, w dobrym miejscu
 //  • z pola startowego da się dojść do każdego przejścia, NPC, skrzyni i tabliczki
+//  • schowki leżą na szafach, kamieniach, drzewach…, mają inne id i da się przed nimi stanąć
 //  • każdy Kulfon z etapu da się zdobyć (starter, dzika trawa albo ewolucja)
 // Kończy się kodem 1 przy pierwszym błędzie listy (żeby test w CI był czerwony).
 // =====================================================================
 import { MAPY, SOLIDNE, START, DOM } from '../src/dane/mapy.js';
-import { GATUNKI, RUCHY } from '../src/dane/kulfony.js';
+import { GATUNKI, RUCHY, PRZEDMIOTY } from '../src/dane/kulfony.js';
+import { SCHOWKI, GDZIE, PUSTE } from '../src/dane/schowki.js';
 import { TPL } from '../src/dane/szablony.js';
 import { STARTERY, PREZENTY_FABULY, JESZCZE_NIEDOSTEPNE } from '../src/logika/fabula-dane.js';
 
@@ -88,6 +90,21 @@ for (const [id, m] of Object.entries(MAPY)) {
 }
 ok(odw.has(DOM.mapa + ':' + DOM.x + ',' + DOM.y), 'pole DOM (powrót po przegranej) jest nieosiągalne');
 
+// schowki z ukrytymi przedmiotami – gracz musi stanąć tuż obok (nie przez ladę)
+const idSchowkow = new Set();
+for (const [id, l] of Object.entries(SCHOWKI)) {
+  const m = MAPY[id]; ok(m, `schowki: nie ma mapy ${id}`); if (!m) continue;
+  for (const [k, s] of Object.entries(l)) {
+    const [x, y] = k.split(',').map(Number), c = kafel(m, x, y);
+    ok(GDZIE[c] && PUSTE[c] && SOLIDNE.has(c), `${id}: schowek ${s.id} leży na złym kaflu "${c}" (${k})`);
+    ok(!idSchowkow.has(s.id), `${id}: powtórzone id schowka ${s.id}`); idSchowkow.add(s.id);
+    ok(s.kd > 0 || (PRZEDMIOTY[s.przedmiot] && s.ile > 0), `${id}: schowek ${s.id} ma złą zawartość`);
+    ok(!m.tabliczki[k] && !m.skrzynie[k], `${id}: schowek ${s.id} zasłania tabliczka albo skrzynia`);
+    ok(c !== 'R' || odw.has(id + ':' + x + ',' + (y + 1)), `${id}: szczeliny schowka ${s.id} nie widać (skała musi mieć wolne pole od dołu)`);
+    ok(Object.values(DIR).some(([dx, dy]) => odw.has(id + ':' + (x + dx) + ',' + (y + dy))), `${id}: nie da się stanąć przed schowkiem ${s.id} (${k})`);
+  }
+}
+
 // czy każdy Kulfon da się zdobyć
 const zdobywalne = new Set([...STARTERY, ...PREZENTY_FABULY, ...JESZCZE_NIEDOSTEPNE]);
 for (const m of Object.values(MAPY)) { if (m.spotkania) for (const [g] of m.spotkania.lista) zdobywalne.add(g); for (const n of m.npc) if (n.legenda) zdobywalne.add(n.legenda[0]); }
@@ -103,4 +120,4 @@ for (const [g, d] of Object.entries(GATUNKI)) {
 // tymczasowe mapy (regaty) są osiągane skryptem – nie liczymy ich do „nieosiągalnych”
 const pola = odw.size;
 if (bledy.length) { console.error('WALIDATOR MAP: ' + bledy.length + ' błędów'); for (const b of bledy) console.error(' ✗ ' + b); process.exit(1); }
-console.log(`WALIDATOR MAP: OK – ${Object.keys(MAPY).length} map, ${pola} osiągalnych pól, ${Object.keys(GATUNKI).length} Kulfonów do zdobycia.`);
+console.log(`WALIDATOR MAP: OK – ${Object.keys(MAPY).length} map, ${pola} osiągalnych pól, ${Object.keys(GATUNKI).length} Kulfonów do zdobycia, ${idSchowkow.size} schowków.`);
