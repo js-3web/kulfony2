@@ -993,7 +993,7 @@ async function walkaDruzyny(opt, P) {
     mow: t => { wyslij('mow', { t }); return port.mow(t); },
     anim: (a, d = {}) => {
       if (a === 'start') Wref = d;
-      const x = a === 'start' ? { dwa: true } : { strona: d.strona, cel: d.cel, typ: d.typ, e: d.e, w_gore: d.w_gore, doId: d.doId, m: migawka(d.m), potrzasniecia: d.potrzasniecia, zlapany: d.zlapany };
+      const x = a === 'start' ? { dwa: true } : { strona: d.strona, cel: d.cel, ruch: d.ruch, chybil: d.chybil, typ: d.typ, moc: d.moc, e: d.e, kryt: d.kryt, w_gore: d.w_gore, doId: d.doId, m: migawka(d.m), potrzasniecia: d.potrzasniecia, zlapany: d.zlapany };
       wyslij('anim', { a, d: x });
       return port.anim(a, d);
     }
@@ -1040,7 +1040,7 @@ async function wyzwijNaPojedynek(o) {
     mow: t => { wyslijB('mow', { t }); return port.mow(t); },
     anim: (a, d = {}) => {
       if (a === 'start') Wref = d;
-      wyslijB('anim', { a, d: a === 'start' ? {} : { strona: d.strona, cel: d.cel, typ: d.typ, e: d.e, w_gore: d.w_gore, moc: d.moc, kryt: d.kryt, m: migawka(d.m) } });
+      wyslijB('anim', { a, d: a === 'start' ? {} : { strona: d.strona, cel: d.cel, ruch: d.ruch, chybil: d.chybil, typ: d.typ, e: d.e, w_gore: d.w_gore, moc: d.moc, kryt: d.kryt, m: migawka(d.m) } });
       return port.anim(a, d);
     } };
   const akcjaOk = (a, m) => a && ((a.t === 'ruch' && Number.isInteger(a.i) && a.i >= -1 && a.i < m.ruchy.length) || (a.t === 'zmiana' && Number.isInteger(a.i)) || a.t === 'poddaj') ? a : null;

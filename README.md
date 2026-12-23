@@ -86,7 +86,7 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 ## Etap 12 – nowe Kulfony i efekty walki (2.12)
 - **113 Kulfonów** (było 63): 50 nowych w tej samej strukturze – 5 linii z trzema formami (np. BZYCZEK → TRZMIELOT → ULOWIEC, SMOCZĄTKO → SMOKUN → SMOKOWŁADCA), 13 linii z dwiema formami i 9 Kulfonów bez ewolucji. Każda mapa z wysoką trawą ma 2–6 nowych gatunków, dopasowanych poziomem do krainy (`src/dane/kulfony-nowe.js`).
 - **Ewolucje widać od razu**: forma 2 jest o 20% większa, forma 3 o 40%, legendy o 45%. Formy 2 i 3 dostają ozdobę na głowie (rogi, koronę, płomień, kolce, czułki, liście, płetwę albo czub) – liczoną automatycznie z rysunku formy 1 (`ozdob()` w `src/dane/szablony.js`).
-- **Efekty walki według typu** (`src/grafika/efekty.js`): ogień, woda, liście, wiatr, rój, kamienie, wstrząsy, lód, mrok, gwiazdki wróżki, smoczy promień; mocne ruchy (moc ≥ 70) mają więcej cząstek, błysk i trzęsienie, a najmocniejszy ruch w każdym typie – wielkie widowisko (patrz „Ruchy popisowe”). Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
+- **Efekty walki** (`src/grafika/efekty.js`): od wersji 2.19 każdy ruch ma własną animację (patrz „Animacje ataków”). Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
 - KULFODEKS liczy teraz 113. Kto już dostał ZŁOTE KULE za 63, może je zdobyć **jeszcze raz** za komplet 113 (profesor mówi o nowych Kulfonach).
 
 ## Etap 13 – zagadka z CHRUMASEM i towarzysz (2.13)
@@ -131,10 +131,16 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - **POJEDYNEK:** Spacja przy bracie → POJEDYNEK. Brat musi przyjąć wyzwanie (TAK, WALCZĘ!). Walka 1 na 1 drużyna na drużynę, każdy u siebie wybiera ruchy. To **sparing**: walczą kopie drużyn wyleczone do pełna, bez przedmiotów, PD i KD – po walce każdy ma Kulfony dokładnie takie jak przed nią, a przegrany nie wraca do domu. W menu jest też PODDAJ SIĘ. Logika: `src/logika/pojedynek.js`.
 - Test: `node tests/e2e-walki-online.mjs` (dwie karty: trawa 2 na 2 z łapaniem KULFOKULĄ + pojedynek).
 
+## Animacje ataków – każdy ruch pokazuje to, co ma w nazwie (2.19)
+- DRAPNIĘCIE = doskok, machnięcie łapą i ślady pazurów na przeciwniku; BĄBELKI = chmara baniek, które pękają na przeciwniku; FALA WODY = ściana wody z grzywą piany tocząca się na przeciwnika; SZCZEK = „HAU!” i kręgi dźwięku – i tak każdy ruch z `RUCHY`.
+- Skąd gra wie, co narysować: walka (`src/logika/walka.js`, `walka2.js`) wysyła do grafiki `port.anim('atak', { ruch, chybil, … })`, a `src/grafika/ataki.js` ma pod nazwą ruchu (np. `babelki`) funkcję, która go rysuje. Najmocniejsze ruchy są w `popisowe.js`.
+- **Pudło widać**: o trafieniu decyduje los jeszcze przed animacją, więc przy pudle przeciwnik uskakuje w bok.
+- **Nowy ruch = nowa funkcja w `ataki.js`** pod tym samym kluczem co w `RUCHY`. Pilnuje tego test „KAŻDY ruch ma własną animację” – bez niej test nie przejdzie. Ruch bez animacji (np. od brata z nowszą wersją gry) dostaje zastępczą według typu.
+
 ## Ruchy popisowe – wielkie animacje
 - Najmocniejszy ruch każdego typu ma własne widowisko: RZEKA LAWY (ocean ognia), WIELKA FALA, SŁONECZNY PROMIEŃ, SMOCZY ODDECH, NURKOWANIE Z NIEBA (tornado), ZAMIEĆ, TRZĘSIENIE ZIEMI, LAWINA KAMIENI, WILCZY PAZUREK, CZAR GWIAZD, RÓJ, HIPERSZARŻA. Do tego najazd kamery, zmiana światła i dźwięk.
-- Który ruch jest popisowy, wynika z danych: `czyPopisowy(typ, moc)` w `src/dane/kulfony.js` = największa moc w typie. Dodasz mocniejszy ruch – on przejmie animację.
-- Nowe widowisko dopisuje się w `POKAZY` w `src/grafika/popisowe.js`. Klocki rysowane są od nowa co klatkę w dwóch siatkach (2 wywołania rysowania), więc po ataku nic nie zostaje w pamięci. Bez szybkiego migotania ekranu.
+- Który ruch jest popisowy, wynika z danych: `czyPopisowy(typ, moc)` w `src/dane/kulfony.js` = największa moc w typie. Od tego zależy dźwięk; samą animację trzeba dopisać dla nowego ruchu osobno.
+- Nowe widowisko dopisuje się w `WIELKIE` (klucz = nazwa ruchu) w `src/grafika/popisowe.js`. Klocki rysowane są od nowa co klatkę w dwóch siatkach (2 wywołania rysowania), więc po ataku nic nie zostaje w pamięci. Bez szybkiego migotania ekranu.
 
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
@@ -157,6 +163,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/logika/` | **zasady gry bez rysowania**: walka, statystyki, zapis, świat (kolizje, trenerzy, trawa), fabuła |
 | `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
+| `src/grafika/ataki.js`, `src/grafika/pomoc3d.js` | animacje zwykłych ataków, po jednej na ruch (ślady pazurów, bąbelki, fala…) i wspólne obliczenia |
 | `src/grafika/popisowe.js` | wielkie animacje najmocniejszych ruchów każdego typu (ocean ognia, wielka fala, głowa smoka…) |
 | `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi albo dwóm dzikim) – sama logika, testowana w Node |
@@ -205,7 +212,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Nowa mapa „na zewnątrz” = jeden wpis w `UKLAD` w `src/logika/mapa-swiata.js` (test w `tests/logika.test.mjs` pilnuje, żeby żadnej nie zabrakło).
 - `tests/e2e-mapa.mjs` – mapa w przeglądarce: początek gry, odkrywanie nowych miejsc, gwiazdka w budynku, połowa gry, zapis.
 
-## Lista zmian po aktualizacji (2.18.0)
+## Lista zmian po aktualizacji (od 2.18.0)
 - Przy pierwszym uruchomieniu po aktualizacji każdy gracz widzi raz okno **CO NOWEGO?** z listą zmian. Kto przez kilka aktualizacji nie grał, dostaje wszystkie, które go ominęły (najwyżej 3 najnowsze). Nowy gracz (NOWA GRA) listy nie widzi – dla niego wszystko jest nowe.
 - Listę można obejrzeć jeszcze raz: START → OPCJE → CO NOWEGO?
 - To, co gracz już widział, pamięta jego zapis gry (`G.zmiany`), więc w grze online lista nie wyskoczy drugi raz na innym komputerze.
