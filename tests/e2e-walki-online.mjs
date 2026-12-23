@@ -84,6 +84,10 @@ await F.krok('right', 1);
 for (let i = 0; i < 40 && !(await F.strona.evaluate(() => window.KULFONY2.scena === 'walka')); i++) await F.czekaj(200);
 await F.czekaj(2500); await T.strona.bringToFront(); await T.czekaj(1500);
 ok(await F.strona.evaluate(() => window.KULFONY2.scena === 'walka') && await T.strona.evaluate(() => window.KULFONY2.scena === 'walka'), 'krok w trawie → obaj bracia na arenie');
+for (const g of [F, T]) await g.strona.evaluate(() => {   // podsłuch: jakie ataki każdy z braci widzi na swojej arenie
+  const s = window.KULFONY2.scena3d, org = s.polecenie; window.__ataki = [];
+  s.polecenie = (typ, d) => { if (typ === 'atak') window.__ataki.push([d.strona, d.cel, d.ruch, d.moc, !!d.chybil].join(' ')); return org(typ, d); };
+});
 const tekst = g => g.strona.evaluate(() => document.body.innerText);
 let tF = await tekst(F);
 ok(/Dwa dzikie Kulfony wyskakują z trawy/.test(tF), 'tekst: dwa dzikie Kulfony wyskakują z trawy');
@@ -109,6 +113,9 @@ for (let i = 0; i < 400; i++) {
   const g = i % 2 ? F : T;
   await g.strona.bringToFront(); await g.strona.keyboard.press('Space'); await g.czekaj(150);
 }
+const [atF, atT0] = await Promise.all([F, T].map(g => g.strona.evaluate(() => window.__ataki)));
+const atT = atT0.map(a => a.split(' ').map(x => ({ p: 'p2', p2: 'p' })[x] || x).join(' '));   // każdy z braci ma swojego Kulfona na miejscu „p”, a brata na „p2”
+ok(atF.length > 0 && atF.every(a => !a.includes('undefined')) && atF.join() === atT.join(), 'obaj bracia widzą te same ataki (' + atF.join(', ') + (atF.join() === atT.join() ? '' : ' | TYMEK: ' + atT.join(', ')) + ')');
 ok(widacDwoch, 'pasek PŻ obu dzikich Kulfonów widoczny');
 ok(rzucil, 'TYMEK rzucił KULFOKULĘ');
 const dT = await T.strona.evaluate(() => { const G = window.KULFONY2.G; return { dr: G.druzyna.map(m => m.id + ':' + m.lvl), kula: G.plecak.kula, pd: G.druzyna[0].pd }; });
@@ -140,6 +147,7 @@ for (; i < 900; i++) {
   if (!hudT) hudT = await T.strona.evaluate(() => { const r = s => document.getElementById('hud-' + s); if (getComputedStyle(r('p')).visibility !== 'visible' || getComputedStyle(r('e')).visibility !== 'visible') return null; return ['p', 'e'].map(s => r(s).querySelector('.hud-nazwa').textContent + ' ' + r(s).querySelector('.hud-lvl').textContent); });
   if (hudT && !zrzutPoj) { zrzutPoj = true; await T.strona.bringToFront(); await T.czekaj(400); await T.strona.screenshot({ path: path.join(ZRZUTY, '44-pojedynek-tymek.png') }); }
   const t = await tekst(F); if (/wygrywa pojedynek/.test(t)) wynikPoj = t.match(/(\S+) wygrywa pojedynek/)[1];
+  if (wynikPoj && await F.strona.evaluate(() => window.KULFONY2.scena === 'swiat') && await T.strona.evaluate(() => window.KULFONY2.scena === 'swiat')) break;   // koniec od razu – kolejna spacja przy bracie otworzyłaby nowe wyzwanie
   const g = i % 2 ? F : T;
   await g.strona.bringToFront(); await g.strona.keyboard.press('Space'); await g.czekaj(150);
 }

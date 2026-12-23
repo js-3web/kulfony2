@@ -58,7 +58,7 @@ function gracz(strona) {
 // podsłuch poleceń dla sceny: zapisujemy każdy atak i to, ile trwał
 const podsluch = g => g.strona.evaluate(() => {
   const s = window.KULFONY2.scena3d, org = s.polecenie; window.__ataki = [];
-  s.polecenie = async (typ, d) => { const t0 = performance.now(), r = await org(typ, d); if (typ === 'atak') window.__ataki.push({ typ: d.typ, moc: d.moc, strona: d.strona, ms: Math.round(performance.now() - t0) }); return r; };
+  s.polecenie = async (typ, d) => { const t0 = performance.now(), r = await org(typ, d); if (typ === 'atak') window.__ataki.push({ ruch: d.ruch, chybil: d.chybil, typ: d.typ, moc: d.moc, strona: d.strona, ms: Math.round(performance.now() - t0) }); return r; };
 });
 const ataki = g => g.strona.evaluate(() => window.__ataki.splice(0));
 const druzyna = (g, id, lvl, ruch) => g.strona.evaluate(([id, lvl, ruch]) => { const K = window.KULFONY2; K.G.druzyna = []; K.dodajKulfona(id, lvl); K.G.druzyna[0].ruchy = [{ ...K.G.druzyna[0].ruchy[0], id: ruch, pp: 5 }]; K.G.flagi.pokonany_marek = K.G.flagi.pokonany_zosia = 1; }, [id, lvl, ruch]);
@@ -75,7 +75,7 @@ await F.krok('right', 1);
 for (let i = 0; i < 40 && await scena(F) !== 'walka'; i++) await F.czekaj(200);
 ok(await scena(F) === 'walka', 'walka z dzikim Kulfonem w trawie');
 await F.klikajA(200);
-const solo = await ataki(F), smok = solo.find(a => a.typ === 'SMOK');
+const solo = await ataki(F), smok = solo.find(a => a.ruch === 'oddech');
 ok(smok && smok.moc === 95 && smok.ms > 1500, 'SMOCZY ODDECH pokazuje wielką animację (' + JSON.stringify(smok) + ')');
 ok(await scena(F) === 'swiat', 'po walce FRANEK wraca do świata');
 
@@ -94,8 +94,8 @@ for (let i = 0; i < 300; i++) {
   if (i > 3 && await scena(F) === 'swiat' && await scena(T) === 'swiat') break;   // koniec od razu – kolejna spacja przy bracie otworzyłaby nowe wyzwanie
   const g = i % 2 ? F : T; await g.strona.bringToFront(); await g.strona.keyboard.press('Space'); await g.czekaj(150);
 }
-const aF = await ataki(F), aT = await ataki(T), opis = l => l.map(a => a.typ + ' ' + a.moc).join(', ');
-ok(aF.some(a => a.typ === 'OGIEŃ' && a.moc === 95 && a.strona === 'p') && aF.some(a => a.typ === 'LATAJĄCY' && a.moc === 90 && a.strona === 'e') && aF.every(a => a.ms > 1500), 'FRANEK widzi swoją RZEKĘ LAWY i NURKOWANIE TYMKA (' + opis(aF) + ')');
+const aF = await ataki(F), aT = await ataki(T), opis = l => l.map(a => a.ruch + ' ' + a.moc + (a.chybil ? ' (pudło)' : '')).join(', ');
+ok(aF.some(a => a.ruch === 'lawa' && a.moc === 95 && a.strona === 'p') && aF.some(a => a.ruch === 'nurkowanie' && a.moc === 90 && a.strona === 'e') && aF.every(a => a.ms > 1500), 'FRANEK widzi swoją RZEKĘ LAWY i NURKOWANIE TYMKA (' + opis(aF) + ')');
 ok(opis(aF) === opis(aT) && aT.every(a => a.ms > 1500), 'TYMEK widzi dokładnie te same wielkie animacje (' + opis(aT) + ')');
 ok(aF.every((a, i) => aT[i] && a.strona !== aT[i].strona), 'u TYMKA strony są zamienione (jego Kulfon stoi z przodu)');
 await F.czekaj(1200);

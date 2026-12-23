@@ -14,6 +14,11 @@ export const ZMIANY = [
     ['👻', 'UPIORNE LEGOWISKO', 'Na SZLAKU NADMORSKIM ktoś przed czymś ucieka… Odważysz się sprawdzić, co tam straszy?'],
     ['🐹', 'NOWE ŚWINKI', 'WENGLIN chowa się w lodzie, a WĄSACZ mocno tryka. Złapiesz je, gdy przepędzisz ducha. Weź MARCHEWKI!']
   ] },
+  { wersja: '2.19.0', data: '23.12.2026', zmiany: [
+    ['🐾', 'KAŻDY ATAK WYGLĄDA INACZEJ', 'Drapnięcie zostawia ślady pazurów, bąbelki lecą chmarą, a fala wody pędzi prosto na przeciwnika!'],
+    ['💨', 'WIDAĆ PUDŁO', 'Gdy atak chybi, przeciwnik uskakuje w bok.'],
+    ['👬', 'W DRUŻYNIE TAK SAMO', 'W walce 2 na 2 brat widzi teraz te same wielkie animacje co ty.']
+  ] },
   { wersja: '2.18.0', data: '22.12.2026', zmiany: [
     ['🔥', 'WIELKIE ANIMACJE', 'Najmocniejszy ruch każdego typu wygląda jak w filmie: ocean ognia, ogromna fala, a nawet głowa smoka!'],
     ['➡️', 'WIDAĆ, DOKĄD IŚĆ', 'Ścieżki są wyraźne, a przejścia mają strzałki i nazwy. Zielone lampy = otwarte, czerwone = zamknięte.'],
