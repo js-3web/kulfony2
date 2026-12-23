@@ -234,13 +234,13 @@ export const MAPY_ZARZECZA = {
   nadmorski: {
     nazwa: 'SZLAK NADMORSKI', muzyka: 'droga', niebo: '#a0d8f8', obrzeze: 'R',
     kafle: [
-      'RRRRRRRRRRR=RRRRRRRRRRRRRRRRRRRRRR',
-      'RR,,,,RRRR.=..RRRR,,,,,RRRR...cRRR',
-      'R,,,,,,RRS.=....RR,,,,,,RR......RR',
-      'R,,,,,,....=S.........,,,,.......R',
-      'R..,,......=..K...........,,.....R',
-      'R.......f..=..........f..........R',
-      'R..........=.....................R',
+      'RRRRRRRRRRR=RRRRRRRRRRRR=RRRRRRRRR',
+      'RR,,,,RRRR.=..RRRR,,,,,R=RR...cRRR',
+      'R,,,,,,RRS.=....RR,,,,,,=R......RR',
+      'R,,,,,,....=S.........,,=,.......R',
+      'R..,,......=..K.........=.,,.....R',
+      'R.......f..=..........f.=........R',
+      'R..........=............=........R',
       '==================================',
       'pppppppppppppppppppppppppppppppppp',
       'pppp,,,ppppppppppppppp,,,ppppppppp',
@@ -251,7 +251,10 @@ export const MAPY_ZARZECZA = {
     przejscia: [
       { x: 0, y: 7, kier: 'left', do: 'skalkowo', tx: 25, ty: 8 },
       { x: 33, y: 7, kier: 'right', do: 'portowo', tx: 0, ty: 8 },
-      { x: 11, y: 0, kier: 'up', do: 'chrumasowa_sciezka', tx: 6, ty: 15 }],   // 2.13: odnoga do Legowiska Chrumasów
+      { x: 11, y: 0, kier: 'up', do: 'chrumasowa_sciezka', tx: 6, ty: 15 },   // 2.13: odnoga do Legowiska Chrumasów
+      // 2.20: ścieżka do upiornego legowiska – niewidoczna, dopóki KAMILEK o niej nie powie
+      { x: 24, y: 0, kier: 'up', do: 'upiorne', tx: 8, ty: 13, wymaga: 'kamilek', ukryte: true, bez: ['Gęste krzaki i skały. Tędy nie przejdziesz.'], strzalki: [[24, 6], [24, 3]] }],
+    zmiany: [{ bez: 'kamilek', kafle: { '24,0': 'R', '24,1': 'R', '24,2': 'R', '24,3': ',', '24,4': '.', '24,5': '.', '24,6': '.' } }],
     tabliczki: { '12,3': ['SZLAK NADMORSKI', '← SKAŁKOWO        PORTOWO →', 'Nie zostawiaj frytek bez opieki. MEWKI patrzą.'],
       '9,2': ['↑ LEGOWISKO CHRUMASÓW', 'Chrumasy śpią prawie cały dzień. Obudzi je tylko zapach ich ULUBIONEGO JEDZENIA.'] },
     skrzynie: { '30,1': { flaga: 'skrzynia_nadmorski', przedmiot: 'mikstura', ile: 3 } },

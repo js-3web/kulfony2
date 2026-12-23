@@ -67,7 +67,13 @@ export const NOWE_GATUNKI_212 = {
   balwanek: G(112, 'BAŁWANEK', 'LÓD', [70, 60, 70, 48], 80, 150, 'balwan', ['#f8f8ff', '#303040', '#202020', '#f08020'], [[1, 'szron'], [1, 'hartowanie'], [38, 'sopel'], [42, 'lawina']], 'Ożył, gdy dzieci z Mroźnicy dały mu marchewkowy nos.'),
   wichrzyk: G(113, 'WICHRZYK', 'LATAJĄCY', [62, 70, 58, 100], 90, 120, 'duszek', ['#e0f0ff', '#a0c0e0', '#ffffff'], [[1, 'skrzydlo'], [1, 'pisk'], [43, 'nurkowanie'], [47, 'czar']], 'Mały wiatr, który się zgubił. Gwiżdże między szczytami.'),
   // 2.13 – żyje tylko w Legowisku Chrumasów. Bez MARCHEWKI ucieka z walki (walka.js).
-  chrumas: { przysmak: 'marchewka', ...G(114, 'CHRUMAS', 'NORMALNY', [82, 50, 62, 28], 70, 120, 'swinka', ['#c88a4a', '#f8f0e0', '#f0a0a0'], [[1, 'szarza'], [1, 'pisk'], [18, 'hartowanie'], [22, 'ugryzienie']], 'Otyła świnka morska. Śpi całymi dniami – budzi ją tylko zapach marchewki.') }
+  chrumas: { przysmak: 'marchewka', ...G(114, 'CHRUMAS', 'NORMALNY', [82, 50, 62, 28], 70, 120, 'swinka', ['#c88a4a', '#f8f0e0', '#f0a0a0'], [[1, 'szarza'], [1, 'pisk'], [18, 'hartowanie'], [22, 'ugryzienie']], 'Otyła świnka morska. Śpi całymi dniami – budzi ją tylko zapach marchewki.') },
+  // ---- 2.20: świnki z LEGOWISKA UPIORNEJ ŚWINKI (src/dane/mapy-upiorne.js) ----
+  // Ruch domyślny stoi na KOŃCU listy, bo Kulfon zna 4 ostatnie ruchy z listy – dzięki temu ma go zawsze.
+  wenglin: { przysmak: 'marchewka', ...G(115, 'WENGLIN', 'NORMALNY', [66, 58, 60, 46], 78, 110, 'swinka_lata', ['#24242c', '#34343e', '#50505c'], [[1, 'szarza'], [1, 'pisk'], [22, 'ugryzienie'], [30, 'tupniecie'], [1, 'zamrozenie']], 'Świnka czarna jak węgiel, tylko przy pyszczku ma białą plamkę. Gdy się boi, chowa się w bryle lodu.') },
+  wasacz: { przysmak: 'marchewka', ...G(116, 'WĄSACZ', 'NORMALNY', [70, 66, 54, 50], 82, 100, 'swinka_wasy', ['#d89048', '#f8ecd8', '#f0a0a0', '#4a2814'], [[1, 'szarza'], [1, 'warkniecie'], [22, 'ugryzienie'], [34, 'hiperszarza'], [1, 'trykanie']], 'Ma wąsy jak wujek na weselu. Trykaniem potrafi porządnie nastraszyć.') },
+  // Duch – boss, którego nie da się złapać, więc nie liczy się do KULFODEKSU (patrz ZLAPALNE w kulfony.js)
+  pysiek: { duch: true, ...G(117, 'PYSIEK', 'MROK', [92, 56, 60, 58], 150, 3, 'swinka', ['#dce8ff', '#ffffff', '#a8c0f0'], [[1, 'pisk'], [1, 'cien'], [1, 'szron'], [1, 'upiorny_pisk']], 'Duch świnki morskiej. Straszył, bo od lat nikt nie przyniósł mu marchewki.') }
 };
 
 // Ozdoby form 2 i 3 – gdy nie ma wpisu, ozdobę dobiera typ (kulfony.js)

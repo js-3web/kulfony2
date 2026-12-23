@@ -127,6 +127,9 @@ TPL.gniazdo = ['................', '................', '................', '....
 TPL.gniazdo_puste = TPL.gniazdo.map(r => r.replace(/[cd]/g, '.'));   // to samo gniazdo bez peleryny
 // ten sam CHRUMAS, ale śpi – zamknięte oczy (kreski)
 TPL.swinka_spi = TPL.swinka.map((r, i) => i === 7 ? 'kaaaaaaaaaaaaaak' : i === 8 ? 'kakkkaaaaaakkkak' : r);
+// WENGLIN (2.20) – ta sama świnka z małą białą plamką z boku pyszczka; WĄSACZ – z sumiastymi wąsami (kolor d)
+TPL.swinka_lata = TPL.swinka.map((r, i) => i === 9 ? 'kaaaaaakkwwaaaak' : i === 10 ? 'kccaaabbwwwaacck' : i === 11 ? 'kaabbbbbbwwbbaak' : r);
+TPL.swinka_wasy = TPL.swinka.map((r, i) => i === 9 ? 'kdaaaaakkaaaaadk' : i === 10 ? 'kddaddddddddaddk' : i === 11 ? 'kaddddbbbbddddak' : r);
 
 export function ozdob(wzor, rodzaj, forma, kolor = 'c') {
   const R = wzor.map(r => [...r.padEnd(16, '.').slice(0, 16)]), W = 16, c = kolor;

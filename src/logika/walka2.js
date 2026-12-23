@@ -15,7 +15,7 @@
 // =====================================================================
 import { GATUNKI, RUCHY, PRZEDMIOTY, skutecznosc } from '../dane/kulfony.js';
 import { stworzKulfona, rnd, losInt, pdZaWygrana, dodajPD, wylecz } from './kulfon.js';
-import { obrazenia, nauczRuchu, sprawdzEwolucje, czyKryt, przytulas, przytulony, szansaZlapania } from './walka.js';
+import { obrazenia, nauczRuchu, sprawdzEwolucje, czyKryt, przytulas, przytulony, szansaZlapania, pierwszenstwo, schowajSie, zaslonietyLodem, przestrasz } from './walka.js';
 
 export const STRONY_P = ['p', 'p2'], STRONY_E = ['e', 'e2'];
 const PRZECIW = { p: 'e', p2: 'e2', e: 'p', e2: 'p2' };
@@ -109,7 +109,7 @@ async function petla(W, port) {
     const kolejka = [];
     for (const s of st) if (akcje[s].t === 'ruch') kolejka.push({ s, i: akcje[s].i, cel: akcje[s].cel, m: W.sloty[s] });
     for (const s of zywe(W, STRONY_E)) { const p = zywe(W, STRONY_P); if (p.length) kolejka.push({ s, i: ruchWroga(W.sloty[s]), cel: p[losInt(0, p.length - 1)], m: W.sloty[s] }); }
-    kolejka.sort((a, b) => (b.m.szyb - a.m.szyb) || (rnd() - 0.5));
+    kolejka.sort((a, b) => (pierwszenstwo(b.m, b.i) - pierwszenstwo(a.m, a.i)) || (b.m.szyb - a.m.szyb) || (rnd() - 0.5));
     for (const k of kolejka) {
       if (W.sloty[k.s] !== k.m || k.m.pz <= 0) continue;        // ten Kulfon już zemdlał albo zszedł
       const cel = celDla(W, k.s, k.cel); if (!cel) continue;
@@ -169,6 +169,8 @@ export async function atak(W, s, sD, idx, port) {   // używa też pojedynek.js
   const chybil = rnd() * 100 >= r.cel;   // losujemy PRZED animacją, żeby było widać, że przeciwnik uskoczył
   await port.anim('atak', { strona: s, cel: sD, ruch: idRuchu, typ: r.typ, moc: r.moc, chybil });
   if (chybil) { await port.mow('Ale chybił!'); return; }
+  if (r.schowaj) return schowajSie(W, s, A, port);
+  if (!r.naSiebie && await zaslonietyLodem(W, sD, D, port)) return;
   if (r.przytul) return przytulas(W, s, sD, D, port);
   if (!r.moc) {
     const [stat, zm] = r.efekt, kto = r.naSiebie ? s : sD, st = W.st[kto], ofiara = r.naSiebie ? A : D;
@@ -187,6 +189,7 @@ export async function atak(W, s, sD, idx, port) {   // używa też pojedynek.js
   await port.anim('pz', { strona: sD });
   if (kryt) await port.mow('Trafienie krytyczne!');
   if (e > 1) await port.mow('To bardzo skuteczne!'); else if (e < 1) await port.mow('To niezbyt skuteczne...');
+  await przestrasz(W, sD, D, r, port);
 }
 
 // Po każdym ataku: kto zemdlał? Zwraca 'wygrana' / 'przegrana' albo null (walka trwa)
@@ -256,7 +259,7 @@ export async function menuWalki2(G, m, cele, port, imie = '', dzicy = false) {
     if (c === 0) {
       if (m.ruchy.every(r => r.pp <= 0)) { await port.mow(m.nazwa + ' nie ma już siły na ruchy! Atakuje z rozpędu!'); return { t: 'ruch', i: -1, cel: cele[0] && cele[0].s }; }
       const k = await port.wybierz(m.ruchy.map(r => RUCHY[r.id].nazwa + '  ' + r.pp + '/' + RUCHY[r.id].pp), { tytul: 'Który ruch?', kolumny: 2,
-        info: i => { const r = RUCHY[m.ruchy[i].id]; if (r.przytul) return r.typ + ' · przeciwnik nie może się ruszyć 1–2 tury'; if (!r.moc) return r.typ + ' · zmienia ' + NAZWA_STAT[r.efekt[0]]; return r.typ + ' · moc ' + r.moc; } });
+        info: i => { const r = RUCHY[m.ruchy[i].id]; if (r.przytul) return r.typ + ' · przeciwnik nie może się ruszyć 1–2 tury'; if (r.schowaj) return r.typ + ' · chowa się: do końca tury nic go nie zrani'; if (!r.moc) return r.typ + ' · zmienia ' + NAZWA_STAT[r.efekt[0]]; return r.typ + ' · moc ' + r.moc; } });
       if (k < 0) continue;
       if (m.ruchy[k].pp <= 0) { await port.mow('Brak PP na ten ruch!'); continue; }
       const r = RUCHY[m.ruchy[k].id];

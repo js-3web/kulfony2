@@ -123,7 +123,9 @@ export function liniaEwolucji(id) {
   const l = [p]; while (GATUNKI[l[l.length - 1]].ewo) l.push(GATUNKI[l[l.length - 1]].ewo[1]);
   return l;
 }
-DEKS.splice(0, DEKS.length, ...Object.keys(GATUNKI).sort((a, b) => GATUNKI[a].nr - GATUNKI[b].nr));
+// Kulfony, które da się złapać (bez duchów, np. PYŚKA) – tylko one są w KULFODEKSIE i na liście prezentów taty.
+export const ZLAPALNE = Object.keys(GATUNKI).filter(id => !GATUNKI[id].duch);
+DEKS.splice(0, DEKS.length, ...[...ZLAPALNE].sort((a, b) => GATUNKI[a].nr - GATUNKI[b].nr));
 // Ruch POPISOWY = najmocniejszy w swoim typie (np. OGIEŃ: RZEKA LAWY). Liczymy z danych, więc gdy kiedyś
 // dodamy mocniejszy ruch, to on przejmie wielką animację (src/grafika/popisowe.js) bez zmian w grafice.
 const najwiecejMocy = {};

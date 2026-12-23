@@ -26,6 +26,7 @@ import { MAPY_R7 } from './mapy-rozdz7.js';
 import { MAPY_R8 } from './mapy-rozdz8.js';
 import { MAPY_R9 } from './mapy-rozdz9.js';
 import { MAPY_CHRUMASY } from './mapy-chrumasy.js';
+import { MAPY_UPIORNE } from './mapy-upiorne.js';
 export const PRZEZ_LADE = new Set(['k', 't']);   // przez ladę i stół da się rozmawiać
 
 // Wygląd postaci: [skóra, koszulka, czapka/włosy, spodnie, buty/włosy z boku]
@@ -40,6 +41,7 @@ export const WYGLAD = {
   jacek: ['#e8b890', '#4070a0', '#e0a020', '#303848', '#5a3a20'],
   chlopiec: ['#f8c8a0', '#50b050', '#3080e0', '#404040', '#583818'],
   dziewczynka: ['#f8c8a0', '#f080b0', '#f8d040', '#3050a0', '#e8a030'],
+  kamilek: ['#f8d0b0', '#f0c030', '#40a0e0', '#3a4a70', '#a06030'],
   rybak: ['#f0b890', '#406080', '#e0c060', '#304050', '#808080'],
   dziadek: ['#f0b890', '#907060', '#e0e0e0', '#504030', '#e0e0e0'],
   bartus: ['#f8c8a0', '#e08030', '#e03030', '#404060', '#583818'],
@@ -273,7 +275,7 @@ export const MAPY = {
 };
 
 // --- automatyczne przejścia przez drzwi --------------------------------
-Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5, MAPY_R6, MAPY_R7, MAPY_R8, MAPY_R9, MAPY_CHRUMASY);
+Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5, MAPY_R6, MAPY_R7, MAPY_R8, MAPY_R9, MAPY_CHRUMASY, MAPY_UPIORNE);
 for (const [id, m] of Object.entries(MAPY)) {
   m.id = id; m.h = m.kafle.length; m.w = m.kafle[0].length;
   m.przejscia = m.przejscia || []; m.npc = m.npc || []; m.tabliczki = m.tabliczki || {}; m.skrzynie = m.skrzynie || {};

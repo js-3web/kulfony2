@@ -15,7 +15,7 @@
 import { RUCHY } from '../dane/kulfony.js';
 import { rnd, wylecz } from './kulfon.js';
 import { atak } from './walka2.js';
-import { opisRuchu } from './walka.js';
+import { opisRuchu, pierwszenstwo } from './walka.js';
 
 export const STRONY = ['p', 'e'];
 const PRZECIW = { p: 'e', e: 'p' };
@@ -68,7 +68,7 @@ async function petla(W, port) {
     }
     // 3. ataki w kolejności SZYBKOŚCI
     const kolejka = STRONY.filter(s => akcje[s].t === 'ruch').map(s => ({ s, i: akcje[s].i, m: W.sloty[s] }));
-    kolejka.sort((a, b) => (b.m.szyb - a.m.szyb) || (rnd() - 0.5));
+    kolejka.sort((a, b) => (pierwszenstwo(b.m, b.i) - pierwszenstwo(a.m, a.i)) || (b.m.szyb - a.m.szyb) || (rnd() - 0.5));
     for (const k of kolejka) {
       if (W.sloty[k.s] !== k.m || k.m.pz <= 0) continue;
       const cel = PRZECIW[k.s]; if (!W.sloty[cel] || W.sloty[cel].pz <= 0) continue;

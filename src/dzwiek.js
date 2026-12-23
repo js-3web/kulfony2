@@ -25,6 +25,9 @@ export const PIOSENKI = {
   centrum: { bpm: 120, petla: true, ch: [
     { typ: 'sq', duty: 0.25, vol: 0.38, nuty: mel('C5 E5 G5 E5 | F5 A5 C6 A5 | G5:2 E5:2 | D5:4 | C5 E5 G5 E5 | F5 A5 G5 F5 | E5:2 D5:2 | C5:4') },
     { typ: 'tri', vol: 0.65, nuty: mel('C3:2 G2:2 | F3:2 C3:2 | C3:2 E3:2 | G2:4 | C3:2 G2:2 | F3:2 G3:2 | G2:2 G2:2 | C3:4') }] },
+  duch: { bpm: 84, petla: true, ch: [   // nawiedzone legowisko (2.20): cicho, wolno i trochę strasznie
+    { typ: 'sq', duty: 0.125, vol: 0.26, nuty: mel('E5:2 -:2 | D#5:2 -:2 | E5 G5 F#5 D#5 | E5:4 | C5:2 -:2 | B4:2 -:2 | C5 E5 D#5 B4 | E4:4') },
+    { typ: 'tri', vol: 0.6, nuty: mel('E2:4 | B2:4 | C3:4 | B2:4 | A2:4 | G2:4 | F#2:4 | E2:4') }] },
   // z części 1 (znane chłopcom)
   walka: { bpm: 160, petla: true, ch: [
     { typ: 'sq', duty: 0.5, vol: 0.4, nuty: mel('E5 E5 D5 E5 | G5 E5 D5 B4 | C5 C5 B4 C5 | D5 C5 B4 A4 | E5 E5 D5 E5 | G5 A5 B5 G5 | F#5 E5 D#5 F#5 | E5:4') },

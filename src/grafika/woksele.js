@@ -76,6 +76,10 @@ export function modelKulfona(szablon, pal, rozmiar = 0.72) {
   });
 }
 
+// Duch (PYSIEK, 2.20): ten sam model, ale półprzezroczysty i lekko świecący. Jeden wspólny materiał dla wszystkich duchów.
+const duchMat = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.72, emissive: '#28406a' });
+export function jakDuch(model) { model.material = duchMat; model.castShadow = false; return model; }
+
 // Okrągły cień pod postacią (tani – bez liczenia prawdziwego cienia)
 const cienGeo = new THREE.CircleGeometry(0.32, 20), cienMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false });
 export function cienPod(r = 1) { const m = new THREE.Mesh(cienGeo, cienMat); m.rotation.x = -Math.PI / 2; m.position.y = 0.015; m.scale.setScalar(r); return m; }

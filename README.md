@@ -234,6 +234,18 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Kod: `src/logika/drogi.js` (gdzie droga, dokąd przejście – bez rysowania), `src/grafika/przejscia3d.js` (strzałki, słupki, szyldy), `sciezka()` w `src/grafika/swiat3d.js`. Nowa mapa dostaje to wszystko sama z listy `przejscia`.
 - `tests/e2e-przejscia.mjs` – szlaban i jego otwarcie, szyld tylko z bliska, przejście na drugą mapę, pamięć karty graficznej.
 
+## Legowisko upiornej świnki (2.20.0)
+
+Dodatkowa, nieobowiązkowa plansza przy SZLAKU NADMORSKIM (między Skałkowem a Portowem).
+
+- **KAMILEK.** Na szlaku gra zatrzymuje gracza, podbiega przestraszony chłopiec, ostrzega przed duchem i ucieka. Dopiero wtedy między skałami pokazuje się ścieżka ze strzałkami (flaga `kamilek`, ukryte pola w `zmiany: [{ bez: 'kamilek', … }]`).
+- **Nawiedzona plansza.** CHRUMAS, WENGLIN i WĄSACZ atakują częściej, nie uciekają i nie da się ich łapać ani karmić (nic wtedy nie przepada z plecaka).
+- **WENGLIN – ZAMROŻENIE:** chowa się przed atakami innych i do końca tury nie dostaje obrażeń; nie działa dwa razy pod rząd. **WĄSACZ – TRYKANIE:** mocny atak, w 20% trafień przestrasza (przeciwnik traci odrobinę ATAKU do końca walki).
+- **PYSIEK**, duch świnki: boss na poziomie 21. Nie da się go złapać, więc nie liczy się do KULFODEKSU (lista `ZLAPALNE`). Przegrana nic nie psuje, można wrócić.
+- **Po wygranej** (flaga `pysiek_pokonany`) plansza robi się kolorowa, a świnki łapie się jak CHRUMASA: MARCHEWKA, osłabienie, KULFOKULA. KAMILEK daje 3 marchewki, a potem po jednej, gdy się skończą.
+
+Pliki: `src/dane/mapy-upiorne.js` (mapa), `src/logika/fabula-upiorne.js` (teksty i przebieg), `src/logika/walka.js` (zasady walki). Test: `node tests/e2e-upiorne.mjs`. Każdy z braci ma swoją planszę: gdy jeden pokona PYŚKA, u drugiego nadal straszy.
+
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:
 `python -m http.server 8000` w folderze gry, potem w przeglądarce `http://localhost:8000`.

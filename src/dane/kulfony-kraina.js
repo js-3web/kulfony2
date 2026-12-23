@@ -29,6 +29,7 @@ export const NOWA_SKUTECZNOSC = {
 };
 
 // specjalne: przytul – przeciwnik 1–2 tury nie może się ruszyć (nie dwa razy pod rząd);
+// przestrasz – tyle % szans, że trafiony straci odrobinę ATAKU; schowaj – atakuje się pierwszy i do końca tury nic nie rani
 // wariat – moc ×2, gdy atakujący ma mniej niż 1/3 PŻ; kryt – częstsze trafienie krytyczne (1 na 4)
 export const NOWE_RUCHY = {
   tupniecie: { nazwa: 'TUPNIĘCIE', typ: 'NORMALNY', moc: 65, cel: 100, pp: 20 },
@@ -59,7 +60,11 @@ export const NOWE_RUCHY = {
   przytulas: { nazwa: 'PRZYTULAS', typ: 'WRÓŻKA', moc: 0, cel: 75, pp: 10, przytul: true },
   czar: { nazwa: 'CZAR GWIAZD', typ: 'WRÓŻKA', moc: 85, cel: 90, pp: 10 },
   smoczy: { nazwa: 'SMOCZY PAZUR', typ: 'SMOK', moc: 70, cel: 100, pp: 15 },
-  oddech: { nazwa: 'SMOCZY ODDECH', typ: 'SMOK', moc: 95, cel: 90, pp: 5 }
+  oddech: { nazwa: 'SMOCZY ODDECH', typ: 'SMOK', moc: 95, cel: 90, pp: 5 },
+  // 2.20 – świnki z upiornego legowiska
+  trykanie: { nazwa: 'TRYKANIE', typ: 'NORMALNY', moc: 65, cel: 100, pp: 15, przestrasz: 20 },
+  zamrozenie: { nazwa: 'ZAMROŻENIE', typ: 'LÓD', moc: 0, cel: 100, pp: 10, naSiebie: true, schowaj: true },
+  upiorny_pisk: { nazwa: 'UPIORNY PISK', typ: 'MROK', moc: 55, cel: 100, pp: 15 }
 };
 
 const G = (nr, nazwa, typ, baza, pd, lap, szablon, paleta, ucz, opis, ewo) => ({ nr, nazwa, typ, baza, pd, lap, szablon, paleta, ucz, opis, ...(ewo ? { ewo } : {}) });
