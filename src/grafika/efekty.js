@@ -96,6 +96,7 @@ export function stworzEfekty(arena, animuj, gestosc = () => 1) {
     // jak bardzo przygasić słońce: im ciemniejsze tło ataku, tym mocniej (noc, żar lawy); przy SŁONECZNYM PROMIENIU wcale
     get cien() { return tlo.swiatlo && tlo.cel ? tlo.sila * (1 - Math.min(1, (tlo.cel.r + tlo.cel.g + tlo.cel.b) / 1.6)) : 0; },
     get zmrok() { return tlo.swiatlo ? tlo.sila : 0; },   // 0…1: jak bardzo światło areny ustępuje kolorowi ataku
+    ustawTlo(kolor) { tlo.baza.set(kolor); arena.background.copy(tlo.baza); arena.fog.color.copy(tlo.baza); },   // kolor nieba, do którego wracają wszystkie efekty
     wyczysc() { popisowe.wyczysc(); cz.length = 0; siatka.count = 0; tlo.cel = tlo.swiatlo = null; tlo.sila = 0; arena.background.copy(tlo.baza); arena.fog.color.copy(tlo.baza); wstrzas = 0; blysk = 0; },
     klatka(dt) {
       popisowe.klatka(dt);

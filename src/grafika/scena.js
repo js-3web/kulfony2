@@ -240,7 +240,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   // walka w nawiedzonym legowisku: noc na arenie (kolory wracają przy następnej walce)
   let aSwiatlo = 1, aKolor = '#ffffff';
   function nastrojAreny(ciemno) {
-    const k = ciemno ? '#2c2444' : '#bfe6f8'; arena.background.set(k); arena.fog.color.set(k);
+    efekty.ustawTlo(ciemno ? '#2c2444' : '#bfe6f8');
     aSlonce.color.set(ciemno ? '#90a0f0' : '#fff4dd'); aSwiatlo = ciemno ? 0.8 : 1; aKolor = ciemno ? '#9a86f0' : '#ffffff'; aHemi.groundColor.set(ciemno ? '#4a3a78' : '#6a8a58');
   }
   const STAN1 = { e: new THREE.Vector3(2.4, 0.08, -2.2), p: new THREE.Vector3(-2.5, 0.08, 0.7) };
