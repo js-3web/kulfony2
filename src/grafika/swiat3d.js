@@ -6,23 +6,27 @@
 import * as THREE from '../../vendor/three/three.module.js';
 import { paczka, odcien, szum } from './woksele.js';
 import { schowekNa, znaleziony } from '../logika/schowki.js';
+import { kafelUkryty, nawiedzona } from '../logika/swiat.js';
 import { korytarze, przezTrawe, DROGA, ZA_MAPA } from '../logika/drogi.js';
 
 const OBRZEZE = ZA_MAPA, WYS_SCIANY = 1.5;
 
 function kafelZ(m, x, y) {   // poza mapą: drogi/woda/piasek ciągną się dalej, reszta to las (albo skały)
+  const u = kafelUkryty(m, x, y, F); if (u) return u;   // ścieżka, której jeszcze nie widać
   for (const z of m.zmiany || []) if (F[z.flaga] && z.kafle[x + ',' + y]) return z.kafle[x + ',' + y];   // np. nowy most po finale
   if (y >= 0 && y < m.h && x >= 0 && x < m.w) return m.kafle[y][x];
   if (KOR.has(x + ',' + y)) return KOR.get(x + ',' + y);   // droga za wyjściem z mapy
-  const k = m.kafle[Math.max(0, Math.min(m.h - 1, y))][Math.max(0, Math.min(m.w - 1, x))];
+  const by = Math.max(0, Math.min(m.h - 1, y)), bx = Math.max(0, Math.min(m.w - 1, x)), k = kafelUkryty(m, bx, by, F) || m.kafle[by][bx];   // najbliższe pole na brzegu mapy
   return '=~p'.includes(k) ? k : (m.obrzeze || 'T');
 }
 
 // flagi gracza: zmieniają wygląd kilku kafli (rozbita skała, odgruzowana kopalnia)
 let KOR = new Map();   // drogi za wyjściami z mapy (korytarze() z logika/drogi.js)
+let TER, WESOLO = false;   // rodzaj terenu tej mapy ('upiorny' = nawiedzona); WESOLO: po odczarowaniu rośnie dużo więcej kwiatów
 let F = {}, LW = null;   // LW: klocki lawy (osobna, świecąca siatka)
 export function zbudujMape(m, flagi = {}) {
-  F = flagi; KOR = korytarze(m);
+  F = flagi; KOR = korytarze(m, flagi);
+  TER = nawiedzona(m.id, flagi) ? 'upiorny' : m.teren; WESOLO = !!m.nawiedzona && TER !== 'upiorny';
   const g = new THREE.Group(), B = paczka(), D = paczka(), W = paczka();
   LW = paczka();
   if (m.wnetrze) wnetrze(m, B, D); else dwor(m, B, D, W);
@@ -37,7 +41,7 @@ export function zbudujMape(m, flagi = {}) {
   }
   // duża płaszczyzna pod spodem (horyzont)
   if (!m.wnetrze) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: m.teren === 'popiol' ? '#5a504a' : m.teren === 'snieg' ? '#d8e4ec' : '#4a8a3e' }));
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: TER === 'upiorny' ? '#2a2638' : m.teren === 'popiol' ? '#5a504a' : m.teren === 'snieg' ? '#d8e4ec' : '#4a8a3e' }));
     p.rotation.x = -Math.PI / 2; p.position.set(m.w / 2, -1.05, m.h / 2); p.receiveShadow = true; g.add(p);
   }
   return g;
@@ -51,6 +55,18 @@ function dziwneDrzewo(s, B, D, x, y) {   // krzywy pień z dziuplą i fioletowe 
   D.add(x - 0.12, 0.36, y + 0.18, 0.26, 0.32, 0.02, '#201828');
   B.add(x + 0.12, 1.15, y, 0.95, 0.4, 0.9, '#8a50c0'); B.add(x - 0.1, 1.5, y, 0.7, 0.36, 0.68, '#a068d8'); B.add(x + 0.16, 1.8, y, 0.36, 0.28, 0.36, '#b888e8');
   blysk(s, x - 0.12, 0.36, y + 0.22);
+}
+
+// NAWIEDZONE legowisko (2.20): łyse, powykręcane drzewa z fioletowymi oczami w dziuplach, blade grzybki zamiast kwiatów, błędne ogniki
+function upiorneOzdoby(ch, x, y, r, r2, B, D) {
+  if (ch === 'T') {
+    B.add(x, 0.6, y, 0.3, 1.2, 0.3, odcien('#3a3040', r, 0.1)); B.add(x + (r - 0.5) * 0.2, 1.45, y, 0.2, 0.7, 0.2, '#443850');
+    const s = r2 > 0.5 ? 1 : -1;
+    B.add(x + s * 0.28, 1.25, y, 0.5, 0.12, 0.12, '#443850'); B.add(x + s * 0.5, 1.5, y, 0.1, 0.45, 0.1, '#443850'); B.add(x - s * 0.24, 1.6, y, 0.4, 0.1, 0.1, '#4a3e58'); B.add(x - s * 0.4, 1.8, y, 0.08, 0.35, 0.08, '#4a3e58');
+    if (r > 0.6) for (const a of [-0.07, 0.07]) LW.add(x + a, 0.85, y + 0.16, 0.07, 0.09, 0.02, '#d060ff');
+  }
+  if (ch === 'f') [[-0.2, -0.15], [0.2, 0.15], [-0.05, 0.28]].forEach(([a, b]) => { D.add(x + a, 0.1, y + b, 0.07, 0.2, 0.07, '#c8c0d8'); LW.add(x + a, 0.23, y + b, 0.2, 0.08, 0.2, '#70e0c0'); });
+  if (ch === '.' && r > 0.9) LW.add(x + r2 - 0.5, 0.7 + r2 * 0.5, y, 0.1, 0.1, 0.1, '#a0f0e0');
 }
 
 function dwor(m, B, D, W) {
@@ -95,8 +111,8 @@ function dwor(m, B, D, W) {
       if (r > 0.5) D.add(x - 0.1, 0.005, y + (r2 - 0.5) * 0.6, 0.6, 0.01, 0.04, '#f0faff');
       continue;
     }
-    const popiol = m.teren === 'popiol', snieg = m.teren === 'snieg';
-    const grunt = ch === 'p' ? odcien('#e8d8a0', r, 0.06) : popiol ? odcien('#9a9088', r, 0.1) : snieg ? odcien('#eef4f8', r, 0.04) : odcien('#80c868', r, 0.12);
+    const popiol = m.teren === 'popiol', snieg = m.teren === 'snieg', upior = TER === 'upiorny';
+    const grunt = ch === 'p' ? odcien('#e8d8a0', r, 0.06) : upior ? odcien('#5c5a70', r, 0.1) : popiol ? odcien('#9a9088', r, 0.1) : snieg ? odcien('#eef4f8', r, 0.04) : odcien('#80c868', r, 0.12);
     B.add(x, -0.5, y, 1, 1, 1, grunt);   // trawa albo piasek
     if (ch === 'p' && r > 0.85) D.add(x - 0.2, 0.02, y + 0.1, 0.16, 0.05, 0.12, '#f8f0e0');   // muszelka
     if (ch === 'Y') {   // wysokie zboże: złote kłosy (z ODZNAKĄ KŁOSA da się przez nie przejść)
@@ -107,17 +123,19 @@ function dwor(m, B, D, W) {
       if (F.kilof) for (let i = 0; i < 4; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.06, y - 0.3 + szum(y, x + i) * 0.6, 0.18, 0.12, 0.16, '#8a8078');
       else { B.add(x, 0.45, y, 0.9, 0.9, 0.85, odcien('#9a9088', r, 0.1)); D.add(x, 0.5, y + 0.44, 0.06, 0.7, 0.02, '#403830'); D.add(x - 0.15, 0.6, y + 0.44, 0.3, 0.05, 0.02, '#403830'); D.add(x + 0.15, 0.35, y + 0.44, 0.25, 0.05, 0.02, '#403830'); }
     }
-    if (ch === '.' && r > 0.62) for (let i = 0; i < 3; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.07, y - 0.3 + szum(y, x + i) * 0.6, 0.06, 0.14 + r2 * 0.08, 0.06, popiol ? '#6a605a' : snieg ? '#c8d8e4' : '#5aa848');
+    if (ch === '.' && r > 0.62) for (let i = 0; i < 3; i++) D.add(x - 0.3 + szum(x + i, y) * 0.6, 0.07, y - 0.3 + szum(y, x + i) * 0.6, 0.06, 0.14 + r2 * 0.08, 0.06, upior ? '#454058' : popiol ? '#6a605a' : snieg ? '#c8d8e4' : '#5aa848');
     if (ch === ',' && przezTrawe(m, x, y)) {   // trawa w poprzek drogi: wydeptana ścieżka i kępki po bokach
-      const k1 = popiol ? '#7a6a60' : snieg ? '#a8c0b8' : '#3f9a3a';
-      D.add(x, 0.01, y, 1, 0.03, 0.7, odcien(KOLORY_DROGI[m.teren] ? KOLORY_DROGI[m.teren][0] : KOLORY_DROGI.trawa[0], r, 0.06));
-      for (let i = 0; i < 6; i++) { const a = szum(x * 3 + i, y), b = szum(y * 3 + i, x); D.add(x - 0.4 + a * 0.8, 0.17, y + (i % 2 ? 0.42 : -0.42) + (b - 0.5) * 0.14, 0.1, 0.32 + a * 0.16, 0.1, i % 3 ? k1 : '#2f8030'); }
+      const k1 = upior ? '#4a3a68' : popiol ? '#7a6a60' : snieg ? '#a8c0b8' : '#3f9a3a';
+      D.add(x, 0.01, y, 1, 0.03, 0.7, odcien(KOLORY_DROGI[TER] ? KOLORY_DROGI[TER][0] : KOLORY_DROGI.trawa[0], r, 0.06));
+      for (let i = 0; i < 6; i++) { const a = szum(x * 3 + i, y), b = szum(y * 3 + i, x); D.add(x - 0.4 + a * 0.8, 0.17, y + (i % 2 ? 0.42 : -0.42) + (b - 0.5) * 0.14, 0.1, 0.32 + a * 0.16, 0.1, i % 3 ? k1 : upior ? '#382c54' : '#2f8030'); }
     } else if (ch === ',') {   // wysoka trawa: gęste źdźbła
-      const k1 = popiol ? '#7a6a60' : snieg ? '#a8c0b8' : '#3f9a3a', k2 = popiol ? '#5a4c44' : snieg ? '#e8f0f4' : '#2f8030';   // na popiele: suche, szare krzaki
+      const k1 = upior ? '#4a3a68' : popiol ? '#7a6a60' : snieg ? '#a8c0b8' : '#3f9a3a', k2 = upior ? '#382c54' : popiol ? '#5a4c44' : snieg ? '#e8f0f4' : '#2f8030';   // na popiele: suche, szare krzaki
       for (let i = 0; i < 9; i++) { const a = szum(x * 3 + i, y), b = szum(y * 3 + i, x); D.add(x - 0.4 + a * 0.8, 0.2, y - 0.4 + b * 0.8, 0.1, 0.4 + a * 0.2, 0.1, i % 2 ? k1 : k2); }
       B.add(x, 0.1, y, 0.92, 0.2, 0.92, odcien(k1, r, 0.1));
     }
-    if (ch === 'f') [[-0.22, -0.2, '#f86060'], [0.2, 0.15, '#f8e040'], [-0.1, 0.25, '#f8a0d0'], [0.25, -0.25, '#ffffff']].forEach(([a, b, c]) => { D.add(x + a, 0.1, y + b, 0.05, 0.2, 0.05, '#3a8a3a'); D.add(x + a, 0.22, y + b, 0.14, 0.1, 0.14, c); });
+    if (upior) upiorneOzdoby(ch, x, y, r, r2, B, D);
+    if ((ch === 'f' && !upior) || (WESOLO && ch === '.' && r2 > 0.55)) [[-0.22, -0.2, '#f86060'], [0.2, 0.15, '#f8e040'], [-0.1, 0.25, '#f8a0d0'], [0.25, -0.25, '#ffffff']].forEach(([a, b, c]) => { D.add(x + a, 0.1, y + b, 0.05, 0.2, 0.05, '#3a8a3a'); D.add(x + a, 0.22, y + b, 0.14, 0.1, 0.14, c); });
+    if (ch === 'T' && upior) continue;   // narysowane w upiorneOzdoby
     if (ch === 'T' && schowek) dziwneDrzewo(schowek, B, D, x, y);
     else if (ch === 'T' && DROGA.has(kafelZ(m, x, y - 1))) {   // drzewo tuż pod drogą zasłaniałoby gracza – rośnie tam krzak
       B.add(x, 0.3, y + 0.05, 0.9, 0.6, 0.8, odcien('#2f7a3a', r2, 0.12)); B.add(x, 0.62, y + 0.05, 0.6, 0.2, 0.5, odcien('#3a8a42', r, 0.1));
@@ -154,10 +172,10 @@ function dwor(m, B, D, W) {
 
 // Ścieżka: [środek, ciemny brzeg, kamyki]. Brzeg jest tylko tam, gdzie droga się kończy – dzięki niemu
 // widać ją także na piasku i na śniegu. W mieście (dużo chodnika) droga to asfalt z białymi kreskami.
-const KOLORY_DROGI = { trawa: ['#e2b878', '#9a6c3c', '#c8bca8'], snieg: ['#c09468', '#7a5638', '#a8b0b8'], popiol: ['#e8cc94', '#54443a', '#6a605a'], miasto: ['#6c7078', '#d8d8d0', '#d8d8d0'] };
+const KOLORY_DROGI = { trawa: ['#e2b878', '#9a6c3c', '#c8bca8'], snieg: ['#c09468', '#7a5638', '#a8b0b8'], popiol: ['#e8cc94', '#54443a', '#6a605a'], upiorny: ['#a89cb8', '#3c3450', '#6a6480'], miasto: ['#6c7078', '#d8d8d0', '#d8d8d0'] };
 function sciezka(m, B, D, x, y) {
   const r = szum(x, y), miasto = m.kafle[1].includes('aaa') || m.kafle[5].includes('aaa');
-  const [srodek, brzeg, kamyk] = KOLORY_DROGI[miasto ? 'miasto' : m.teren || 'trawa'] || KOLORY_DROGI.trawa;
+  const [srodek, brzeg, kamyk] = KOLORY_DROGI[miasto ? 'miasto' : TER || 'trawa'] || KOLORY_DROGI.trawa;
   B.add(x, -0.53, y, 1, 1, 1, odcien(srodek, r, 0.05));
   const droga = (a, b) => { const k = kafelZ(m, a, b); return k === '=' || k === 'm' || k === 'd' || k === 'D' || k === 'X' || (k === ',' && przezTrawe(m, a, b)); };
   for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {

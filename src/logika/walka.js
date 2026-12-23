@@ -11,6 +11,7 @@
 // =====================================================================
 import { GATUNKI, RUCHY, PRZEDMIOTY, skutecznosc } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
+import { nawiedzona } from './swiat.js';
 import { stworzKulfona, przelicz, rnd, losInt, pdZaWygrana, dodajPD, ewolucjaGotowa, ewoluuj, wylecz } from './kulfon.js';
 
 export const ozyw = (m, czesc) => { m.pz = Math.max(1, Math.floor(m.maxpz * czesc)); };
@@ -21,7 +22,7 @@ export async function walka(G, opt, port) {
   if (!G.druzyna.some(m => m.pz > 0)) { await port.mow('Nie masz sprawnych Kulfonów – walka się nie zaczyna.'); return 'brak'; }
   const wrog = opt.dziki ? [opt.dziki] : opt.trener.druzyna.map(([id, l]) => stworzKulfona(id, l));
   const pi = G.druzyna.findIndex(m => m.pz > 0);
-  const W = { dziki: !!opt.dziki, legenda: !!opt.legenda, trener: opt.trener || null, wrog, wi: 0, E: wrog[0], pi, P: G.druzyna[pi],
+  const W = { dziki: !!opt.dziki, legenda: !!opt.legenda, duch: !!opt.duch, nawiedzone: !!opt.dziki && !opt.duch && !!GATUNKI[opt.dziki.id].przysmak && nawiedzona(G.mapa, G.flagi || {}), trener: opt.trener || null, wrog, wi: 0, E: wrog[0], pi, P: G.druzyna[pi],
     st: { p: { atk: 0, obr: 0 }, e: { atk: 0, obr: 0 } }, runda: 0, uczestnicy: new Set([pi]) };
   G.widziane[W.E.id] = 1;
   await port.anim('start', W);
@@ -34,10 +35,12 @@ export async function walka(G, opt, port) {
   return wynik;
 }
 
-const pre = (W, s) => s === 'e' ? (W.dziki ? 'Dziki ' : 'Wrogi ') : '';
+const pre = (W, s) => s === 'e' ? (W.duch ? 'Duch ' : W.dziki ? 'Dziki ' : 'Wrogi ') : '';
 
 async function petla(G, W, port) {
-  if (W.legenda) await port.mow('Legendarny ' + W.E.nazwa + ' staje do walki!');
+  if (W.duch) await port.mow('UUUIIIIK! Duch ' + W.E.nazwa + ' leci prosto na ciebie!');
+  else if (W.nawiedzone) await port.mow('Zaczarowany ' + W.E.nazwa + ' wypada z mgły i atakuje! Oczy świecą mu na fioletowo!');
+  else if (W.legenda) await port.mow('Legendarny ' + W.E.nazwa + ' staje do walki!');
   else if (W.dziki) await port.mow('Dziki ' + W.E.nazwa + (MAPY[G.mapa] && MAPY[G.mapa].morze ? ' wyskoczył z fal!' : ' wyskoczył z trawy!'));
   else {
     await port.mow(W.trener.imie + ' chce walczyć!');
@@ -47,7 +50,7 @@ async function petla(G, W, port) {
   await port.anim('wyslij', { strona: 'p' });
   await port.mow('Naprzód, ' + W.P.nazwa + '!');
   // Wybredny Kulfon (CHRUMAS): bez swojego przysmaku od razu ucieka z walki
-  const przysmak = W.dziki && !W.legenda && GATUNKI[W.E.id].przysmak;
+  const przysmak = W.dziki && !W.legenda && !W.nawiedzone && GATUNKI[W.E.id].przysmak;
   W.glodny = !!przysmak;
   if (W.glodny) await port.mow(W.E.nazwa + ' węszy nerwowo i rozgląda się… Wygląda na BARDZO głodnego!');
   for (;;) {
@@ -71,6 +74,7 @@ async function petla(G, W, port) {
     }
     if (akcja.t === 'ucieczka') {
       if (!W.dziki) { await port.mow('Z walki z trenerem nie można uciec!'); continue; }
+      if (W.duch) { await port.mow('Duch zagradza drogę! Nie można uciec!'); continue; }
       if (W.legenda) { await port.mow('Z walki z legendą nie można uciec!'); continue; }
       if (W.P.szyb >= W.E.szyb || rnd() < 0.6) { await port.mow('Udało się uciec!'); return 'ucieczka'; }
       await port.mow('Nie udało się uciec!');
@@ -90,7 +94,8 @@ async function petla(G, W, port) {
     }
     if (akcja.t === 'ruch') {
       const ei = ruchWroga(W);
-      const pPierwszy = W.P.szyb > W.E.szyb || (W.P.szyb === W.E.szyb && rnd() < 0.5);
+      const prP = pierwszenstwo(W.P, akcja.i), prE = pierwszenstwo(W.E, ei);
+      const pPierwszy = prP !== prE ? prP > prE : W.P.szyb > W.E.szyb || (W.P.szyb === W.E.szyb && rnd() < 0.5);
       for (const s of pPierwszy ? ['p', 'e'] : ['e', 'p']) {
         await atak(W, s, s === 'p' ? akcja.i : ei, port);
         if (W.E.pz <= 0 || W.P.pz <= 0) break;
@@ -117,6 +122,8 @@ async function menuWalki(G, W, port) {
       if (!r) continue;
       if (PRZEDMIOTY[r.id].lapie) {
         if (!W.dziki) { await port.mow('Nie można łapać Kulfonów innego trenera!'); continue; }
+        if (W.duch) { await port.mow('KULFOKULA przeleciałaby przez ducha na wylot! Ducha nie da się złapać.'); continue; }
+        if (W.nawiedzone) { await port.mow(W.E.nazwa + ' jest zaczarowany przez ducha! Dopóki duch straszy, świnek nie da się złapać.'); continue; }
         return { t: 'kula', id: r.id };
       }
       if (PRZEDMIOTY[r.id].ozywia) {
@@ -132,6 +139,7 @@ async function menuWalki(G, W, port) {
       }
       if (PRZEDMIOTY[r.id].przysmak) {
         if (!W.dziki) { await port.mow('W walce z trenerem nie ma czasu na przekąski!'); continue; }
+        if (W.duch || W.nawiedzone) { await port.mow(W.duch ? 'Duch tylko patrzy na smakołyk i smutno wzdycha: „Uuu…”' : W.E.nazwa + ' jest zaczarowany i nawet nie patrzy na jedzenie. Najpierw trzeba pokonać ducha!'); continue; }
         return { t: 'przysmak', id: r.id };
       }
       continue;
@@ -150,9 +158,10 @@ async function menuWalki(G, W, port) {
 export function opisRuchu(slot, cel) {
   const r = RUCHY[slot.id];
   if (r.przytul) return r.typ + ' · przeciwnik nie może się ruszyć 1–2 tury';
+  if (r.schowaj) return r.typ + ' · chowa się: do końca tury nic go nie zrani';
   if (!r.moc) return r.typ + ' · zmienia ' + NAZWA_STAT[r.efekt[0]];
   const e = skutecznosc(r.typ, GATUNKI[cel.id].typ);
-  return r.typ + ' · moc ' + r.moc + (e > 1 ? ' · BARDZO SKUTECZNY' : e === 0 ? ' · NIE DZIAŁA' : e < 1 ? ' · słabo skuteczny' : '');
+  return r.typ + ' · moc ' + r.moc + (e > 1 ? ' · BARDZO SKUTECZNY' : e === 0 ? ' · NIE DZIAŁA' : e < 1 ? ' · słabo skuteczny' : '') + (r.przestrasz ? ' · może przestraszyć' : '');
 }
 
 function ruchWroga(W) {
@@ -181,6 +190,8 @@ async function atak(W, s, idx, port) {
   await port.mow(pre(W, s) + A.nazwa + ' używa: ' + r.nazwa + '!');
   await port.anim('atak', { strona: s, typ: r.typ, moc: r.moc });
   if (rnd() * 100 >= r.cel) { await port.mow('Ale chybił!'); return; }
+  if (r.schowaj) return schowajSie(W, s, A, port);
+  if (!r.naSiebie && await zaslonietyLodem(W, sD, D, port)) return;
   if (r.przytul) return przytulas(W, s, sD, D, port);
   if (!r.moc) {
     const [stat, zm] = r.efekt, kto = r.naSiebie ? s : sD, st = W.st[kto], ofiara = r.naSiebie ? A : D;
@@ -199,6 +210,7 @@ async function atak(W, s, idx, port) {
   await port.anim('pz', { strona: sD });
   if (kryt) await port.mow('Trafienie krytyczne!');
   if (e > 1) await port.mow('To bardzo skuteczne!'); else if (e < 1) await port.mow('To niezbyt skuteczne...');
+  await przestrasz(W, sD, D, r, port);
 }
 
 // --- ruchy specjalne części 2 (wspólne dla walki 1 na 1 i 2 na 2) ---
@@ -217,11 +229,34 @@ export async function przytulony(W, s, A, port) {
   await port.mow(A.nazwa + ' jest przytulony i nie może się ruszyć!');
   return true;
 }
+// ZAMROŻENIE (2.20): Kulfon chowa się w bryle lodu i do końca tury nic go nie rani. Rusza się wtedy PIERWSZY
+// (inaczej wolna świnka chowałaby się już po ciosie). Nie działa dwa razy pod rząd, żeby walka nie trwała bez końca.
+export const pierwszenstwo = (m, i) => i >= 0 && m.ruchy[i] && RUCHY[m.ruchy[i].id].schowaj ? 1 : 0;
+export async function schowajSie(W, s, A, port) {
+  W.schowany = W.schowany || {}; const ost = W.schowany[s];
+  if (ost && ost.m === A && ost.runda === W.runda - 1) { await port.mow('Lód jeszcze nie zdążył zamarznąć! (ZAMROŻENIE nie działa dwa razy pod rząd)'); return; }
+  W.schowany[s] = { m: A, runda: W.runda };
+  await port.mow(A.nazwa + ' chowa się w bryle lodu! W tej turze nic go nie zrani.');
+}
+export async function zaslonietyLodem(W, s, D, port) {
+  const x = W.schowany && W.schowany[s];
+  if (!x || x.m !== D || x.runda !== W.runda) return false;
+  await port.mow('Atak odbija się od lodu! ' + D.nazwa + ' siedzi w środku cały i zdrowy.');
+  return true;
+}
+// TRYKANIE (2.20): r.przestrasz % szans, że trafiony się przestraszy i straci ODROBINĘ ataku
+// (pół stopnia, czyli ok. 20%; zwykłe ruchy, np. WARKNIĘCIE, zabierają cały stopień)
+export async function przestrasz(W, s, D, r, port) {
+  if (!r.przestrasz || D.pz <= 0 || rnd() * 100 >= r.przestrasz || W.st[s].atk <= -6) return;
+  W.st[s].atk = Math.max(-6, W.st[s].atk - 0.5);
+  await port.anim('status', { strona: s, w_gore: false });
+  await port.mow(D.nazwa + ' przestraszył się! Jego ATAK odrobinę spada!');
+}
 const puscPrzytul = (W, s) => { if (W.trzyma) W.trzyma[s] = 0; };
 
 async function wrogMdleje(G, W, port) {
   await port.anim('mdleje', { strona: 'e' });
-  await port.mow(pre(W, 'e') + W.E.nazwa + ' mdleje!');
+  await port.mow(W.duch ? 'Duch ' + W.E.nazwa + ' rozpływa się w białą mgiełkę!' : pre(W, 'e') + W.E.nazwa + ' mdleje!');
   // PD dostaje każdy Kulfon, który brał udział w walce z tym przeciwnikiem i nadal stoi (dzielone po równo)
   const zywi = [...W.uczestnicy].filter(i => G.druzyna[i] && G.druzyna[i].pz > 0);
   const cale = pdZaWygrana(W.E, !W.dziki), kazdy = Math.max(1, Math.floor(cale / Math.max(1, zywi.length)));

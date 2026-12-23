@@ -8,7 +8,8 @@ import { MAPY, WYGLAD } from '../dane/mapy.js';
 import { GATUNKI, czyPopisowy } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
 import { zbudujPrzejscia } from './przejscia3d.js';
-import { modelCzlowieka, modelKulfona, cienPod, paczka, szum, odcien, kostka } from './woksele.js';
+import { modelCzlowieka, modelKulfona, cienPod, jakDuch, paczka, szum, odcien, kostka } from './woksele.js';
+import { nawiedzona } from '../logika/swiat.js';
 import { stworzEfekty } from './efekty.js';
 
 const KAT = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
@@ -54,7 +55,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   function nowaPostac(opis) {
     const p = { root: new THREE.Group(), cialo: new THREE.Group(), x: 0, y: 0 };
     p.root.add(p.cialo, cienPod(opis.cien || (opis.kulfon ? 0.9 : 1)));
-    if (opis.szablon) { p.model = modelKulfona(opis.szablon, opis.paleta, opis.rozmiar || 0.72); p.cialo.add(p.model); p.bokiem = opis.bokiem; }
+    if (opis.szablon) { p.model = modelKulfona(opis.szablon, opis.paleta, opis.rozmiar || 0.72); p.cialo.add(p.model); p.bokiem = opis.bokiem; if (opis.duch) { jakDuch(p.model); p.duch = true; } }
     else { const m = modelCzlowieka(opis.paleta); p.przod = m.przod; p.bok = m.bok; p.cialo.add(m.przod, m.bok); }
     swiat.add(p.root); return p;
   }
@@ -105,20 +106,26 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     mapa = MAPY[id];
     mapaGrupa = zbudujMape(mapa, flagi); swiat.add(mapaGrupa);
     flagiMapy = flagi || {}; ustawPrzejscia();
-    const niebo = mapa.wnetrze ? '#1a1410' : (mapa.niebo || '#9fd8f0');
+    const upior = nawiedzona(id, flagi) && mapa.nawiedzenie, mgla = upior ? upior.mgla : mapa.mgla;   // nawiedzone legowisko: ciemno i fioletowo
+    hemi.color.set(upior ? '#a898e0' : '#ffffff'); slonce.color.set(upior ? '#90a0f0' : '#fff4dd'); slonce.intensity = upior ? 1.1 : 2.4;
+    const niebo = upior ? upior.niebo : mapa.wnetrze ? '#1a1410' : (mapa.niebo || '#9fd8f0');
     swiat.background = new THREE.Color(niebo); swiat.fog.color.set(niebo);
-    swiat.fog.near = mapa.wnetrze ? 30 : mapa.mgla ? mapa.mgla[0] : 24; swiat.fog.far = mapa.wnetrze ? 60 : mapa.mgla ? mapa.mgla[1] : 52;   // Wyspa Mgieł: gęsta mgła
-    hemi.intensity = mapa.wnetrze ? 2.2 : 1.9;
+    swiat.fog.near = mapa.wnetrze ? 30 : mgla ? mgla[0] : 24; swiat.fog.far = mapa.wnetrze ? 60 : mgla ? mgla[1] : 52;   // Wyspa Mgieł: gęsta mgła
+    hemi.intensity = mapa.wnetrze ? 2.2 : upior ? 1.5 : 1.9;
     kam.dystCel = kam.dyst = mapa.wnetrze ? 11.5 : 15;
     for (const n of npcList) {
       const g = n.legenda && GATUNKI[n.legenda[0]];   // legenda: wielki Kulfon na mapie
       const r = n.rozmiar || 0.8;   // np. ogromny śpiący CHRUMAS ma 3.6 (4 razy więcej niż gracz)
-      const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: 1.6 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: r, cien: r > 1 ? r * 1.1 : 1 } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
+      const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: 1.6 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: r, cien: r > 1 ? r * 1.1 : 1, duch: n.duch } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
       if (n.spi) { p.zzz = chmurka('z z Z'); p.zzzY = (n.szablon ? r : 1) * 0.95 + 0.35; p.zzz.scale.multiplyScalar(Math.max(1, r * 0.45)); p.root.add(p.zzz); }   // chmurka „zzz” nad śpiącym
       postacie.set('npc:' + n.id, p);
     }
     const gr = nowaPostac({ paleta: WYGLAD.gracz }); lodka(gr); postacie.set('gracz', gr);
   }
+
+  // Postać tylko na chwilę sceny (np. KAMILEK, który podbiega i ucieka). Znika sama przy zmianie mapy.
+  function dodajPostac(id, wyglad) { usunPostac(id); postacie.set(id, nowaPostac({ paleta: WYGLAD[wyglad] || WYGLAD.chlopiec })); }
+  function usunPostac(id) { const p = postacie.get(id); if (p) { swiat.remove(p.root); postacie.delete(id); } }
 
   // Kulfon, który chodzi za graczem (zmienia się, gdy zmienia się pierwszy Kulfon w drużynie)
   function ustawKulfona(id) {
@@ -193,6 +200,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     p.root.visible = s.widoczny !== false;
     p.root.position.set(s.fx, 0, s.fy);
     p.cialo.position.y = s.idzie ? Math.abs(Math.sin(czas * 14)) * 0.06 : Math.sin(czas * 2 + s.fx) * 0.01;
+    if (p.duch) p.cialo.position.y = 0.35 + Math.sin(czas * 1.8) * 0.12;   // duch unosi się nad ziemią
     const bokiem = s.kier === 'left' || s.kier === 'right';
     if (p.przod) { p.przod.visible = !bokiem; p.bok.visible = bokiem; p.cialo.rotation.y = KAT[s.kier] + (bokiem ? Math.PI / 2 : 0); }
     else p.cialo.rotation.y = KAT[s.kier] + (p.bokiem ? Math.PI / 2 : 0);
@@ -229,6 +237,12 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     for (const [cx, cz] of [[2.4, -2.2], [-2.5, 0.7]]) for (let a = 0; a < 3; a++) B.add(cx, 0.04 + a * 0.001, cz, 2.6 - a * 0.4, 0.08, 1.8 - a * 0.3, a % 2 ? '#a8d890' : '#6ab858');
     arena.add(B.build());
   }
+  // walka w nawiedzonym legowisku: noc na arenie (kolory wracają przy następnej walce)
+  let aSwiatlo = 1, aKolor = '#ffffff';
+  function nastrojAreny(ciemno) {
+    const k = ciemno ? '#2c2444' : '#bfe6f8'; arena.background.set(k); arena.fog.color.set(k);
+    aSlonce.color.set(ciemno ? '#90a0f0' : '#fff4dd'); aSwiatlo = ciemno ? 0.8 : 1; aKolor = ciemno ? '#9a86f0' : '#ffffff'; aHemi.groundColor.set(ciemno ? '#4a3a78' : '#6a8a58');
+  }
   const STAN1 = { e: new THREE.Vector3(2.4, 0.08, -2.2), p: new THREE.Vector3(-2.5, 0.08, 0.7) };
   // walka 2 na 2: dwa Kulfony trenera z tyłu, dwa nasze z przodu
   const STAN2 = { e: new THREE.Vector3(1.2, 0.08, -2.6), e2: new THREE.Vector3(3.7, 0.08, -1.7), p: new THREE.Vector3(-3.6, 0.08, 0.3), p2: new THREE.Vector3(-1.1, 0.08, 1.2) };
@@ -242,6 +256,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
 
   function modelWalczacego(m, strona) {
     const g = GATUNKI[m.id], grp = new THREE.Group(), model = modelKulfona(g.szablon, g.paleta, 1.5 * (g.skala || 1));
+    if (g.duch) jakDuch(model);
     grp.add(model, cienPod(2.2 * (g.skala || 1))); grp.userData.skala = g.skala || 1; grp.position.copy(stanowisko[strona]);
     grp.rotation.y = strona.startsWith('e') ? -0.45 : 0.55;
     if (W && W.dwa) grp.scale.setScalar(0.85);   // oba Kulfony lekko zwrócone do siebie, ale twarzą do kamery
@@ -263,7 +278,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const srodek = strona => { const o = walczacy[strona], m = o && o.userData.skala || 1; return (o ? o.position : stanowisko[strona]).clone().setY(0.08 + 0.7 * m); };
 
   async function polecenie(typ, d = {}) {
-    if (typ === 'start') { efekty.wyczysc(); W = d; tryb = 'walka'; stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
+    if (typ === 'start') { efekty.wyczysc(); W = d; tryb = 'walka'; nastrojAreny(!!(W.duch || W.nawiedzone)); stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
     if (typ === 'koniec') { tryb = 'swiat'; W = null; kula.visible = false; efekty.wyczysc(); return; }
     if (typ === 'wykrzyknik') {   // trener zauważył gracza: „!” nad głową
       const p = postacie.get(d.id); if (!p) return;
@@ -373,8 +388,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       const kk = efekty.kam;   // najazd kamery w ruchach popisowych (poza nimi same zera)
       aKam.position.set(0.2 + kk.x, 4.4 + kk.y, 8.4 + kk.z); aKam.lookAt(0.1 + kk.x * 0.8, 0.2 + kk.patrz, -1.0);
       const w = efekty.wstrzas; if (w > 0) { aKam.position.x += Math.sin(czas * 61) * 0.14 * w; aKam.position.y += Math.cos(czas * 47) * 0.08 * w; }
-      const zm = efekty.zmrok, ci = efekty.cien; aHemi.color.set('#ffffff'); if (zm) aHemi.color.lerp(efekty.swiatlo, zm);
-      aHemi.intensity = 2.0 * (1 - 0.55 * ci) + efekty.blysk * 2.5; aSlonce.intensity = 2.2 * (1 - 0.85 * ci);
+      const zm = efekty.zmrok, ci = efekty.cien; aHemi.color.set(aKolor); if (zm) aHemi.color.lerp(efekty.swiatlo, zm);
+      aHemi.intensity = 2.0 * aSwiatlo * (1 - 0.55 * ci) + efekty.blysk * 2.5; aSlonce.intensity = 2.2 * aSwiatlo * (1 - 0.85 * ci);
       renderer.render(arena, aKam);
       return;
     }
@@ -401,7 +416,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
 
   ustawJakosc('wysoka');
   return {
-    ustawMape, ustawPostacie, ustawKulfona, skokKamery, ustawInnych, emotka, polecenie, klatka, info,
+    ustawMape, dodajPostac, usunPostac, ustawPostacie, ustawKulfona, skokKamery, ustawInnych, emotka, polecenie, klatka, info,
     ustawJakosc, get jakosc() { return jakosc; }, get reczna() { return reczna; },
     przybliz(z) { kam.dystCel = Math.min(24, Math.max(8, kam.dystCel * (z > 0 ? 1.1 : 0.9))); },
     get tryb() { return tryb; },

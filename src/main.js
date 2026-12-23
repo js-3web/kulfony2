@@ -4,7 +4,7 @@
 // przesuwamy gracza i każemy scenie narysować obraz.
 // =====================================================================
 import { MAPY, DOM, STROJE, WYGLAD } from './dane/mapy.js';
-import { GATUNKI, PRZEDMIOTY } from './dane/kulfony.js';
+import { GATUNKI, PRZEDMIOTY, ZLAPALNE } from './dane/kulfony.js';
 import { ETAP } from './logika/fabula-dane.js';
 import { ODZNAKI, ileOdznak, poWalcePomocnika } from './logika/fabula-zarzecze.js';
 import { walka, nauczRuchu } from './logika/walka.js';
@@ -12,8 +12,9 @@ import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomp
 import { pojedynek, menuPojedynku, kopiaDruzyny } from './logika/pojedynek.js';
 import { RUCHY, czyPopisowy } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
-import { ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
+import { nawiedzona, ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
+import { kamilekWybiega } from './logika/fabula-upiorne.js';
 import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, nosiPeleryne } from './logika/fabula-miluch.js';
 import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
@@ -89,9 +90,12 @@ function wczytajMape() {
   R.kulfon = k ? { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false } : null;
   scena.ustawKulfona(kulfonZaGraczem(G)); scena.skokKamery(G.x, G.y);
   $('nazwa-mapy').textContent = m.nazwa; $('nazwa-mapy').classList.remove('pokaz'); void $('nazwa-mapy').offsetWidth; $('nazwa-mapy').classList.add('pokaz');
-  Dzwiek.graj(m.muzyka);
+  for (const a of Object.values(R.aktorzy || {})) if (a.trasa.length) a.res();   // scenka przerwana zmianą mapy nie może zablokować gry
+  R.aktorzy = {};
+  Dzwiek.graj(muzykaMapy());
   Online.nowaMapa();
 }
+const muzykaMapy = () => nawiedzona(G.mapa, G.flagi) ? MAPY[G.mapa].nawiedzenie.muzyka : MAPY[G.mapa].muzyka;
 
 const zaslona = (wlacz, ms = 220) => new Promise(r => { $('zaslona').style.transitionDuration = ms + 'ms'; $('zaslona').classList.toggle('ciemno', wlacz); setTimeout(r, ms); });
 
@@ -163,6 +167,15 @@ const port = {
     return scena.polecenie(typ, d);
   },
   odswiezMape() { const x = R.fx, y = R.fy; wczytajMape(); R.fx = x; R.fy = y; },
+  muzyka(nazwa) { Dzwiek.graj(nazwa || muzykaMapy()); },
+  // Postać, której nie ma na mapie na stałe, przebiega po punktach [[x, y], …]. Obietnica spełnia się, gdy dobiegnie.
+  biegnij(id, wyglad, punkty) {
+    if (!R.aktorzy[id]) scena.dodajPostac('aktor:' + id, wyglad);
+    return new Promise(res => { R.aktorzy[id] = { fx: punkty[0][0], fy: punkty[0][1], kier: 'down', idzie: true, trasa: punkty.slice(1), res }; });
+  },
+  async odczaruj() {   // biały błysk i ta sama mapa już bez ducha
+    Dzwiek.graj('wygrana'); await zaslona(true, 300); port.odswiezMape(); Dzwiek.graj('wygrana'); await zaslona(false, 900); await new Promise(r => setTimeout(r, 900)); Dzwiek.graj(muzykaMapy());
+  },
   innyGraczPrzy(x, y) {
     if (!Online.aktywny) return null;
     for (const [dx, dy] of Object.values(KIER)) { const o = Online.ktoNa(G.mapa, x + dx, y + dy); if (o) return o.imie; }
@@ -193,7 +206,7 @@ const port = {
     await zaslona(true, 250);
     const doDomu = wynik === 'przegrana' && !(opt.trener && opt.trener.przyjazny);
     if (doDomu) { G.mapa = G.leczenie.mapa; G.x = G.leczenie.x; G.y = G.leczenie.y; G.kier = 'down'; wczytajMape(); }
-    else { Dzwiek.graj(MAPY[G.mapa].muzyka); const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; }
+    else { Dzwiek.graj(muzykaMapy()); const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false }; }
     zapiszGre(true);
     await zaslona(false, 250);
     if (doDomu) await Okna.mow('Twoje Kulfony odpoczęły i są w pełni sił.');
@@ -201,7 +214,7 @@ const port = {
     return wynik;
   },
   wyglad() { Online.zmienionoWyglad(); },   // np. MILUCH na ramionach – inni gracze też go widzą
-  async leczenie() { Dzwiek.graj('leczenie'); $('blysk').classList.add('leczenie'); await new Promise(r => setTimeout(r, 1500)); $('blysk').classList.remove('leczenie'); Dzwiek.graj(MAPY[G.mapa].muzyka); },
+  async leczenie() { Dzwiek.graj('leczenie'); $('blysk').classList.add('leczenie'); await new Promise(r => setTimeout(r, 1500)); $('blysk').classList.remove('leczenie'); Dzwiek.graj(muzykaMapy()); },
   sklep: Okna.sklep,
   skrzynka: Okna.skrzynka,
   zapisz: () => zapiszGre(true),
@@ -210,7 +223,7 @@ const port = {
     await Okna.plansza(html || `<h1>KONIEC ETAPU ${ETAP}</h1><p>Brawo, ${esc(G.imie)}! Wujek Jacek uznał, że jesteś gotowy na wyprawę.</p>
       <p>Nowy most przez WIELKĄ RZEKĘ powstaje. Kraina po drugiej stronie pojawi się w następnej wersji gry.</p>
       <p>Do tego czasu: łap Kulfony do KULFODEKSU i trenuj drużynę!</p><p class="mrug">naciśnij A</p>`);
-    Dzwiek.graj(MAPY[G.mapa].muzyka);
+    Dzwiek.graj(muzykaMapy());
   }
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -247,6 +260,16 @@ function przesun(o, x, y, dt) {
   o.fx += ex / l * d; o.fy += ey / l * d; return false;
 }
 
+// postacie ze scenek (port.biegnij) – kilka pól na sekundę szybciej niż gracz, bo zwykle przed czymś uciekają
+function przesunAktorow(dt) {
+  for (const a of Object.values(R.aktorzy || {})) {
+    if (!a.trasa.length) continue;
+    const [x, y] = a.trasa[0]; a.kier = kierunekDo(a.fx, a.fy, x, y) || a.kier;
+    if (!przesun(a, x, y, dt * 1.6)) continue;
+    a.trasa.shift(); if (!a.trasa.length) { a.idzie = false; a.res(); }
+  }
+}
+
 function poKroku() {
   if (Online.bog || zajety) return;   // tata w trybie boga: bez walk
   if (wiatrPorwie(G)) return skrypt(() => SKRYPTY.wiatrMilucha(G, port));   // 2.14: wiatr porywa MILUCHA Franka
@@ -260,6 +283,7 @@ function poKroku() {
     });
     return;
   }
+  if (kamilekWybiega(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); await SKRYPTY.kamilek(G, port); });   // 2.20
   const dziki = losujSpotkanie(G);
   if (dziki) skrypt(() => port.walka({ dziki, trawa: true }));
 }
@@ -294,6 +318,7 @@ function aktualizujGre(dt) {
       else poKroku();
     }
   }
+  przesunAktorow(dt);
   if (wyscig) pilnujWyscigu();
   if (Online.tryb === 'podglad' && Online.sledzony) sledzKamera();
   if (zajety || Okna.otwarte() || R.idzie) return;
@@ -340,6 +365,7 @@ function stanDoRysowania() {
   const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: nosiPeleryne(G) } };
   if (R.kulfon && !podglad && !MAPY[G.mapa].morze) s.kulfon = { fx: R.kulfon.fx, fy: R.kulfon.fy, kier: R.kulfon.kier, idzie: R.kulfon.idzie, widoczny: !(R.kulfon.x === G.x && R.kulfon.y === G.y && !R.idzie) };
   for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y, kier: n.kierTeraz || n.kier, widoczny: npcWidoczny(n, G) };
+  for (const [id, a] of Object.entries(R.aktorzy || {})) s['aktor:' + id] = a;
   return s;
 }
 
@@ -687,7 +713,7 @@ async function wyslijRodzinie(o, kind, payload) {
 }
 
 async function wybierzKulfona() {
-  const ids = Object.keys(GATUNKI);
+  const ids = ZLAPALNE;
   // karta = podgląd statystyk i formy ewolucji (np. „Forma 2 z 3”) wybranego Kulfona
   const i = await Okna.wybierz(ids.map(id => GATUNKI[id].nazwa), { tytul: 'Który Kulfon?', kolumny: 2, karta: j => ids[j], klasa: 'kulfon-wybor' });
   if (i < 0) return null;
@@ -1056,7 +1082,7 @@ async function wyzwijNaPojedynek(o) {
   await zaslona(false, 200);
   try { await wynikP; } catch (e) { zglosBlad(e); }
   await zaslona(true, 250);
-  Dzwiek.graj(MAPY[G.mapa].muzyka); scena.ustawKulfona(kulfonZaGraczem(G));
+  Dzwiek.graj(muzykaMapy()); scena.ustawKulfona(kulfonZaGraczem(G));
   await zaslona(false, 250);
 }
 
@@ -1113,7 +1139,7 @@ async function lustroWalki(od, tryb = 'trener') {
     for (const f of koniec.flagi || []) if (typeof f === 'string' && f.length < 40) G.flagi[f] = 1;
     if (koniec.wynik === 'przegrana' && !koniec.przyjazny) { G.mapa = G.leczenie.mapa; G.x = G.leczenie.x; G.y = G.leczenie.y; G.kier = 'down'; wczytajMape(); }
   }
-  Dzwiek.graj(MAPY[G.mapa].muzyka);
+  Dzwiek.graj(muzykaMapy());
   const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); if (k && !R.kulfon) R.kulfon = { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false };
   zapiszGre(true);
   await zaslona(false, 250);

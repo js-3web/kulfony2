@@ -11,7 +11,7 @@
 // Kończy się kodem 1 przy pierwszym błędzie listy (żeby test w CI był czerwony).
 // =====================================================================
 import { MAPY, SOLIDNE, START, DOM } from '../src/dane/mapy.js';
-import { GATUNKI, RUCHY, PRZEDMIOTY } from '../src/dane/kulfony.js';
+import { GATUNKI, RUCHY, PRZEDMIOTY, ZLAPALNE } from '../src/dane/kulfony.js';
 import { SCHOWKI, GDZIE, PUSTE } from '../src/dane/schowki.js';
 import { DROGA } from '../src/logika/drogi.js';
 import { TPL } from '../src/dane/szablony.js';
@@ -112,7 +112,7 @@ const zdobywalne = new Set([...STARTERY, ...PREZENTY_FABULY, ...JESZCZE_NIEDOSTE
 for (const m of Object.values(MAPY)) { if (m.spotkania) for (const [g] of m.spotkania.lista) zdobywalne.add(g); for (const n of m.npc) if (n.legenda) zdobywalne.add(n.legenda[0]); }
 let zmiana = true;
 while (zmiana) { zmiana = false; for (const g of [...zdobywalne]) { const e = GATUNKI[g].ewo; if (e && !zdobywalne.has(e[1])) { zdobywalne.add(e[1]); zmiana = true; } } }
-for (const g of Object.keys(GATUNKI)) ok(zdobywalne.has(g), `Kulfona ${g} nie da się zdobyć`);
+for (const g of ZLAPALNE) ok(zdobywalne.has(g), `Kulfona ${g} nie da się zdobyć`);
 for (const [g, d] of Object.entries(GATUNKI)) {
   ok(TPL[d.szablon], `${g}: brak szablonu ${d.szablon}`);
   for (const [, r] of d.ucz) ok(RUCHY[r], `${g}: nieznany ruch ${r}`);
@@ -122,4 +122,4 @@ for (const [g, d] of Object.entries(GATUNKI)) {
 // tymczasowe mapy (regaty) są osiągane skryptem – nie liczymy ich do „nieosiągalnych”
 const pola = odw.size;
 if (bledy.length) { console.error('WALIDATOR MAP: ' + bledy.length + ' błędów'); for (const b of bledy) console.error(' ✗ ' + b); process.exit(1); }
-console.log(`WALIDATOR MAP: OK – ${Object.keys(MAPY).length} map, ${pola} osiągalnych pól, ${Object.keys(GATUNKI).length} Kulfonów do zdobycia, ${idSchowkow.size} schowków.`);
+console.log(`WALIDATOR MAP: OK – ${Object.keys(MAPY).length} map, ${pola} osiągalnych pól, ${ZLAPALNE.length} Kulfonów do zdobycia, ${idSchowkow.size} schowków.`);

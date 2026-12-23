@@ -55,6 +55,7 @@ export function zbudujPrzejscia(mapa, flagi) {
       const s = znak(p.zamkniete ? ZAKAZ : STRZALKA, p.kier); s.position.set(zx, 0.1, zy); grupa.add(s);
       if (!p.zamkniete) ruchome.push({ s, x: zx, y: zy, dx, dy });
     }
+    for (const [x, y] of p.strzalki) { const s = znak(STRZALKA, p.kier); s.position.set(x, 0.1, y); grupa.add(s); ruchome.push({ s, x, y, dx, dy }); }   // dodatkowe strzałki na ścieżce, daleko przed wyjściem
     if (!p.drzwi) {
       const kx = p.x + dx * 0.44, ky = p.y + dy * 0.44;   // słupki stoją na krawędzi mapy, po obu stronach drogi
       for (const b of [-0.45, 0.45]) {

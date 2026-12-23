@@ -4,7 +4,7 @@
 // =====================================================================
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { GATUNKI, RUCHY, skutecznosc, czyPopisowy } from '../src/dane/kulfony.js';
+import { GATUNKI, RUCHY, ZLAPALNE, skutecznosc, czyPopisowy } from '../src/dane/kulfony.js';
 import { MAPY, DOM } from '../src/dane/mapy.js';
 import { stworzKulfona, dodajPD, ustawLosowanie, pdNaPoziom, wylecz } from '../src/logika/kulfon.js';
 import { walka, obrazenia, szansaZlapania } from '../src/logika/walka.js';
@@ -668,7 +668,7 @@ test('Po finale: most w Radzyniowie, klony starterów w laboratorium, ZŁOTA KUL
   p.walka = async opt => { assert.ok(!opt.legenda, 'z klonem można uciec'); return 'zlapany'; };
   await rozmowa(G, klony[0], p); assert.ok(G.flagi['zlapany_' + klony[0].id] && !npcWidoczny(klony[0], G));
   // profesor: postęp, a za komplet ZŁOTA KULA ×3 (raz)
-  p.teksty = []; await SKRYPTY.profesor(G, p); assert.ok(p.teksty.some(t => t.includes('z ' + Object.keys(GATUNKI).length + ' Kulfonów')));
+  p.teksty = []; await SKRYPTY.profesor(G, p); assert.ok(p.teksty.some(t => t.includes('z ' + ZLAPALNE.length + ' Kulfonów')));
   for (const id of Object.keys(GATUNKI)) G.zlapane[id] = 1;
   await SKRYPTY.profesor(G, p); assert.equal(G.plecak.zlotakula, 3); assert.ok(G.flagi.kulfodeks_pelny && p.koniec);
   await SKRYPTY.profesor(G, p); assert.equal(G.plecak.zlotakula, 3, 'nagroda tylko raz');
@@ -762,17 +762,17 @@ test('Rodzina w Supabase: nagrody, prezenty i wydarzenia tylko z tabel k2_* (oso
   assert.deepEqual(await rodzinaSupabase(brak, 'u1').wydarzenia(), []);
 });
 
-test('Nowe Kulfony 2.12 (+ CHRUMAS 2.13): 114 gatunków, formy 1–3, większe ewolucje z ozdobami, każda kraina ma nowe', async () => {
+test('Nowe Kulfony 2.12 (+ CHRUMAS 2.13, świnki 2.20): 117 gatunków (w tym duch), formy 1–3, większe ewolucje z ozdobami, każda kraina ma nowe', async () => {
   const { TPL } = await import('../src/dane/szablony.js');
   const { NOWE_SPOTKANIA } = await import('../src/dane/kulfony-nowe.js');
   const ids = Object.keys(GATUNKI);
-  assert.equal(ids.length, 114);
-  assert.deepEqual([...new Set(ids.map(i => GATUNKI[i].nr))].length, 114, 'numery w KULFODEKSIE się nie powtarzają');
+  assert.equal(ids.length, 117); assert.equal(ZLAPALNE.length, 116, 'ducha PYŚKA nie ma w KULFODEKSIE');
+  assert.deepEqual([...new Set(ids.map(i => GATUNKI[i].nr))].length, 117, 'numery w KULFODEKSIE się nie powtarzają');
   // linie ewolucji: ile form ma każda linia
   const cel = new Set(ids.filter(i => GATUNKI[i].ewo).map(i => GATUNKI[i].ewo[1]));
   const dlugosc = id => { let n = 1; while (GATUNKI[id].ewo) { id = GATUNKI[id].ewo[1]; n++; } return n; };
   const linie = ids.filter(i => !cel.has(i)).map(dlugosc), ile = n => linie.filter(x => x === n).length;
-  assert.deepEqual([ile(1), ile(2), ile(3)], [30, 30, 8]);
+  assert.deepEqual([ile(1), ile(2), ile(3)], [33, 30, 8]);
   for (const [id, g] of Object.entries(GATUNKI)) {
     assert.equal(g.skala, g.lap <= 3 ? 1.45 : { 1: 1, 2: 1.2, 3: 1.4 }[g.forma], id);
     const t = TPL[g.szablon]; assert.ok(t && t.length <= 16 && t.every(r => r.length === 16), id + ': szablon 16 szeroki');
@@ -1172,4 +1172,134 @@ test('wielka animacja jest dla każdego typu, mieści się w limicie klocków i 
     assert.ok(siatki.every(m => m.count === 0), typ + ': po ataku nic nie zostaje na arenie');
     assert.deepEqual(stan(), przed, typ + ': Kulfony wróciły na miejsca'); assert.ok(Math.abs(ef.kam.z) < 0.01, 'kamera wróciła');
   }
+});
+
+// ---------------- 2.20: legowisko upiornej świnki ----------------
+import { kamilekWybiega } from '../src/logika/fabula-upiorne.js';
+import { nawiedzona } from '../src/logika/swiat.js';
+import { walka2 as walkaDwochNaDwoch } from '../src/logika/walka2.js';
+import { coDalej as podpowiedzDalej } from '../src/logika/podpowiedzi.js';
+
+test('Upiorne legowisko: ścieżka jest ukryta, dopóki KAMILEK nie ostrzeże; potem strzałka i wolne przejście', async () => {
+  const G = nowyStan('TYMEK'); Object.assign(G, { mapa: 'nadmorski', x: 19, y: 7, kier: 'right' }); G.flagi.starter = 1;
+  const cele = () => opisPrzejsc(MAPY.nadmorski, G.flagi).map(p => p.do);
+  assert.ok(!cele().includes('upiorne'), 'bez strzałki, szlabanu i szyldu');
+  assert.equal(korytarze(MAPY.nadmorski, G.flagi).has('24,-1'), false);
+  for (const y of [0, 1, 2]) assert.equal(moznaWejsc('nadmorski', 24, y, G), false, 'skała na 24,' + y);
+  odwiedz(G, 'nadmorski'); assert.ok(!danePlanszy(G).miejsca.some(m => m.id === 'upiorne'), 'mapa świata nie zdradza sekretu');
+  assert.equal(kamilekWybiega(G), false); G.x = 20; assert.equal(kamilekWybiega(G), true);
+  const p = port(); await SKRYPTY.kamilek(G, p);
+  assert.ok(p.teksty.some(t => /DUCH/.test(t)) && p.teksty.some(t => /STRZAŁK/.test(t)));
+  assert.ok(G.flagi.kamilek && !kamilekWybiega(G), 'tylko raz');
+  const prz = opisPrzejsc(MAPY.nadmorski, G.flagi).find(q => q.do === 'upiorne');
+  assert.ok(prz && !prz.zamkniete && prz.strzalki.length === 2);
+  for (const y of [0, 1, 2]) assert.equal(moznaWejsc('nadmorski', 24, y, G), true);
+  assert.ok(danePlanszy(G).miejsca.some(m => m.id === 'upiorne' && m.n === '???'));
+  assert.match(podpowiedzDalej(G), /straszy w legowisku/);
+});
+
+test('Upiorne legowisko: nie da się obok KAMILKA przejść – pas drogi i plaży jest przecięty na całej szerokości', () => {
+  const G = nowyStan('FRANEK'); G.mapa = 'nadmorski'; G.flagi.chrumas_obudzony = 1; G.flagi.miluch = 1;
+  const byl = new Set(['0,7']), kol = [[0, 7]];
+  while (kol.length) {
+    const [x, y] = kol.pop();
+    for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+      if (byl.has(a + ',' + b) || !moznaWejsc('nadmorski', a, b, G)) continue;
+      G.x = a; G.y = b; if (kamilekWybiega(G)) continue;
+      byl.add(a + ',' + b); kol.push([a, b]);
+    }
+  }
+  assert.ok(!byl.has('33,7'), 'ze SKAŁKOWA do PORTOWA nie da się dojść bez spotkania KAMILKA');
+});
+
+test('Upiorne legowisko: nawiedzone świnki nie uciekają, nie dają się łapać ani karmić (nic nie przepada)', async () => {
+  const G = nowyStan('FRANEK'); G.mapa = 'upiorne'; G.druzyna.push(stworzKulfona('wydrowiec', 30)); G.plecak = { kula: 2, marchewka: 2 };
+  assert.ok(nawiedzona('upiorne', G.flagi));
+  ustawLosowanie(staly(0.5));
+  for (const co of ['kula', 'marchewka']) {
+    const p = port([1, 0]); p.G = G; p.plecak = async () => ({ id: co, cel: 0 });
+    assert.equal(await walka(G, { dziki: stworzKulfona('wenglin', 17) }, p), 'wygrana');
+    assert.ok(p.teksty.some(t => /zaczarowany/.test(t)), co);
+  }
+  assert.deepEqual([G.plecak.kula, G.plecak.marchewka], [2, 2]);
+  assert.ok(!Object.keys(G.flagi).some(f => /_uciekl/.test(f)));
+});
+
+test('Upiorne legowisko: PYSIEK – nie ma ucieczki ani łapania, wygrana odczarowuje, świnki łapie się na MARCHEWKĘ', async () => {
+  const G = nowyStan('FRANEK'); Object.assign(G, { mapa: 'upiorne', x: 8, y: 2, kier: 'up' }); G.druzyna.push(stworzKulfona('wydrowiec', 40)); G.plecak = { kula: 3 };
+  const pysiek = MAPY.upiorne.npc.find(n => n.id === 'pysiek');
+  let p = port([1]); p.G = G; await rozmowa(G, pysiek, p); assert.ok(!G.flagi.pysiek_pokonany, 'można odejść i się przygotować');
+  p = port([0, 3, 1]); p.G = G; p.plecak = async () => ({ id: 'kula' });
+  await rozmowa(G, pysiek, p);
+  assert.ok(p.teksty.some(t => /Nie można uciec/.test(t)) && p.teksty.some(t => /na wylot/.test(t)));
+  assert.equal(G.plecak.kula, 3); assert.ok(G.flagi.pysiek_pokonany); assert.equal(nawiedzona('upiorne', G.flagi), false);
+  assert.equal(npcWidoczny(pysiek, G), false);
+  // KAMILEK daje marchewki, a potem jedną, gdy się skończą
+  const kam = MAPY.upiorne.npc.find(n => n.id === 'kamilek'); p = port(); p.G = G;
+  await rozmowa(G, kam, p); assert.equal(G.plecak.marchewka, 3); G.plecak.marchewka = 0; await rozmowa(G, kam, p); assert.equal(G.plecak.marchewka, 1);
+  for (const id of ['wenglin', 'wasacz', 'chrumas']) {
+    ustawLosowanie(staly(0));
+    p = port([0]); p.G = G; assert.equal(await walka(G, { dziki: stworzKulfona(id, 18) }, p), 'ucieczka', id + ' głodny ucieka jak CHRUMAS');
+    G.plecak.marchewka = 1; const co = ['marchewka', 'kula']; p = port([1, 1]); p.G = G; p.plecak = async () => ({ id: co.shift() });
+    assert.equal(await walka(G, { dziki: stworzKulfona(id, 18) }, p), 'zlapany', id);
+  }
+});
+
+test('ZAMROŻENIE: wolniejszy chowa się pierwszy, w tej turze zero obrażeń, dwa razy pod rząd nie działa', async () => {
+  const { schowajSie, zaslonietyLodem, pierwszenstwo } = await import('../src/logika/walka.js');
+  const w = stworzKulfona('wenglin', 18); assert.ok(w.ruchy.some(r => r.id === 'zamrozenie'));
+  for (const l of [17, 25, 40, 80]) { assert.ok(stworzKulfona('wenglin', l).ruchy.some(r => r.id === 'zamrozenie')); assert.ok(stworzKulfona('wasacz', l).ruchy.some(r => r.id === 'trykanie')); }
+  const G = nowyStan('FRANEK'); G.mapa = 'upiorne'; const gracz = stworzKulfona('kicajan', 18); G.druzyna.push(gracz);
+  assert.ok(gracz.szyb > w.szyb);
+  w.ruchy = [{ id: 'zamrozenie', pp: 10 }];
+  const poTurze = []; const p = port(); p.G = G;
+  p.wybierz = async (o, x) => { if (/^Co zrobi/.test(x.tytul)) { poTurze.push(w.pz); if (poTurze.length > 3) w.pz = 1; return 0; } return 0; };
+  ustawLosowanie(staly(0.5)); await walka(G, { dziki: w }, p);
+  assert.equal(poTurze[1], w.maxpz, 'tura 1: w lodzie'); assert.ok(poTurze[2] < w.maxpz, 'tura 2: lód nie działa'); assert.equal(poTurze[3], poTurze[2], 'tura 3: znowu w lodzie');
+  assert.equal(pierwszenstwo(w, 0), 1); assert.equal(pierwszenstwo(w, -1), 0);
+  // po turze lód puszcza; nowy Kulfon na tym samym miejscu nie jest zasłonięty
+  const W = { runda: 4 }, q = port(); await schowajSie(W, 'e', w, q);
+  assert.equal(await zaslonietyLodem(W, 'e', stworzKulfona('chrumas', 18), q), false); assert.equal(await zaslonietyLodem(W, 'e', w, q), true);
+  W.runda = 5; assert.equal(await zaslonietyLodem(W, 'e', w, q), false);
+});
+
+test('ZAMROŻENIE działa też w walce 2 na 2 i w pojedynku', async () => {
+  const { pojedynek } = await import('../src/logika/pojedynek.js');
+  ustawLosowanie(staly(0.5));
+  const gracz = (imie, id, ruch) => { const G = nowyStan(imie); const m = stworzKulfona(id, 20); if (ruch) m.ruchy = [{ id: ruch, pp: 10 }]; G.druzyna.push(m); return { G, imie, zmiana: async () => -1 }; };
+  const A = gracz('A', 'kicajan', 'szarza'), B = gracz('B', 'wenglin', 'zamrozenie'); let tura = 0; const p = port();
+  A.akcja = async () => ++tura > 1 ? { t: 'poddaj' } : { t: 'ruch', i: 0 }; B.akcja = async () => ({ t: 'ruch', i: 0 });
+  await pojedynek({ gracze: [A, B] }, p);
+  assert.equal(B.G.druzyna[0].pz, B.G.druzyna[0].maxpz); assert.ok(p.teksty.some(t => /odbija się od lodu/.test(t)));
+  const C = gracz('C', 'tygrokot', 'szarza'), D = gracz('D', 'tygrokot', 'szarza'), dz = [1, 2].map(() => { const m = stworzKulfona('wenglin', 18); m.ruchy = [{ id: 'zamrozenie', pp: 9 }]; return m; });
+  let t2 = 0; const stan = []; for (const g of [C, D]) g.akcja = async () => { if (g === C) { stan.push(dz.map(m => m.pz)); t2++; } return { t: 'ruch', i: 0, cel: g === C ? 'e' : 'e2' }; };
+  await walkaDwochNaDwoch({ gracze: [C, D], dzicy: dz }, port());
+  assert.deepEqual(stan[1], dz.map(m => m.maxpz), 'po 1. turze oba dzikie całe');
+});
+
+test('TRYKANIE: 20% szans na przestraszenie, ATAK spada odrobinę (mniej niż po WARKNIĘCIU)', async () => {
+  const { przestrasz } = await import('../src/logika/walka.js');
+  let razy = 0; const D = stworzKulfona('kicajan', 18);
+  for (let i = 0; i < 4000; i++) { const W = { st: { p: { atk: 0, obr: 0 } } }; await przestrasz(W, 'p', D, RUCHY.trykanie, port()); if (W.st.p.atk) { razy++; assert.equal(W.st.p.atk, -0.5); } }
+  assert.ok(razy > 640 && razy < 960, razy + ' z 4000');
+  const o = st => obrazenia(D, stworzKulfona('wenglin', 18), RUCHY.trykanie, st).obr;
+  assert.ok(o(-0.5) < o(0) && o(-1) < o(-0.5));
+});
+
+test('Balans: PYSIEK do pokonania drużynami podobnymi do tych, które mają chłopcy (i nie za łatwy)', async () => {
+  const druzyny = { 'Franek dziś': [['wydrowiec', 17], ['trzmielot', 15]], 'Franek po Kazimierzu': [['wydrowiec', 19], ['trzmielot', 17]], 'Tymek dziś': [['wydrowiec', 24], ['chrumas', 20]],
+    zarus: [['zarowiec', 20], ['cwiron', 18]], mchus: [['mcholas', 20], ['cwiron', 18]] }, wynik = {};
+  for (const [kto, d] of Object.entries(druzyny)) {
+    let wyg = 0; const n = 200;
+    for (let i = 0; i < n; i++) {
+      const G = nowyStan('SYM'); G.mapa = 'upiorne'; G.plecak.mikstura = 5; for (const [id, l] of d) G.druzyna.push(stworzKulfona(id, l));
+      const p = port(); p.G = G; const slaby = () => G.druzyna.findIndex(m => m.pz > 0 && m.pz < m.maxpz * 0.35);
+      p.plecak = async () => ({ id: 'mikstura', cel: slaby() });
+      p.wybierz = async (opcje, o) => o.tytul === 'Który ruch?' ? najlepszyRuch(opcje, o) : /^Co zrobi/.test(o.tytul) && G.plecak.mikstura > 0 && slaby() >= 0 ? 1 : 0;
+      if (await walka(G, { dziki: stworzKulfona('pysiek', 21), duch: true }, p) === 'wygrana') wyg++;
+    }
+    wynik[kto] = Math.round(wyg / n * 100);
+  }
+  console.log('   % wygranych z PYŚKIEM:', JSON.stringify(wynik));
+  for (const k in wynik) assert.ok(wynik[k] >= 40, k + ': ' + wynik[k] + '%');
 });

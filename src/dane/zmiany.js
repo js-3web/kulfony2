@@ -10,6 +10,10 @@
 //   zmiany – [ikona, TYTUŁ, jedno krótkie zdanie dla dzieci]
 // =====================================================================
 export const ZMIANY = [
+  { wersja: '2.20.0', data: '23.12.2026', zmiany: [
+    ['👻', 'UPIORNE LEGOWISKO', 'Na SZLAKU NADMORSKIM ktoś przed czymś ucieka… Odważysz się sprawdzić, co tam straszy?'],
+    ['🐹', 'NOWE ŚWINKI', 'WENGLIN chowa się w lodzie, a WĄSACZ mocno tryka. Złapiesz je, gdy przepędzisz ducha. Weź MARCHEWKI!']
+  ] },
   { wersja: '2.18.0', data: '22.12.2026', zmiany: [
     ['🔥', 'WIELKIE ANIMACJE', 'Najmocniejszy ruch każdego typu wygląda jak w filmie: ocean ognia, ogromna fala, a nawet głowa smoka!'],
     ['➡️', 'WIDAĆ, DOKĄD IŚĆ', 'Ścieżki są wyraźne, a przejścia mają strzałki i nazwy. Zielone lampy = otwarte, czerwone = zamknięte.'],

@@ -55,7 +55,7 @@ export function naprawPostep(G, krok) {
 }
 
 export function coDalej(G) {
-  const b = biezacyKrok(G); if (b) return b.tekst;
+  const b = biezacyKrok(G); if (b) return b.tekst + (G.flagi.kamilek && !G.flagi.pysiek_pokonany ? ' Możesz też sprawdzić, co straszy w legowisku przy SZLAKU NADMORSKIM.' : '');
   // po finale: gra po finale
   if (!G.flagi.kulfodeks_pelny) {
     const ile = Object.keys(G.zlapane || {}).length;

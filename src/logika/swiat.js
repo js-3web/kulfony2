@@ -16,6 +16,15 @@ export function kafel(mapa, x, y) {
   return (y >= 0 && y < m.h && x >= 0 && x < m.w) ? m.kafle[y][x] : null;
 }
 
+// NAWIEDZONA mapa (2.20): m.nawiedzona = flaga, która zdejmuje czar. Do tego czasu mapa jest ciemna, a dzikie świnki agresywne.
+export const nawiedzona = (mapa, flagi) => { const m = MAPY[mapa]; return !!(m && m.nawiedzona && !(flagi && flagi[m.nawiedzona])); };
+
+// Ukryta ścieżka (2.20): wpis { bez: 'flaga', kafle } w m.zmiany – dopóki flagi nie ma, te pola wyglądają i działają inaczej.
+export function kafelUkryty(m, x, y, flagi) {
+  for (const z of m.zmiany || []) if (z.bez && !flagi[z.bez] && z.kafle[x + ',' + y]) return z.kafle[x + ',' + y];
+  return null;
+}
+
 // npc.ukryj: 'flaga' – znika, gdy flaga ustawiona; npc.wymaga: 'flaga' – pojawia się dopiero z flagą
 // ukryteNpc: postacie schowane „z zewnątrz” – np. NPC taty znika, gdy prawdziwy tata gra online
 export const ukryteNpc = new Set();
@@ -25,7 +34,7 @@ export const npcWidoczny = (n, G) => !ukryteNpc.has(n.id) && !(n.ukryj && G.flag
 export const npcNa = (mapa, x, y, G) => MAPY[mapa].npc.find(n => n.x === x && n.y === y && npcWidoczny(n, G));
 
 export function moznaWejsc(mapa, x, y, G) {
-  const k = kafel(mapa, x, y);
+  const k = kafelUkryty(MAPY[mapa], x, y, G.flagi) || kafel(mapa, x, y);
   if (k === null || npcNa(mapa, x, y, G)) return false;
   if (k === '~') return !!MAPY[mapa].morze;              // po morzu pływa się łódką
   const war = (MAPY[mapa].warunki || {})[k] || WARUNKOWE[k];
@@ -79,9 +88,9 @@ export function trenerWidzi(G) {
 // Krok w wysokiej trawie: czy wyskoczył dziki Kulfon? Zwraca Kulfona albo null.
 export function losujSpotkanie(G) {
   const m = MAPY[G.mapa];
-  const k = kafel(G.mapa, G.x, G.y), trawa = k === ',' || (m.spotkania && m.spotkania.woda && k === '~');
+  const k = kafelUkryty(m, G.x, G.y, G.flagi) || kafel(G.mapa, G.x, G.y), trawa = k === ',' || (m.spotkania && m.spotkania.woda && k === '~');
   if (!m.spotkania || !trawa || !G.druzyna.some(k => k.pz > 0)) return null;
-  if (rnd() >= m.spotkania.szansa) return null;
+  if (rnd() >= (nawiedzona(G.mapa, G.flagi) && m.spotkania.szansaDuch || m.spotkania.szansa)) return null;
   return losujZListy(m.spotkania.lista);
 }
 function losujZListy(lista0) {

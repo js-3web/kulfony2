@@ -25,6 +25,7 @@ export const UKLAD = {
   skalkowo:           { k: 4, w: 8,   n: 'SKAŁKOWO' },
   nadmorski:          { k: 5, w: 8,   n: 'SZLAK NADMORSKI' },
   chrumasowa_sciezka: { k: 5, w: 7,   n: 'CHRUMASOWA ŚCIEŻKA' },
+  upiorne:            { k: 4, w: 7,   n: 'UPIORNE LEGOWISKO' },
   legowisko:          { k: 5, w: 6,   n: 'LEGOWISKO' },
   portowo:            { k: 6, w: 8,   n: 'PORTOWO' },
   rejs:               { k: 7, w: 8,   n: 'REJS', morze: true },
@@ -74,6 +75,8 @@ export const DROGI = (() => {
   return out;
 })();
 
+const tajna = (a, b, flagi) => [[a, b], [b, a]].some(([x, y]) => MAPY[x].przejscia.some(p => p.do === y && p.ukryte && !flagi[p.wymaga]));
+
 // Zapamiętuje, że gracz był w miejscu. Zwraca true, gdy to nowe miejsce.
 export function odwiedz(G, mapa) {
   const m = miejsce(mapa);
@@ -120,11 +123,12 @@ export function danePlanszy(G, { wszystko = false, inni = [] } = {}) {
   const miejsca = {};
   for (const id of Object.keys(UKLAD)) if (znane(id)) miejsca[id] = { id, ...UKLAD[id], typ: typMiejsca(id), stan: 'byl' };
   const bylem = id => miejsca[id] && miejsca[id].stan === 'byl';
-  for (const [a, b] of DROGI) {
+  const drogi0 = DROGI.filter(([a, b]) => wszystko || !tajna(a, b, G.flagi || {}));   // ukrytej ścieżki nie zdradzamy nawet jako „???”
+  for (const [a, b] of drogi0) {
     if (bylem(a) && !miejsca[b]) miejsca[b] = { id: b, ...UKLAD[b], n: '???', typ: 'nieznane', stan: 'nieznane' };
     if (bylem(b) && !miejsca[a]) miejsca[a] = { id: a, ...UKLAD[a], n: '???', typ: 'nieznane', stan: 'nieznane' };
   }
-  const drogi = DROGI.filter(([a, b]) => miejsca[a] && miejsca[b])
+  const drogi = drogi0.filter(([a, b]) => miejsca[a] && miejsca[b])
     .map(([a, b]) => ({ a, b, znana: miejsca[a].stan === 'byl' && miejsca[b].stan === 'byl' }));
   const tu = miejsce(G.mapa);
   if (tu && miejsca[tu]) miejsca[tu].ja = true;

@@ -15,7 +15,8 @@
 // =====================================================================
 import { SKRYPTY_MILUCH } from './fabula-miluch.js';
 import { SKRYPTY_CHRUMASY } from './fabula-chrumasy.js';
-import { GATUNKI, PRZEDMIOTY } from '../dane/kulfony.js';
+import { SKRYPTY_UPIORNE } from './fabula-upiorne.js';
+import { GATUNKI, PRZEDMIOTY, ZLAPALNE } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
 import { stworzKulfona, wylecz } from './kulfon.js';
 import { npcWidoczny, ODWROTNIE } from './swiat.js';
@@ -76,7 +77,7 @@ export const SKRYPTY = {
     if (G.flagi.starter && G.flagi.czempion) return kulfodeks(G, port);
     if (G.flagi.starter) {
       const zl = Object.keys(G.zlapane).length;
-      return mowWszystko(port, ['PROF. GAŁĄZKA: Jak tam twój KULFODEKS? Masz już ' + zl + ' z ' + Object.keys(GATUNKI).length + ' Kulfonów z tej okolicy.',
+      return mowWszystko(port, ['PROF. GAŁĄZKA: Jak tam twój KULFODEKS? Masz już ' + zl + ' z ' + ZLAPALNE.length + ' Kulfonów z tej okolicy.',
         G.flagi.tratwa ? 'Za rzeką leży ZARZECZE! Zapisuj w KULFODEKSIE każdego nowego Kulfona!' : G.flagi.jacek_pokonany ? 'Wujek Jacek buduje tratwę. Pomóż mu – za rzeką czeka nowa kraina!' : 'Idź do RADZYNIOWA. Wujek Jacek buduje tam nowy most przez rzekę.']);
     }
     await mowWszystko(port, ['PROF. GAŁĄZKA: Jesteś! Wspaniale.', 'Słyszałeś o wielkiej burzy? Zabrała stary most za RADZYNIOWEM.',
@@ -188,9 +189,9 @@ export const SKRYPTY = {
 };
 
 // Profesor po finale: postęp KULFODEKSU i nagroda za komplet (raz)
-export const brakujace = G => Object.keys(GATUNKI).filter(id => !G.zlapane[id]);
+export const brakujace = G => ZLAPALNE.filter(id => !G.zlapane[id]);
 async function kulfodeks(G, port) {
-  const brak = brakujace(G), wszystkie = Object.keys(GATUNKI).length;
+  const brak = brakujace(G), wszystkie = ZLAPALNE.length;
   if (brak.length) {
     await port.mow('PROF. GAŁĄZKA: CZEMPION! A KULFODEKS? Masz ' + (wszystkie - brak.length) + ' z ' + wszystkie + ' Kulfonów.');
     if (brak.length <= 6) await port.mow('Brakuje jeszcze: ' + brak.map(id => G.widziane[id] ? GATUNKI[id].nazwa : '???').join(', ') + '.');
@@ -215,5 +216,5 @@ export const TRENER_JACEK = {
   wygrana: ['WUJEK JACEK: Dobra walka! Wróć, jak twoje Kulfony urosną.']
 };
 
-Object.assign(SKRYPTY, SKRYPTY_ZARZECZA, SKRYPTY_CHRUMASY, SKRYPTY_MILUCH);
+Object.assign(SKRYPTY, SKRYPTY_ZARZECZA, SKRYPTY_CHRUMASY, SKRYPTY_MILUCH, SKRYPTY_UPIORNE);
 export { npcWidoczny };
