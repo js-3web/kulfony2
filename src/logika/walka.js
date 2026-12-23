@@ -175,12 +175,13 @@ export function obrazenia(A, D, ruch, stA = 0, stD = 0, krytyk = false, losowy =
 
 async function atak(W, s, idx, port) {
   const A = s === 'p' ? W.P : W.E, D = s === 'p' ? W.E : W.P, sD = s === 'p' ? 'e' : 'p';
-  const slot = idx >= 0 ? A.ruchy[idx] : null, r = RUCHY[slot ? slot.id : 'szarza'];
+  const slot = idx >= 0 ? A.ruchy[idx] : null, idRuchu = slot ? slot.id : 'szarza', r = RUCHY[idRuchu];
   if (await przytulony(W, s, A, port)) return;
   if (slot) slot.pp--;
   await port.mow(pre(W, s) + A.nazwa + ' używa: ' + r.nazwa + '!');
-  await port.anim('atak', { strona: s, typ: r.typ, moc: r.moc });
-  if (rnd() * 100 >= r.cel) { await port.mow('Ale chybił!'); return; }
+  const chybil = rnd() * 100 >= r.cel;   // losujemy PRZED animacją, żeby było widać, że przeciwnik uskoczył
+  await port.anim('atak', { strona: s, ruch: idRuchu, typ: r.typ, moc: r.moc, chybil });
+  if (chybil) { await port.mow('Ale chybił!'); return; }
   if (r.przytul) return przytulas(W, s, sD, D, port);
   if (!r.moc) {
     const [stat, zm] = r.efekt, kto = r.naSiebie ? s : sD, st = W.st[kto], ofiara = r.naSiebie ? A : D;

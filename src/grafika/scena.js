@@ -5,7 +5,7 @@
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
 import { MAPY, WYGLAD } from '../dane/mapy.js';
-import { GATUNKI, czyPopisowy } from '../dane/kulfony.js';
+import { GATUNKI } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
 import { zbudujPrzejscia } from './przejscia3d.js';
 import { modelCzlowieka, modelKulfona, cienPod, paczka, szum, odcien, kostka } from './woksele.js';
@@ -242,7 +242,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
 
   function modelWalczacego(m, strona) {
     const g = GATUNKI[m.id], grp = new THREE.Group(), model = modelKulfona(g.szablon, g.paleta, 1.5 * (g.skala || 1));
-    grp.add(model, cienPod(2.2 * (g.skala || 1))); grp.userData.skala = g.skala || 1; grp.position.copy(stanowisko[strona]);
+    grp.add(model, cienPod(2.2 * (g.skala || 1))); grp.userData.skala = g.skala || 1; grp.userData.paleta = g.paleta; grp.position.copy(stanowisko[strona]);
     grp.rotation.y = strona.startsWith('e') ? -0.45 : 0.55;
     if (W && W.dwa) grp.scale.setScalar(0.85);   // oba Kulfony lekko zwrócone do siebie, ale twarzą do kamery
     return grp;
@@ -278,17 +278,9 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (typ === 'wyslij') { const o = podmienWalczacego(s, d.m), sk = W.dwa ? 0.85 : 1; o.scale.setScalar(0.01); efekty.wybuch(srodek(s), ['#ff4040', '#ffffff', '#ffe060'], 26, { sila: 2.6, g: 2, r: 0.08, zycie: 0.5 }); return animuj(0.35, k => o.scale.setScalar(Math.max(0.01, sk * k * (1 + 0.15 * Math.sin(k * Math.PI))))); }
     if (typ === 'powrot') { const o = walczacy[s]; if (!o) return; return animuj(0.25, k => o.scale.setScalar(Math.max(0.01, 1 - k))); }
     if (typ === 'atak') {
-      const o = walczacy[s]; if (!o) return; const sc = d.cel || (s.startsWith('p') ? 'e' : 'p'), start = stanowisko[s].clone(), cel2 = stanowisko[sc];
-      const A = srodek(s), B = srodek(sc), wpad = !d.typ || d.typ === 'NORMALNY' || d.typ === 'LATAJĄCY' || d.typ === 'ROBAL';
-      if (czyPopisowy(d.typ, d.moc)) {   // najmocniejszy ruch danego typu: wielkie widowisko (popisowe.js)
-        const swoi = STRONY.filter(x => x[0] === s[0] && x !== s && walczacy[x] && walczacy[x].visible).map(x => walczacy[x].position);
-        return efekty.popisowy({ typ: d.typ, atak: o, cel: walczacy[sc], A, C: B, swoi });
-      }
-      // kontaktowe ataki: Kulfon wpada na przeciwnika; pozostałe: podskok i „wystrzał” (iskry, krople, liście…)
-      const ruch = animuj(0.36, k => { const q = Math.sin(k * Math.PI) * (wpad ? 0.45 : 0.12); o.position.lerpVectors(start, cel2, q * 0.6); o.position.y = start.y + Math.sin(k * Math.PI) * (wpad ? 0.4 : 0.25); });
-      if (wpad) await ruch;
-      await efekty.atak(d.typ || 'NORMALNY', A, B, d.moc === undefined ? 40 : d.moc);
-      return ruch;
+      const o = walczacy[s]; if (!o) return; const sc = d.cel || (s.startsWith('p') ? 'e' : 'p');
+      const swoi = STRONY.filter(x => x[0] === s[0] && x !== s && walczacy[x] && walczacy[x].visible).map(x => walczacy[x].position);
+      return efekty.atak({ ruch: d.ruch, typ: d.typ, chybil: d.chybil, atak: o, cel: walczacy[sc], A: srodek(s), C: srodek(sc), swoi });
     }
     if (typ === 'trafienie') {
       const o = walczacy[s]; if (!o) return; const x0 = stanowisko[s].x;

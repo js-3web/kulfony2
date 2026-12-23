@@ -1,8 +1,8 @@
 // =====================================================================
 // RUCHY POPISOWE – wielkie widowisko dla NAJMOCNIEJSZEGO ruchu każdego typu
-// (RZEKA LAWY = ocean ognia, WIELKA FALA, SMOCZY ODDECH…). Słabsze ruchy
-// dalej rysuje efekty.js. O tym, który ruch jest popisowy, decydują same
-// dane: czyPopisowy() w dane/kulfony.js (największa moc w swoim typie).
+// (RZEKA LAWY = ocean ognia, WIELKA FALA, SMOCZY ODDECH…) oraz „silnik”
+// rysowania klocków, z którego korzystają też zwykłe ataki (ataki.js).
+// Które ruchy są najmocniejsze, mówi czyPopisowy() w dane/kulfony.js.
 //
 // Jak to działa („rysuj od nowa co klatkę”):
 //   zwykłe obiekty 3D trzeba tworzyć i kasować. Tutaj mamy tylko dwie
@@ -20,28 +20,10 @@
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
 import { kostka, szum } from './woksele.js';
+import { PI2, V, losuj, wybierz, obetnij, gladko, odcinek, luk, garb, zSkali, kol, OGNISTE, WODNE, ZIEMNE, LODOWE, SKALNE, TECZA, GLAZ } from './pomoc3d.js';
+import { zwykleAtaki, ZASTEPCZY } from './ataki.js';
 
 const MAKS_KLOCKOW = 1400;
-const PI2 = Math.PI * 2;
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const losuj = (a, b) => a + Math.random() * (b - a);
-const wybierz = l => l[Math.floor(Math.random() * l.length)];
-const obetnij = x => Math.max(0, Math.min(1, x));
-const gladko = x => { x = obetnij(x); return x * x * (3 - 2 * x); };       // łagodny start i koniec
-const odcinek = (t, a, b) => obetnij((t - a) / (b - a));                    // 0…1 między chwilą a i b
-const garb = (x, s) => Math.exp(-(x * x) / (s * s));                        // „górka” (krzywa dzwonowa) – kształt fali
-const kolory = (l, jasnosc = 1) => l.map(k => new THREE.Color(k).multiplyScalar(jasnosc));   // jasnosc > 1: boki klocków w cieniu nie robią się szare
-const zSkali = (skala, x) => skala[Math.min(skala.length - 1, Math.floor(obetnij(x) * skala.length))];
-
-const OGNISTE = kolory(['#a01408', '#d02c08', '#f04c0c', '#ff7a14', '#ffa820', '#ffd440', '#fff4a0']);
-const WODNE = kolory(['#10409a', '#164fae', '#2468c8', '#3c88e0', '#7cc4ff', '#b4e2ff', '#ffffff'], 1.7);
-const ZIEMNE = kolory(['#4a3018', '#604020', '#7a5230', '#8f6840', '#6aa850']);
-const LODOWE = kolory(['#80c8f0', '#a8def8', '#c8eeff', '#e8faff'], 1.4);
-const SKALNE = kolory(['#6a6a70', '#84848a', '#9c968e', '#b4aca0']);
-const TECZA = kolory(['#ff5a6a', '#ffa040', '#ffe860', '#70e080', '#60b0ff', '#c080ff']);
-const C = {};
-const kol = h => C[h] || (C[h] = new THREE.Color(h));
-
 // Tło i kolor światła w czasie ataku oraz barwy ładowania mocy
 const NASTROJ = {
   'OGIEŃ': ['#481008', '#ffa060', ['#ff5a1a', '#ffb020', '#fff060']],
@@ -79,7 +61,6 @@ const WILCZA = {
     [0, -0.8, -0.3, 0.95, 0.9, 0.7, '#302054'], [0, -1.6, -0.4, 1.1, 0.9, 0.7, '#281a48']],
   szczeka: [[0, -0.05, 0.42, 0.4, 0.14, 0.75, '#3c2866'], [0, 0.03, 0.42, 0.24, 0.05, 0.6, '#a02848'], [-0.14, 0.08, 0.7, 0.07, 0.14, 0.07, '#ffffff'], [0.14, 0.08, 0.7, 0.07, 0.14, 0.07, '#ffffff']]
 };
-const GLAZ = [[0, 0, 0, 1, 0.8, 0.9, 0], [0.05, 0.05, 0, 0.75, 1, 0.75, 1], [0, 0, 0.05, 0.8, 0.7, 1.08, 2], [-0.1, 0.1, 0, 1.1, 0.5, 0.6, 3]];
 
 export function stworzPopisowe(arena, T) {
   // ---------------- dwie siatki klocków ----------------
@@ -112,7 +93,8 @@ export function stworzPopisowe(arena, T) {
 
   let proba = 0;   // numer „przedstawienia”: gdy walka się skończy, stare animacje przestają rysować
   const kam = { x: 0, y: 0, z: 0, patrz: 0 }, kamCel = { x: 0, y: 0, z: 0, patrz: 0 };
-  const kamera = (x, y, z, patrz = 0) => Object.assign(kamCel, { x, y, z, patrz });
+  let wBok = 0;   // w walce 2 na 2 Kulfony stoją szerzej – kamera przesuwa się w stronę skrajnego, żeby najazd go nie uciął
+  const kamera = (x, y, z, patrz = 0) => Object.assign(kamCel, { x: x || wBok, y, z, patrz });
 
   // graj(czas, fn): fn(t, dt) co klatkę; t w sekundach. dt pozwala wypuszczać tyle samo iskier przy 30 i 144 FPS.
   function graj(czas, fn) {
@@ -134,6 +116,19 @@ export function stworzPopisowe(arena, T) {
       if (h >= 0.03) klocek(m, x, h / 2, z, KROK, h, KROK, w[1]);
     }
   }
+  // Ściana wody szeroka na 2·szer: za czołem spokojna woda, na czole stromy wał, a na górze zawinięty grzbiet z piany,
+  // który pochyla się w stronę przeciwnika – dzięki temu od razu widać, dokąd fala płynie
+  function fala(S, front, wal, reszta, t, szer) {
+    pole(S, stale, (u, v, s) => {
+      const brzeg = gladko((szer - Math.abs(v)) / 1.0) * gladko((u - 0.2) / 0.9); if (!brzeg) return null;
+      const d = front - u, h = (wal * garb(d, d > 0 ? 0.42 * wal + 0.05 : 0.4) + (d > 0 ? reszta * (0.3 + 0.09 * Math.sin(u * 2 - t * 8) + 0.07 * Math.sin(v * 2.6 + t * 5)) : 0)) * brzeg * (0.92 + 0.16 * s);
+      return [h, zSkali(WODNE, h / (wal + 0.4) * 0.8 + 0.08 * s)];
+    });
+    if (wal > 0.3) for (let v = -szer + 0.5; v < szer - 0.4; v += 0.3) {
+      const b = gladko((szer - Math.abs(v)) / 1.0) * gladko((front - 0.1) / 0.9), H = wal * b, f = 0.1 * Math.sin(v * 5 + t * 12); if (H < 0.25) continue;
+      for (let i = 0; i < 6; i++) { const w = i / 5, p = S.poz(front - 0.1 + w * 0.34 * wal, v, H * (1.02 + 0.1 * Math.sin(w * Math.PI) - 0.42 * w * w) + f * w), g = (0.34 - 0.1 * w) * Math.min(1, wal); klocek(stale, p.x, p.y, p.z, g, g, g, WODNE[i < 2 ? 5 : 6], 0, v * 7, w); }
+    }
+  }
   const glowa = (wzor, p, kat, rozmiar, otwarcie, pochyl = 0) => {
     const R = macierz(p, pochyl, kat, 0, rozmiar); grupa(wzor.glowa, R);
     const Z = new THREE.Matrix4().makeRotationX(otwarcie); Z.setPosition(0, wzor === SMOCZA ? -0.26 : -0.32, 0.15);
@@ -147,9 +142,9 @@ export function stworzPopisowe(arena, T) {
   };
 
   // ---------------- widowiska ----------------
-  const POKAZY = {
+  const WIELKIE = {
     // RZEKA LAWY: ocean ognia płynie przez arenę, pod celem wybucha słup płomieni
-    async 'OGIEŃ'(S) {
+    async lawa(S) {
       const r = raz(); kamera(0, 0.7, 1.2, 0.3);
       const jezyki = t => { for (const [u, v, h, s] of S.jezyki) { const p = S.poz(u, v, 0), w = h * (0.5 + 0.6 * Math.abs(Math.sin(t * 9 + s * 60))) + 0.15; klocek(swiecace, p.x, h + w * 0.3, p.z, 0.24, w * 0.6, 0.24, OGNISTE[4]); klocek(swiecace, p.x, h + w * 0.7, p.z, 0.12, w * 0.5, 0.12, OGNISTE[6]); } S.jezyki.length = 0; };
       S.jezyki = [];
@@ -170,13 +165,9 @@ export function stworzPopisowe(arena, T) {
     },
 
     // WIELKA FALA: ściana wody przetacza się przez całą arenę
-    async 'WODA'(S) {
+    async tsunami(S) {
       const r = raz(); kamera(0, 0.9, 1.6, 0.4);
-      const morze = (front, wal, reszta, t) => pole(S, stale, (u, v, s) => {
-        const brzeg = gladko((4.6 - Math.abs(v)) / 1.2) * gladko((u - 0.2) / 0.9); if (!brzeg) return null;
-        const d = front - u, h = (wal * garb(d, d > 0 ? 1.15 : 0.42) + (d > 0 ? reszta * (0.34 + 0.09 * Math.sin(u * 2 - t * 8) + 0.07 * Math.sin(v * 2.6 + t * 5)) : 0)) * brzeg * (0.92 + 0.16 * s);
-        return [h, zSkali(WODNE, h / 2.7 + (d < 0.1 && h > 1 ? 0.18 : 0) + 0.08 * s)];
-      });
+      const morze = (front, wal, reszta, t) => fala(S, front, wal, reszta, t, 4.6);
       await graj(1.6, (t, dt) => {
         S.nastroj(1); const front = -0.2 + gladko(odcinek(t, 0, 1.6) * 0.92) * (S.L + 4.4), wal = 2.7 * gladko(odcinek(t, 0, 0.5)) * (1 - 0.6 * odcinek(t, 1.15, 1.6));
         morze(front, wal, 1, t);
@@ -188,7 +179,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // SŁONECZNY PROMIEŃ: nad Kulfonem rośnie małe słońce, strzela promieniem, a wokół celu zakwita łąka
-    async 'TRAWA'(S) {
+    async promien(S) {
       const r = raz(), slonce = S.A.clone().setY(2.75 + 0.35 * (S.skala - 1)); kamera(0, 0.6, 1.4, 0.7);
       const kwiaty = Array.from({ length: 46 }, (_, i) => ({ a: losuj(0, PI2), r: losuj(0.7, 2.9), h: losuj(0.3, 0.75), k: kol(wybierz(['#ff80c0', '#ffe040', '#ffffff', '#ff7050', '#b080ff'])), op: losuj(0, 0.25) }));
       const laka = q => kwiaty.forEach(f => { const w = gladko(q * 1.4 - f.op) * f.h; if (w < 0.03) return; const x = S.C.x + Math.cos(f.a) * f.r, z = S.C.z + Math.sin(f.a) * f.r * 0.8; klocek(stale, x, w / 2, z, 0.09, w, 0.09, kol('#3aa040')); klocek(stale, x + 0.1, w * 0.45, z, 0.2, 0.06, 0.12, kol('#58c050')); klocek(stale, x, w + 0.05, z, 0.24, 0.12, 0.24, f.k, 0, f.a, 0); klocek(stale, x, w + 0.12, z, 0.1, 0.08, 0.1, kol('#ffb020')); });
@@ -207,7 +198,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // SMOCZY ODDECH: za Kulfonem wyrasta głowa smoka i zieje fioletowo-pomarańczowym ogniem
-    async 'SMOK'(S) {
+    async oddech(S) {
       const r = raz(), stoi = S.poz(-0.5, 0, 2.55 + 0.5 * (S.skala - 1)).add(V(0, 0, -0.9)), kat = S.kat * 0.72; kamera(0, 0.8, 1.8, 0.8);   // głowa lekko zwrócona do kamery, żeby było widać pysk
       const pysk = stoi.clone().add(V(Math.sin(kat) * 1.7, -0.4, Math.cos(kat) * 1.7));
       await graj(1.9, (t, dt) => {
@@ -226,7 +217,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // NURKOWANIE Z NIEBA: Kulfon wzbija się poza ekran, spada jak strzała i zostawia po sobie tornado
-    async 'LATAJĄCY'(S) {
+    async nurkowanie(S) {
       const r = raz(), gora = S.poz(S.L - 3.2, 0, 6), przy = S.poz(S.L - 0.7, 0, S.a0.y), start = S.a0, w = V(0, 0, 0); kamera(0, 0.6, 1.4, 0.6);
       const chmury = Array.from({ length: 12 }, () => [losuj(-5, 5), losuj(2, 3.6), losuj(-5, 0), losuj(0.6, 1.4), losuj(2, 5)]);
       await graj(1.85, (t, dt) => {
@@ -244,7 +235,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // ZAMIEĆ: ziemia zamarza, z lodu wyrastają kryształy, cel zostaje zamknięty w bryle, która pęka
-    async 'LÓD'(S) {
+    async zamiec(S) {
       const r = raz(); kamera(0, 0.7, 1.2, 0.3);
       const kolce = [...Array.from({ length: 11 }, (_, i) => ({ u: 1.1 + i * (S.L - 2.1) / 10, v: (i % 2 ? 1 : -1) * losuj(0.25, 0.8), h: losuj(0.7, 1.3) })), ...Array.from({ length: 11 }, (_, i) => { const a = i / 11 * PI2; return { u: S.L + Math.cos(a) * 1.35, v: Math.sin(a) * 1.35, h: losuj(1.1, 2.1) }; })].map(k => ({ ...k, p: S.poz(k.u, k.v, 0), rx: losuj(-0.28, 0.28), rz: losuj(-0.28, 0.28), ry: losuj(0, 3) }));
       const krysztaly = (front, f) => kolce.forEach((k, i) => { const w = gladko((front - k.u) * 1.6) * k.h * f; if (w < 0.03) return; const g = 0.2 + k.h * 0.13; klocek(stale, k.p.x, w * 0.4, k.p.z, g, w, g, LODOWE[i % 3], k.rx, k.ry, k.rz); klocek(stale, k.p.x - Math.sin(k.rz) * w * 0.55, w * 0.95, k.p.z + Math.sin(k.rx) * w * 0.55, g * 0.55, w * 0.5, g * 0.55, LODOWE[3], k.rx, k.ry, k.rz); });
@@ -260,7 +251,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // TRZĘSIENIE ZIEMI: Kulfon tupie, a ziemia faluje i pęka aż do przeciwnika
-    async 'ZIEMNY'(S) {
+    async trzesienie(S) {
       const r = raz(), glazy = Array.from({ length: 16 }, () => ({ v: V(losuj(-2.4, 2.4), losuj(4.5, 8), losuj(-1.8, 1.8)), s: losuj(0.25, 0.55), o: losuj(3, 9) })); kamera(0, 0.6, 1, 0.2);
       const ziemia = (front, wal, f) => pole(S, stale, (u, v, s) => {
         const b = gladko((1.5 + Math.max(0, u) * 0.3 - Math.abs(v + 0.3 * Math.sin(u * 2))) / 0.6); if (u < 0.5 || u > front + 0.4 || !b) return null;
@@ -281,7 +272,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // LAWINA KAMIENI: głazy toczą się i skaczą po arenie, a na koniec spada największy
-    async 'KAMIEŃ'(S) {
+    async lawina(S) {
       const r = raz(), glazy = Array.from({ length: 18 }, (_, i) => ({ od: S.poz(losuj(-0.5, 1.8), losuj(-2.2, 2.2), losuj(4.5, 6)), do: S.poz(S.L + Math.cos(i * 2.4) * losuj(1, 1.7), Math.sin(i * 2.4) * losuj(1, 1.9), 0), t0: i * 0.045, s: losuj(0.4, 0.85), o: losuj(5, 10) })); kamera(0, 0.7, 1.4, 0.5);
       const wielki = S.C.clone().setY(0), lezy = (g, i, f) => grupa(GLAZ, macierz(g.do.clone().setY(g.s * 0.35 * f), i, i * 2, 0, g.s * f), SKALNE);
       await graj(1.7, (t, dt) => {
@@ -297,7 +288,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // WILCZY PAZUREK: noc, księżyc, cień wielkiego wilka i trzy świetliste cięcia
-    async 'MROK'(S) {
+    async pazurek(S) {
       const r = raz(), stoi = S.poz(-0.5, 0, 2.45 + 0.5 * (S.skala - 1)).add(V(0, 0, -1.1)), ks = V(-S.D.x * 0.6, 3.1, -6.4); kamera(0, 0.6, 1.6, 0.9);
       await graj(1.7, (t, dt) => {
         S.nastroj(1); const f = gladko(odcinek(t, 0, 0.4)) * (1 - gladko(odcinek(t, 1.45, 1.7)));
@@ -314,7 +305,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // CZAR GWIAZD: tęcza, magiczny krąg i deszcz spadających gwiazd
-    async 'WRÓŻKA'(S) {
+    async czar(S) {
       const r = raz(), gw = Array.from({ length: 13 }, (_, i) => { const a = i / 13 * PI2; return { od: S.C.clone().add(V(Math.cos(a) * 1.5 - 2.2, 4.6, Math.sin(a) - 0.5)), do: S.C.clone().add(V(Math.cos(a) * losuj(0.1, 1), losuj(-0.5, 0.2), Math.sin(a) * 0.8)), t0: 0.55 + i * 0.055, k: TECZA[i % 6], s: losuj(0.75, 1.15) }; }); kamera(0, 0.6, 1.2, 0.5);
       await graj(1.85, (t, dt) => {
         S.nastroj(0.8); const f = gladko(odcinek(t, 0.1, 0.5)) * (1 - gladko(odcinek(t, 1.55, 1.85))), q = gladko(odcinek(t, 0, 0.6)), zn = odcinek(t, 1.4, 1.8);
@@ -327,7 +318,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // RÓJ: chmara robaczków leci od Kulfona i wiruje wokół celu
-    async 'ROBAL'(S) {
+    async roj(S) {
       const r = raz(), roj = Array.from({ length: 130 }, (_, i) => ({ op: losuj(0, 0.4), a: losuj(0, PI2), p: losuj(6, 11) * (i % 3 ? 1 : -1), y: losuj(-0.6, 1.5), r: losuj(0.8, 2), f: losuj(0, 6), v: losuj(-1.4, 1.4), w: losuj(0.2, 1.9), s: losuj(1.2, 2) })); kamera(0.3, -0.1, -0.4, 0.2);
       const rysuj = (t, sciska, ucieczka) => roj.forEach((b, i) => {
         const q = gladko(odcinek(t, b.op, b.op + 0.55)); if (q <= 0) return;
@@ -346,7 +337,7 @@ export function stworzPopisowe(arena, T) {
     },
 
     // HIPERSZARŻA: rozbieg, smugi prędkości i zderzenie z wielką gwiazdą uderzenia
-    async 'NORMALNY'(S) {
+    async hiperszarza(S) {
       const r = raz(), przy = S.poz(S.L - 0.9, 0, S.a0.y), tyl = S.poz(-0.9, 0, S.a0.y), smugi = Array.from({ length: 20 }, () => [losuj(-1.2, 1.2), losuj(0.1, 2.1), losuj(0.5, 1.8)]); kamera(0, 0.5, 0.8, 0.2);
       const plyty = Array.from({ length: 18 }, (_, i) => ({ a: i / 18 * PI2, v: losuj(3, 6), r: losuj(1.5, 3.2), s: losuj(0.25, 0.5) }));
       await graj(1.55, (t, dt) => {
@@ -364,6 +355,9 @@ export function stworzPopisowe(arena, T) {
     }
   };
 
+  const Z = { T, stale, swiecace, klocek, belka, grupa, macierz, gwiazda, podrzuc, graj, ile, raz, pole, kamera, fala };
+  const POKAZY = { ...zwykleAtaki(Z), ...WIELKIE };   // id ruchu → animacja
+
   // wspólny wstęp: energia zbiera się wokół Kulfona, a kamera podjeżdża bliżej
   function ladowanie(S) {
     kamera(S.A.x * 0.35, -0.35, -1.5, 0.15);
@@ -377,22 +371,31 @@ export function stworzPopisowe(arena, T) {
   }
 
   return {
-    // o: { typ, atak, cel – modele Kulfonów; A, C – ich środki; swoi – pozycje własnej drużyny }
-    async pokaz({ typ, atak, cel, A, C, swoi }) {
-      const D = V(C.x - A.x, 0, C.z - A.z), L = D.length(), nr = proba; D.normalize();
-      const B = V(-D.z, 0, D.x), [tlo, swiatlo] = NASTROJ[typ];
-      const S = { typ, atak, cel, A, C, D, B, L, swoi, kat: Math.atan2(D.x, D.z), skala: atak.userData.skala || 1, skalaCelu: cel && cel.userData.skala || 1,
-        a0: atak.position.clone(), aKat: atak.rotation.y, cel0: cel && cel.position.clone(), celKat: cel && cel.rotation.y, celSkala: cel && cel.scale.y,
+    // Animacja jednego ruchu. ruch = id z RUCHY; atak, cel – modele Kulfonów; A, C – ich środki;
+    // swoi – pozycje własnej drużyny; chybil – przeciwnik uskakuje, a atak przelatuje obok
+    async pokaz({ ruch, typ, atak, cel, A, C, swoi, chybil }) {
+      if (!Object.hasOwn(POKAZY, ruch || '')) ruch = ZASTEPCZY[typ] || 'szarza';
+      const wielki = Object.hasOwn(WIELKIE, ruch), D = V(C.x - A.x, 0, C.z - A.z), L = D.length(), nr = proba; D.normalize();
+      const B = V(-D.z, 0, D.x), [tlo, swiatlo] = NASTROJ[typ] || NASTROJ.NORMALNY, stan = [atak, cel].filter(Boolean).map(m => [m, m.position.clone(), m.rotation.clone(), m.scale.clone()]);
+      const S = { typ: NASTROJ[typ] ? typ : 'NORMALNY', atak, cel: chybil ? null : cel, A, C, D, B, L, swoi, kier: D.x < 0 ? -1 : 1, kat: Math.atan2(D.x, D.z), skala: atak.userData.skala || 1, skalaCelu: cel && cel.userData.skala || 1,
+        paleta: atak.userData.paleta || ['#c0a080', '#ffffff', '#ffe060'], a0: atak.position.clone(), aKat: atak.rotation.y, atakSkala: atak.scale.x, cel0: cel && cel.position.clone(), celKat: cel && cel.rotation.y, celSkala: cel && cel.scale.y,
         poz: (u, v, y) => V(A.x + D.x * u + B.x * v, y, A.z + D.z * u + B.z * v), nastroj: s => T.przyciemnij(tlo, 0.85 * s, swiatlo) };
-      try { await ladowanie(S); if (nr === proba) { atak.position.copy(S.a0); await POKAZY[typ](S); } }
-      finally {   // cokolwiek się stanie, oba Kulfony wracają dokładnie na swoje miejsca
-        atak.position.copy(S.a0); atak.rotation.y = S.aKat;
-        if (cel) { cel.position.copy(S.cel0); cel.rotation.y = S.celKat; cel.scale.y = S.celSkala; }
-        kamera(0, 0, 0);
+      const bok = B.z > 0 ? -1 : 1, unik = q => { cel.position.set(S.cel0.x + B.x * bok * 1.5 * q, S.cel0.y + 0.6 * luk(q), S.cel0.z + B.z * bok * 1.5 * q); };   // uskok w głąb areny
+      wBok = [A, C].reduce((w, m) => w + (Math.abs(m.x) > 3 ? m.x * 0.28 : 0), 0);
+      try {
+        if (wielki) await ladowanie(S);
+        if (nr !== proba) return;
+        atak.position.copy(S.a0);
+        if (chybil && cel) { const od = wielki ? 0.35 : 0.12; graj(od + 0.3, t => unik(gladko(odcinek(t, od, od + 0.3)))); }
+        await POKAZY[ruch](S);
+        if (chybil && cel) await graj(0.25, t => unik(1 - gladko(t / 0.25)));
+      } finally {   // cokolwiek się stanie, oba Kulfony wracają dokładnie na swoje miejsca
+        for (const [m, p, o, sk] of stan) { m.position.copy(p); m.rotation.copy(o); m.scale.copy(sk); }
+        wBok = 0; kamera(0, 0, 0);
       }
     },
-    typy: Object.keys(POKAZY), kam,
-    wyczysc() { proba++; for (const m of [stale, swiecace]) m.count = m.userData.n = 0; kamera(0, 0, 0); Object.assign(kam, kamCel); },
+    ruchy: Object.keys(POKAZY), wielkie: Object.keys(WIELKIE), kam,
+    wyczysc() { proba++; for (const m of [stale, swiecace]) m.count = m.userData.n = 0; wBok = 0; kamera(0, 0, 0); Object.assign(kam, kamCel); },
     klatka(dt) {
       for (const m of [stale, swiecace]) {
         m.count = m.userData.n; m.userData.n = 0;

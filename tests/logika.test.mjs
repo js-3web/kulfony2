@@ -1150,26 +1150,48 @@ test('ruch popisowy: w każdym typie najmocniejszy, słabsze i ruchy bez mocy ni
   assert.ok(czyPopisowy('OGIEŃ', RUCHY.lawa.moc)); assert.ok(!czyPopisowy('OGIEŃ', RUCHY.plomien.moc)); assert.ok(!czyPopisowy('NORMALNY', 0)); assert.ok(!czyPopisowy(undefined, undefined));
 });
 
-test('wielka animacja jest dla każdego typu, mieści się w limicie klocków i odstawia Kulfony na miejsce', async () => {
+// Pokazuje jedną animację na „udawanej” arenie (bez karty graficznej) i zwraca, co się działo
+async function pokazAnimacje(ruch, typ, [a, c], { chybil = false } = {}) {
   const THREE = await import('../vendor/three/three.module.js'), { stworzEfekty } = await import('../src/grafika/efekty.js');
-  for (const typ of new Set(Object.values(RUCHY).map(r => r.typ))) for (const [a, c] of [[[-2.5, 0.7], [2.4, -2.2]], [[3.7, -1.7], [-3.6, 0.3]]]) {   // gracz → wróg i (2 na 2) wróg → gracz
-    const arena = new THREE.Scene(); arena.background = new THREE.Color('#bfe6f8'); arena.fog = new THREE.Fog('#bfe6f8', 18, 40);
-    const anim = [], animuj = (czas, fn) => new Promise(res => anim.push({ t: 0, czas, fn, res }));
-    const ef = stworzEfekty(arena, animuj), kulfon = ([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0.08, z); g.rotation.y = 0.5; g.scale.setScalar(0.85); g.userData.skala = 1.4; return g; };
-    const atak = kulfon(a), cel = kulfon(c), stan = () => [atak, cel].map(o => [...o.position, o.rotation.y, ...o.scale].map(v => +v.toFixed(6)));
-    const przed = stan(), srodek = o => o.position.clone().setY(1.06), siatki = arena.children.filter(o => o.isInstancedMesh);
-    let koniec = false, sek = 0, maks = 0, suma = 0;
-    const p = ef.popisowy({ typ, atak, cel, A: srodek(atak), C: srodek(cel), swoi: [] }).then(() => { koniec = true; });
-    for (let i = 0; i < 60 * 5; i++) {
-      for (let j = anim.length - 1; j >= 0; j--) { const q = anim[j]; q.t += 1 / 60; q.fn(Math.min(1, q.t / q.czas)); if (q.t >= q.czas) { anim.splice(j, 1); q.res(); } }
-      ef.klatka(1 / 60); for (let k = 0; k < 8; k++) await null;
-      if (!koniec) sek += 1 / 60;
-      for (const m of siatki.slice(1)) { maks = Math.max(maks, m.count / m.instanceMatrix.count); suma += m.count; }   // [0] to iskry, dalej klocki
-    }
-    await p;
-    assert.ok(sek > 1.5 && sek < 3, typ + ': czas ' + sek.toFixed(2) + ' s'); assert.ok(suma > 5000, typ + ': coś widać');
-    assert.ok(maks < 1, typ + ': klocki mieszczą się w limicie (nic nie jest ucięte)');
-    assert.ok(siatki.every(m => m.count === 0), typ + ': po ataku nic nie zostaje na arenie');
-    assert.deepEqual(stan(), przed, typ + ': Kulfony wróciły na miejsca'); assert.ok(Math.abs(ef.kam.z) < 0.01, 'kamera wróciła');
+  const arena = new THREE.Scene(); arena.background = new THREE.Color('#bfe6f8'); arena.fog = new THREE.Fog('#bfe6f8', 18, 40);
+  const anim = [], animuj = (czas, fn) => new Promise(res => anim.push({ t: 0, czas, fn, res }));
+  const ef = stworzEfekty(arena, animuj), kulfon = ([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0.08, z); g.rotation.y = 0.5; g.scale.setScalar(0.85); g.userData = { skala: 1.4, paleta: ['#f0602a', '#ffe4b0', '#ffd23a'] }; return g; };
+  const atak = kulfon(a), cel = kulfon(c), stan = () => [atak, cel].map(o => [...o.position, o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale].map(v => +v.toFixed(6)));
+  const przed = stan(), srodek = o => o.position.clone().setY(1.06), siatki = arena.children.filter(o => o.isInstancedMesh);
+  const w = { sek: 0, maks: 0, suma: 0, ruszylSie: 0, uskok: 0, naCelu: 0, ruchy: ef.ruchy, wielkie: ef.wielkie }, M = new THREE.Matrix4(), P = new THREE.Vector3();
+  let koniec = false;
+  const p = ef.atak({ ruch, typ, atak, cel, A: srodek(atak), C: srodek(cel), swoi: [], chybil }).then(() => { koniec = true; });
+  for (let i = 0; i < 60 * 4.5; i++) {
+    for (let j = anim.length - 1; j >= 0; j--) { const q = anim[j]; q.t += 1 / 60; q.fn(Math.min(1, q.t / q.czas)); if (q.t >= q.czas) { anim.splice(j, 1); q.res(); } }
+    ef.klatka(1 / 60); for (let k = 0; k < 8; k++) await null;
+    if (!koniec) w.sek += 1 / 60;
+    w.ruszylSie = Math.max(w.ruszylSie, Math.hypot(atak.position.x - a[0], atak.position.z - a[1])); w.uskok = Math.max(w.uskok, Math.hypot(cel.position.x - c[0], cel.position.z - c[1]));
+    siatki.forEach((m, n) => { w.suma += m.count; if (n) w.maks = Math.max(w.maks, m.count / m.instanceMatrix.count); for (let q = 0; q < m.count; q++) { m.getMatrixAt(q, M); P.setFromMatrixPosition(M); assert.ok(Number.isFinite(P.x + P.y + P.z), ruch + ': klocek bez pozycji'); if (Math.hypot(P.x - c[0], P.z - c[1]) < 1.3) w.naCelu++; } });
   }
+  await p;
+  assert.deepEqual(stan(), przed, ruch + ': Kulfony wróciły dokładnie na miejsca'); assert.ok(siatki.every(m => m.count === 0), ruch + ': po ataku nic nie zostaje na arenie'); assert.ok(Math.abs(ef.kam.z) < 0.01, ruch + ': kamera wróciła');
+  return w;
+}
+const NASZ = [[-2.5, 0.7], [2.4, -2.2]], WROGA = [[3.7, -1.7], [-3.6, 0.3]];   // atak gracza i (2 na 2) atak przeciwnika
+
+test('KAŻDY ruch ma własną animację, która dolatuje do przeciwnika i sprząta po sobie', async () => {
+  for (const [id, r] of Object.entries(RUCHY)) for (const strony of [NASZ, WROGA]) {
+    const w = await pokazAnimacje(id, r.typ, strony), wielki = czyPopisowy(r.typ, r.moc);
+    assert.ok(w.ruchy.includes(id), r.nazwa + ' (' + id + ') nie ma animacji – dopisz ją w src/grafika/ataki.js');
+    assert.equal(w.wielkie.includes(id), wielki, id + ': najmocniejsze ruchy (i tylko one) są w popisowe.js');
+    assert.ok(w.sek > (wielki ? 1.8 : 0.8) && w.sek < (wielki ? 2.8 : 1.9), id + ': czas ' + w.sek.toFixed(2) + ' s'); assert.ok(w.maks < 1, id + ': klocki mieszczą się w limicie');
+    assert.ok(w.suma > 500, id + ': coś widać'); if (!r.naSiebie && id !== 'machniecie') assert.ok(w.naCelu > 100, id + ': atak dociera do przeciwnika (' + w.naCelu + ')');
+  }
+});
+
+test('animacja: chybiony atak = przeciwnik uskakuje; nieznany ruch dostaje animację swojego typu', async () => {
+  for (const id of ['drapniecie', 'babelki', 'fala', 'lawa', 'przytulas']) assert.ok((await pokazAnimacje(id, RUCHY[id].typ, NASZ, { chybil: true })).uskok > 1.3, id);
+  assert.ok((await pokazAnimacje('nie_ma_takiego', 'WODA', NASZ)).suma > 1500); assert.ok((await pokazAnimacje(undefined, undefined, NASZ)).suma > 1500); assert.ok((await pokazAnimacje('constructor', 'LÓD', NASZ)).suma > 1500);
+});
+
+test('walka przekazuje animacji, który to ruch i czy chybił', async () => {
+  const G = nowyStan('TYMEK'); G.druzyna = [stworzKulfona('zarus', 30)]; G.druzyna[0].ruchy = [{ id: 'pazur', pp: 9 }];
+  const p = port(); p.G = G; const a = []; p.anim = async (t, d) => { if (t === 'atak') a.push(d); else if (t === 'trafienie') a.push('trafienie'); };
+  ustawLosowanie(() => 0.96); await Promise.race([walka(G, { dziki: stworzKulfona('kicajek', 2) }, { ...p, wybierz: async (o, x) => { if (a.length > 1) throw new Error('dość'); return 0; } }).catch(() => {}), new Promise(r => setTimeout(r, 500))]);
+  const moj = a.find(d => d.strona === 'p'); assert.equal(moj.ruch, 'pazur'); assert.equal(moj.chybil, true);
 });

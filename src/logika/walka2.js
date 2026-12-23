@@ -162,12 +162,13 @@ async function koniecDzikich(W, port) {
 
 export async function atak(W, s, sD, idx, port) {   // używa też pojedynek.js
   const A = W.sloty[s], D = W.sloty[sD];
-  const slot = idx >= 0 ? A.ruchy[idx] : null, r = RUCHY[slot ? slot.id : 'szarza'];
+  const slot = idx >= 0 ? A.ruchy[idx] : null, idRuchu = slot ? slot.id : 'szarza', r = RUCHY[idRuchu];
   if (await przytulony(W, s, A, port)) return;
   if (slot) { if (slot.pp <= 0) return atak(W, s, sD, -1, port); slot.pp--; }
   await port.mow(pre(s, W) + A.nazwa + ' używa: ' + r.nazwa + (r.moc ? ' na ' + D.nazwa : '') + '!');
-  await port.anim('atak', { strona: s, cel: sD, typ: r.typ, moc: r.moc });
-  if (rnd() * 100 >= r.cel) { await port.mow('Ale chybił!'); return; }
+  const chybil = rnd() * 100 >= r.cel;   // losujemy PRZED animacją, żeby było widać, że przeciwnik uskoczył
+  await port.anim('atak', { strona: s, cel: sD, ruch: idRuchu, typ: r.typ, moc: r.moc, chybil });
+  if (chybil) { await port.mow('Ale chybił!'); return; }
   if (r.przytul) return przytulas(W, s, sD, D, port);
   if (!r.moc) {
     const [stat, zm] = r.efekt, kto = r.naSiebie ? s : sD, st = W.st[kto], ofiara = r.naSiebie ? A : D;
