@@ -16,6 +16,7 @@
 import { SKRYPTY_MILUCH } from './fabula-miluch.js';
 import { SKRYPTY_CHRUMASY } from './fabula-chrumasy.js';
 import { SKRYPTY_UPIORNE } from './fabula-upiorne.js';
+import { SKRYPTY_TYRAN } from './fabula-tyranokulfos.js';
 import { GATUNKI, PRZEDMIOTY, ZLAPALNE } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
 import { stworzKulfona, wylecz } from './kulfon.js';
@@ -70,6 +71,8 @@ export const SKRYPTY = {
     await port.mow('MAMA ANIA: Kochanie, wyglądasz na zmęczonego. Odpocznij chwilę.');
     wyleczDruzyne(G); await port.leczenie();
     await port.mow('Twoje Kulfony są w pełni sił!');
+    if (G.flagi.zlapany_tyranokulfos) await port.mow('MAMA ANIA: TYRANOKULFOS w twojej drużynie?! No dobrze… ale w domu ma wycierać łapy!');
+    else if (G.flagi.tyrano_spotkany) await port.mow('MAMA ANIA: Szukasz TYRANOKULFOSA? DROGA ZWYCIĘZCÓW, tuż przed PAŁACEM LIGI skręć na wschód. Boi się LODU i WRÓŻEK!');
     if (!G.flagi.babcia_odwiedzona) await port.mow('MAMA ANIA: I odwiedź babcię Danusię w RADZYNIOWIE. Na wschód, drogą w prawo!');
   },
 
@@ -216,5 +219,5 @@ export const TRENER_JACEK = {
   wygrana: ['WUJEK JACEK: Dobra walka! Wróć, jak twoje Kulfony urosną.']
 };
 
-Object.assign(SKRYPTY, SKRYPTY_ZARZECZA, SKRYPTY_CHRUMASY, SKRYPTY_MILUCH, SKRYPTY_UPIORNE);
+Object.assign(SKRYPTY, SKRYPTY_ZARZECZA, SKRYPTY_CHRUMASY, SKRYPTY_MILUCH, SKRYPTY_UPIORNE, SKRYPTY_TYRAN);
 export { npcWidoczny };

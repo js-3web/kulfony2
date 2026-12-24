@@ -6,7 +6,7 @@
 // czyli karta graficzna rysuje setki klocków jednym poleceniem (1 „draw call”).
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
-import { TPL } from '../dane/szablony.js';
+import { TPL, PLASTERKI } from '../dane/szablony.js';
 
 export const KONTUR = '#282828';
 export const kostka = new THREE.BoxGeometry(1, 1, 1);
@@ -34,19 +34,20 @@ export function paczka() {
 export const odcien = (hex, r, k = 0.07) => '#' + new THREE.Color(hex).offsetHSL(0, 0, (r - 0.5) * k).getHexString();
 export const szum = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 
-// warstwy: [[szablon, paleta, bezOczu], ...] – kolejne plasterki od przodu do tyłu
+// warstwy: [[szablon, paleta, bezOczu, kontur], ...] – kolejne plasterki od przodu do tyłu.
+// kontur: true = zostaw czarny obrys także w środku bryły (np. oczy schowane za wystającym pyskiem)
 function bryla(warstwy, rozmiar) {
   const B = paczka(), s = rozmiar / 16, n = warstwy.length;
-  warstwy.forEach(([tpl, pal, bezOczu], li) => {
+  warstwy.forEach(([tpl, pal, bezOczu, kontur], li) => {
     const kol = { k: KONTUR, w: '#ffffff', a: pal[0], b: pal[1], c: pal[2], d: pal[3] || '#404060', h: pal[4] || '#583818' };
-    const srodek = li > 0 && li < n - 1, wzor = TPL[tpl];
+    const srodek = !kontur && li > 0 && li < n - 1, wzor = TPL[tpl], dol = Math.max(16, wzor.length) - 0.5;   // ostatni wiersz stoi na ziemi
     wzor.forEach((wiersz, y) => [...wiersz].forEach((ch, x) => {
       let c = bezOczu && ch === 'w' ? 'a' : ch;
       if (srodek && c === 'k') {   // w środku bryły kontur zamieniamy na kolor sąsiada (inaczej z boku widać czarne pasy)
         const q = i => /[a-hw]/.test(wiersz[i] || '') ? wiersz[i] : null;
         c = q(x + 1) || q(x - 1) || q(x + 2) || q(x - 2) || 'k'; if (c === 'w') c = 'a';
       }
-      if (kol[c]) B.add((x - 7.5) * s, (15.5 - y) * s, ((n - 1) / 2 - li) * s, s, s, s, kol[c]);
+      if (kol[c]) B.add((x - 7.5) * s, (dol - y) * s, ((n - 1) / 2 - li) * s, s, s, s, kol[c]);
     }));
   });
   return B.build();
@@ -68,10 +69,12 @@ export function modelCzlowieka(pal) {
   return { przod, bok };
 }
 
-// Kulfon (albo zwierzę): 6 plasterków; oczy tylko z przodu
+// Kulfon (albo zwierzę): 6 takich samych plasterków z oczami tylko z przodu; olbrzymy mają własną listę (PLASTERKI)
 export function modelKulfona(szablon, pal, rozmiar = 0.72) {
   return zPamieci('k-' + szablon + pal.join() + rozmiar, () => {
-    const L = []; for (let i = 0; i < 6; i++) L.push([szablon, pal, i > 0]);
+    const L = [];
+    if (PLASTERKI[szablon]) for (const [tpl, ile, kontur] of PLASTERKI[szablon]) for (let i = 0; i < ile; i++) L.push([tpl, pal, !kontur && tpl === szablon, kontur]);
+    else for (let i = 0; i < 6; i++) L.push([szablon, pal, i > 0]);
     return bryla(L, rozmiar);
   });
 }

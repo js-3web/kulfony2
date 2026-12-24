@@ -64,7 +64,14 @@ export const NOWE_RUCHY = {
   // 2.20 – świnki z upiornego legowiska
   trykanie: { nazwa: 'TRYKANIE', typ: 'NORMALNY', moc: 65, cel: 100, pp: 15, przestrasz: 20 },
   zamrozenie: { nazwa: 'ZAMROŻENIE', typ: 'LÓD', moc: 0, cel: 100, pp: 10, naSiebie: true, schowaj: true },
-  upiorny_pisk: { nazwa: 'UPIORNY PISK', typ: 'MROK', moc: 55, cel: 100, pp: 15 }
+  upiorny_pisk: { nazwa: 'UPIORNY PISK', typ: 'MROK', moc: 55, cel: 100, pp: 15 },
+  // 2.22 – TYRANOKULFOS i LOGOKULFON mamy Ani (moc poniżej ODDECHU i CZARU GWIAZD – one zostają popisowe)
+  ryk_tyrana: { nazwa: 'RYK TYRANA', typ: 'SMOK', moc: 0, cel: 100, pp: 20, efekt: ['atk', -1] },
+  miazdzenie: { nazwa: 'MIAŻDŻĄCE SZCZĘKI', typ: 'SMOK', moc: 90, cel: 95, pp: 10 },
+  jezyk: { nazwa: 'ZAKRĘCENIE JĘZYKIEM', typ: 'WRÓŻKA', moc: 65, cel: 100, pp: 15 },
+  dmuchanie: { nazwa: 'DMUCHANIE', typ: 'LATAJĄCY', moc: 65, cel: 100, pp: 15 },
+  masowanie: { nazwa: 'MASOWANIE', typ: 'WRÓŻKA', moc: 0, cel: 100, pp: 15, efekt: ['obr', -1] },
+  zabawa: { nazwa: 'ZABAWA', typ: 'WRÓŻKA', moc: 80, cel: 100, pp: 10 }
 };
 
 const G = (nr, nazwa, typ, baza, pd, lap, szablon, paleta, ucz, opis, ewo) => ({ nr, nazwa, typ, baza, pd, lap, szablon, paleta, ucz, opis, ...(ewo ? { ewo } : {}) });

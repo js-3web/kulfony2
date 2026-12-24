@@ -18,7 +18,7 @@
 import { PI2, V, losuj, wybierz, gladko, odcinek, luk, garb, zSkali, kol, OGNISTE, WODNE, ZIEMNE, LODOWE, SKALNE, TECZA, GLAZ } from './pomoc3d.js';
 
 // Litery 3×5 do okrzyków („HAU!”, „WRRR”): każda cyfra to jeden wiersz zapisany dwójkowo (4 = lewy klocek, 2 = środkowy, 1 = prawy)
-const LITERY = { A: [2, 5, 7, 5, 5], B: [6, 5, 6, 5, 6], E: [7, 4, 6, 4, 7], H: [5, 5, 7, 5, 5], I: [2, 2, 2, 2, 2], K: [5, 5, 6, 5, 5], M: [5, 7, 7, 5, 5], P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], U: [5, 5, 5, 5, 7], W: [5, 5, 7, 7, 5], '!': [2, 2, 2, 0, 2] };
+const LITERY = { A: [2, 5, 7, 5, 5], B: [6, 5, 6, 5, 6], E: [7, 4, 6, 4, 7], H: [5, 5, 7, 5, 5], F: [7, 4, 6, 4, 4], I: [2, 2, 2, 2, 2], L: [4, 4, 4, 4, 7], K: [5, 5, 6, 5, 5], M: [5, 7, 7, 5, 5], P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], U: [5, 5, 5, 5, 7], W: [5, 5, 7, 7, 5], '!': [2, 2, 2, 0, 2] };
 
 export function zwykleAtaki(Z) {
   const { T, stale, swiecace, klocek, belka, grupa, macierz, gwiazda, podrzuc, graj, ile, raz, pole, kamera } = Z;
@@ -460,6 +460,84 @@ export function zwykleAtaki(Z) {
       await graj(1.75, (t, dt) => { doskok(S, t, 0, 0.32, 1.2, 1.6, { odstep: 0.8, skok: 0.3 }); const u = gladko(odcinek(t, 0.32, 0.5)) * (1 - gladko(odcinek(t, 1.12, 1.25))), pul = u * (0.14 + 0.05 * Math.sin(t * 16)); S.atak.scale.x = S.atakSkala * (1 - pul); if (S.cel) { S.cel.scale.x = S.celSkala * (1 - pul); S.cel.rotation.z = 0.12 * Math.sin(t * 10) * u; } S.atak.rotation.z = -0.22 * S.kier * u;
         const g = S.C.clone().add(V(-S.kier * 0.35, 0.5, 0.5)); if (S.cel) sc.forEach(h => { const q = odcinek(t, h.o, h.o + 0.85); if (q > 0 && q < 1) serce(V(g.x + h.x + 0.12 * Math.sin(t * 6 + h.x * 9), g.y + q * 1.5, g.z), h.s * Math.min(1, q * 5) * Math.min(1, (1 - q) * 4), h.k); });
         r('s', t > 0.45 && S.cel, () => T.wybuch(g, ['#ff80b0', '#ffc0e0', '#ffffff'], 18, { sila: 2, g: -0.6, r: 0.09, zycie: 0.8 })); });
+    },
+
+    // ================= TYRANOKULFOS (2.22) =================
+    async ryk_tyrana(S) {   // RYK TYRANA: nabiera powietrza, potem wielkie ogniste fale dźwięku i RRRAAA!
+      const r = raz(); zbliz();
+      await graj(1.7, (t, dt) => {
+        const wdech = gladko(odcinek(t, 0, 0.35)) * (1 - gladko(odcinek(t, 0.35, 0.5))), ryk = luk(odcinek(t, 0.38, 1.55)); S.nastroj(0.4 * ryk);
+        S.atak.rotation.x = -0.18 * wdech + 0.16 * ryk; S.atak.scale.setScalar(S.atakSkala * (1 + 0.06 * wdech + 0.1 * ryk)); S.atak.position.x = S.a0.x + 0.05 * Math.sin(t * 60) * ryk;
+        if (t > 0.4) { faleDzwieku(S, t - 0.4, 0.62, [kol('#ff8a1c'), kol('#ffd440'), kol('#e03020')], { ileFal: 6, szer: 1.5, gr: 0.2 }); okrzyk(S, 'RRRAAA!', odcinek(t, 0.42, 1.6), 0.16, '#ff7020'); }
+        r('ryk', t > 0.42, () => T.wstrzas(1.2));
+        if (t > 0.45 && t < 1.2) for (let i = ile(90, dt); i > 0; i--) T.dodaj(S.poz(losuj(0.6, S.L + 0.6), losuj(-1.3, 1.3), 0.15), V(S.D.x * 2, losuj(0.6, 1.8), S.D.z * 2), wybierz(['#c8b8a0', '#8a7a68', '#e0d8c8']), { r: losuj(0.08, 0.18), zycie: 0.6 });
+        cofnij(S, t - 0.3);
+      });
+    },
+    async miazdzenie(S) {   // MIAŻDŻĄCE SZCZĘKI: skok i ogromna paszcza zamyka się dwa razy
+      const r = raz(); kamera(0, 0.25, 0.3, 0.2);
+      await graj(1.75, (t, dt) => {
+        S.nastroj(0.45 * luk(odcinek(t, 0, 1.75))); doskok(S, t, 0.05, 0.4, 1.2, 1.65, { odstep: 1.35, skok: 0.7 }); if (t < 0.4) kurzBiegu(S, dt, 120);
+        const p = gladko(odcinek(t, 0.15, 0.42)) * (1 - gladko(odcinek(t, 1.3, 1.55))), o = t < 0.55 ? 1 : t < 0.66 ? 1 - Math.pow(odcinek(t, 0.55, 0.66), 2) : t < 0.92 ? gladko(odcinek(t, 0.72, 0.88)) * 0.8 : 0.8 * (1 - Math.pow(odcinek(t, 0.92, 1.02), 2));
+        if (p > 0) szczeki(S.C, o, 1.6 * p * Math.max(1, S.skalaCelu * 0.8), kol('#c42038'), kol('#fff8e0'));
+        for (const [n, a] of [[0, 0.65], [1, 1.01]]) { r('klap' + n, t > a, () => { T.wstrzas(0.8 + 0.3 * n); T.wybuch(S.C, ['#ffffff', '#ffd440', '#8040e0', '#ff7020'], 34 + 14 * n, { sila: 4 + n, g: 3, r: 0.12, zycie: 0.6 }); }); uderzenie(S.C, odcinek(t, a, a + 0.3), 1.3 + 0.3 * n, '#ff8a1c'); }
+        if (S.cel) { S.cel.scale.y = S.celSkala * (1 - 0.3 * luk(odcinek(t, 0.63, 0.85)) - 0.35 * luk(odcinek(t, 0.99, 1.4))); S.cel.position.x = S.cel0.x + (t > 0.65 && t < 1.4 ? Math.sin(t * 60) * 0.06 : 0); }
+      });
+    },
+
+    // ================= LOGOKULFON mamy Ani (2.22) =================
+    async jezyk(S) {   // ZAKRĘCENIE JĘZYKIEM: długi język strzela, owija przeciwnika i zakręca nim jak bąkiem
+      const r = raz(), roz = kol('#ff5a88'), jasny = kol('#ff9ab8'), P = V(S.a0.x + 0.15 * S.kier, S.A.y - 0.3 * S.skala, S.a0.z + 0.6 * S.skala), m = 0.75 * S.skalaCelu; zbliz();   // P = usta (przód twarzy)
+      await graj(1.8, t => {
+        const q = gladko(odcinek(t, 0.12, 0.45)) * (1 - gladko(odcinek(t, 1.4, 1.75))), zwoj = S.cel ? gladko(odcinek(t, 0.42, 0.72)) * (1 - gladko(odcinek(t, 1.3, 1.5))) : 0;
+        const cel = S.C.clone().addScaledVector(S.D, -m); cel.z += 0.25;
+        for (let i = 0; i < 34 * q; i++) { const u = i / 33, a = u * 16 - t * 24, f = 0.22 * Math.sin(u * Math.PI), p = P.clone().lerp(cel, u); klocek(stale, p.x, p.y + Math.sin(a) * f + 0.25 * luk(u), p.z + Math.cos(a) * f, 0.25, 0.17, 0.25, i % 3 ? roz : jasny, 0, 0, Math.sin(a) * 0.4); }
+        for (let i = 0; i < 48 * zwoj; i++) { const u = i / 47, a = Math.PI + u * PI2 * 2.5 - t * 14; klocek(stale, S.C.x + Math.cos(a) * m * 1.12, S.C.y - 0.35 + u * 0.8, S.C.z + Math.sin(a) * m * 1.12, 0.24, 0.18, 0.24, i % 4 ? roz : jasny, 0, -a, 0); }
+        if (S.cel && t > 0.6) { const o = gladko(odcinek(t, 0.62, 1.6)); S.cel.rotation.y = S.celKat + o * PI2 * 3; S.cel.position.y = S.cel0.y + 0.35 * luk(odcinek(t, 0.62, 1.5)); }
+        r('cmok', t > 0.44, () => { T.wstrzas(0.35); T.wybuch(cel, ['#ff9ab8', '#ffffff', '#a0e0ff'], 22, { sila: 2.6, g: 4, r: 0.08, zycie: 0.5 }); }); okrzyk(S, 'BLEEE!', odcinek(t, 0.1, 1.1), 0.12, '#ff80a8');
+        r('koniec', t > 1.42, () => T.wybuch(S.C, ['#ffe060', '#ffffff', '#ff9ab8'], 26, { sila: 3.2, g: 0, r: 0.1, zycie: 0.6 }));
+      });
+    },
+    async dmuchanie(S) {   // DMUCHANIE: nadyma policzki i dmucha – smugi i kręciołki wiatru spychają przeciwnika
+      const r = raz(), jasne = kol('#ffffff'), nieb = kol('#a8dcff'); zbliz();
+      await graj(1.75, (t, dt) => {
+        const nadety = gladko(odcinek(t, 0, 0.45)) * (1 - gladko(odcinek(t, 0.5, 1.35))), w = gladko(odcinek(t, 0.48, 0.65)) * (1 - gladko(odcinek(t, 1.3, 1.5))), P = pysk(S);
+        S.atak.scale.set(S.atakSkala * (1 + 0.22 * nadety), S.atakSkala * (1 + 0.06 * nadety), S.atakSkala * (1 + 0.15 * nadety)); S.atak.rotation.z = (0.12 * nadety * (t < 0.5 ? 1 : 0) - 0.12 * w) * S.kier;
+        if (t < 0.45) for (let i = ile(60, dt); i > 0; i--) { const p = P.clone().add(V(S.D.x * losuj(0.8, 1.8), losuj(-0.8, 0.8), losuj(-0.6, 0.6))); T.dodaj(p, P.clone().sub(p).multiplyScalar(2.6), '#d8f0ff', { r: 0.07, zycie: 0.35 }); }   // wciąga powietrze
+        if (w > 0) for (let i = 0; i < 30; i++) { const q = (t * 2.1 + i * 0.137) % 1, s = szer(q), v = ((i * 0.618) % 1 - 0.5) * 2 * s, y = ((i * 0.377) % 1 - 0.5) * 2 * s, p = P.clone().lerp(S.C.clone().addScaledVector(S.D, 0.7), q).addScaledVector(S.B, v); p.y += y; belka(swiecace, p, p.clone().addScaledVector(S.D, 0.45 + 0.7 * q), 0.12 * w * Math.min(1, (1 - q) * 5), i % 2 ? jasne : nieb); }
+        for (let n = 0; n < 3; n++) { const q = odcinek(t, 0.55 + n * 0.2, 1.15 + n * 0.2); if (q <= 0 || q >= 1) continue; const c = P.clone().lerp(S.C, q); for (let i = 0; i < 14; i++) { const a = i * 0.55 - t * 16, R = 0.085 * i * (0.5 + 0.6 * q); klocek(swiecace, c.x + Math.cos(a) * R, c.y + Math.sin(a) * R, c.z + 0.6, 0.18, 0.18, 0.18, i % 2 ? jasne : nieb); } }
+        okrzyk(S, 'FIUUU!', odcinek(t, 0.5, 1.5), 0.11, '#a8dcff'); r('b', t > 0.95, () => { T.wstrzas(0.45); T.wybuch(S.C, ['#ffffff', '#a8dcff', '#d8f0ff'], 26, { sila: 3.6, g: 0, r: 0.09, zycie: 0.6 }); });
+        if (S.cel) { const c = gladko(odcinek(t, 0.8, 1.1)) * (1 - gladko(odcinek(t, 1.4, 1.72))); S.cel.position.x = S.cel0.x + S.D.x * 0.9 * c + 0.04 * Math.sin(t * 50) * c; S.cel.position.z = S.cel0.z + S.D.z * 0.9 * c; S.cel.rotation.z = -0.2 * c * S.kier; }
+      });
+      function szer(q) { return 0.12 + q * 0.8; }
+    },
+    async masowanie(S) {   // MASOWANIE: dwie wielkie małpie dłonie ugniatają przeciwnika, aż robi się miękki
+      const r = raz(), futro = kol(S.paleta[0]), dlon = kol(S.paleta[1]), m = S.skalaCelu, sc = Array.from({ length: 6 }, (_, i) => ({ x: losuj(-0.9, 0.9), o: 0.5 + i * 0.13 })); zbliz();
+      await graj(1.85, t => {
+        doskok(S, t, 0, 0.3, 1.45, 1.8, { odstep: 2.2, skok: 0.35 }); const jest = gladko(odcinek(t, 0.25, 0.42)) * (1 - gladko(odcinek(t, 1.4, 1.55))), g = Math.sin(t * 15);
+        if (jest > 0) for (const k of [-1, 1]) { const x = S.C.x + k * (0.78 * m - 0.12 * (1 + g * k) + (1 - jest) * 0.8), y = S.C.y + 0.32 * m + 0.2 * g * k, z = S.C.z + 0.75 * m;
+          klocek(stale, x + k * 0.36, y + 0.3, z - 0.1, 0.5 * jest, 0.42 * jest, 0.42 * jest, futro, 0, 0, 0.6 * k); klocek(stale, x, y, z, 0.5 * jest, 0.5 * jest, 0.36 * jest, dlon, 0, 0, 0.3 * k);
+          for (let i = 0; i < 4; i++) klocek(stale, x - k * (0.3 + 0.05 * g * k), y + 0.2 - i * 0.15, z + 0.12, 0.36 * jest, 0.12 * jest, 0.16 * jest, dlon, 0, 0, 0.25 * g * k); }
+        if (S.cel && jest > 0) { S.cel.scale.set(S.celSkala * (1 + 0.1 * g * jest), S.celSkala * (1 - 0.1 * jest - 0.09 * g * jest), S.celSkala); S.cel.rotation.z = 0.08 * g * jest; }
+        if (S.cel) sc.forEach(h => { const q = odcinek(t, h.o, h.o + 0.8); if (q > 0 && q < 1) serce(V(S.C.x + h.x + 0.1 * Math.sin(t * 6 + h.x * 9), S.C.y + 0.5 + q * 1.4, S.C.z + 0.75 * m + 0.3), 0.36 * Math.min(1, q * 5) * Math.min(1, (1 - q) * 4), kol('#ff90c0')); });
+        r('u', t > 0.45, () => T.wybuch(S.C, ['#ffd0f0', '#ffffff', '#ffe8a0'], 18, { sila: 2, g: -0.5, r: 0.09, zycie: 0.8 }));
+      });
+    },
+    async zabawa(S) {   // ZABAWA: wielka kolorowa piłka odbija się od przeciwnika, wieża z klocków, balony i konfetti – HAHA!
+      const r = raz(), balony = Array.from({ length: 7 }, (_, i) => ({ x: losuj(-1.6, 1.6), z: losuj(-0.6, 0.7), o: 0.55 + i * 0.09, k: TECZA[i % 6] })); kamera(0, 0.25, 0.2, 0.25);
+      const pilka = (p, R, kat) => { for (let i = 0; i < 6; i++) { const a = kat + i / 6 * PI2; klocek(stale, p.x + Math.cos(a) * R * 0.5, p.y + Math.sin(a) * R * 0.5, p.z, R * 0.95, R * 0.95, R * 1.25, TECZA[i], 0, 0, a); } klocek(stale, p.x, p.y, p.z, R * 0.7, R * 0.7, R * 1.7, kol('#ffffff'), 0, 0, kat); };
+      await graj(1.88, (t, dt) => {
+        const s = Math.abs(Math.sin(t * 8.4)), f = 1 - gladko(odcinek(t, 1.6, 1.88)); S.atak.position.y = S.a0.y + 0.4 * s * f; S.atak.rotation.z = 0.16 * Math.sin(t * 8.4) * f;
+        const glowa = S.C.clone().add(V(-0.35 * S.kier, 0.55 * S.skalaCelu, 0.45)), start = S.A.clone().add(V(0.3 * S.kier, 0.9 * S.skala, 0.4));   // piłka: rzut, trzy odbicia od głowy
+        const odb = [0.42, 0.78, 1.12, 1.5]; let p = null; if (t < odb[0]) { const q = odcinek(t, 0.08, odb[0]); p = start.clone().lerp(glowa, q); p.y += 1.1 * luk(q); } else for (let n = 0; n < 3; n++) if (t >= odb[n] && t < odb[n + 1]) { p = glowa.clone(); p.y += (1.15 - 0.15 * n) * luk(odcinek(t, odb[n], odb[n + 1])); }
+        if (p) pilka(p.add(V(0, 0.42, 0)), 0.52 * Math.min(1, t * 8), t * 6); else if (t < 1.75) { const q = odcinek(t, 1.5, 1.75), e = glowa.clone().add(V(S.D.x * 2 * q, 0.42 + 1.5 * q, 0)); pilka(e, 0.52 * (1 - q), t * 9); }
+        odb.slice(0, 3).forEach((o, n) => { r('p' + n, t > o, () => { T.wstrzas(0.3 + 0.1 * n); T.wybuch(glowa, ['#ff5a6a', '#ffa040', '#ffe860', '#70e080', '#60b0ff', '#c080ff'], 22 + 8 * n, { sila: 3.4 + 0.4 * n, g: 3, r: 0.11, zycie: 0.8 }); }); });
+        const nogi = S.C.clone().setY(0); for (let i = 0; i < 10; i++) { const q = gladko(odcinek(t, 0.45 + i * 0.05, 0.65 + i * 0.05)) * f; if (q <= 0) continue; const kol2 = i % 2 ? 1 : -1, pietro = Math.floor(i / 2); klocek(stale, nogi.x + kol2 * (0.95 * S.skalaCelu + 0.1), 0.2 + pietro * 0.36 + (1 - q) * 2, nogi.z + 0.35, 0.34 * q, 0.34 * q, 0.34 * q, TECZA[i % 6], 0, 0.3 * kol2 + pietro * 0.4, 0); }   // dwie wieże z klocków
+        for (const b of balony) { const q = odcinek(t, b.o, b.o + 1); if (q <= 0 || q >= 1) continue; const z = Math.min(1, q * 6) * Math.min(1, (1 - q) * 5), x = S.C.x + b.x + 0.15 * Math.sin(t * 5 + b.x * 7), y = 0.5 + q * 2.6; klocek(swiecace, x, y, S.C.z + b.z, 0.4 * z, 0.5 * z, 0.4 * z, b.k); klocek(swiecace, x, y, S.C.z + b.z, 0.52 * z, 0.34 * z, 0.5 * z, b.k); klocek(stale, x, y - 0.5 * z, S.C.z + b.z, 0.03, 0.5 * z, 0.03, kol('#ffffff')); }
+        if (t > 0.42 && t < 1.55) for (let i = ile(110, dt); i > 0; i--) T.dodaj(V(S.C.x + losuj(-1.8, 1.8), losuj(2.2, 3.2), S.C.z + losuj(-0.8, 1)), V(losuj(-0.4, 0.4), losuj(-1.6, -0.6), 0), wybierz(['#ff5a6a', '#ffa040', '#ffe860', '#70e080', '#60b0ff', '#c080ff']), { r: losuj(0.06, 0.12), zycie: 1 });
+        const n = odcinek(t, 0.7, 1.75); if (n > 0 && n < 1) napis('HAHAHA!', V(S.C.x - S.kier * 0.5, S.C.y + 1.0 * S.skalaCelu + 0.25 * n, S.C.z + 0.3 + 0.7 * S.skalaCelu), 0.13 * Math.min(1, n * 7) * Math.min(1, (1 - n) * 6), kol('#ffe860'), kol('#603080'));
+        if (S.cel) { S.cel.rotation.z = 0.14 * Math.sin(t * 20) * (t > 0.42 ? f : 0); S.cel.scale.y = S.celSkala * (1 - 0.16 * odb.slice(0, 3).reduce((q, o) => q + luk(odcinek(t, o, o + 0.2)), 0)); S.cel.rotation.y = S.celKat + gladko(odcinek(t, 1.1, 1.75)) * PI2; }
+      });
     }
   };
 
