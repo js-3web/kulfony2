@@ -255,6 +255,18 @@ Dodatkowa, nieobowiązkowa plansza przy SZLAKU NADMORSKIM (między Skałkowem a 
 
 Pliki: `src/dane/mapy-upiorne.js` (mapa), `src/logika/fabula-upiorne.js` (teksty i przebieg), `src/logika/walka.js` (zasady walki). Test: `node tests/e2e-upiorne.mjs`. Każdy z braci ma swoją planszę: gdy jeden pokona PYŚKA, u drugiego nadal straszy.
 
+## TYRANOKULFOS i mama Ania (2.22.0)
+
+Scena fabularna na DYMNYCH PUSTKOWIACH (pierwsza droga po laboratorium w Hrubieszawie) i boczna dolina tuż przed PAŁACEM LIGI.
+
+- **Scena** zaczyna się sama po paru krokach (raz w grze, flaga `tyrano_spotkany`): olbrzym zagradza drogę i ryczy, z nieba przylatuje mama Ania, a gracz ogląda walkę LOGOKULFONA po MEGA EWOLUCJI. Okna w tej walce zamykają się same, spacja je przyspiesza. Kto był już dalej, zobaczy scenę na jednej z następnych dróg, najpóźniej na DRODZE ZWYCIĘZCÓW.
+- **Walka mamy to scenariusz, nie prawdziwa walka:** nic nie jest losowane, mama zawsze wygrywa ZABAWĄ, a drużyna gracza nic nie traci (na koniec mama ją leczy).
+- **DOLINA TYRANOKULFOSA:** ścieżka na wschód od DROGI ZWYCIĘZCÓW. Legenda na poziomie 60, każda statystyka bazowa wyższa niż u wszystkich innych Kulfonów (pilnuje tego test). Słaby na LÓD, WRÓŻKI i SMOKI. Po nieudanej walce wraca po wizycie w KULFOCENTRUM.
+- **LOGOKULFON** należy do mamy (pole `mamy: true`): nie da się go złapać i nie liczy się do KULFODEKSU.
+- **Wielkie modele** składają się z różnych plasterków (`PLASTERKI` w `src/dane/szablony.js`), dlatego TYRANOKULFOS ma wystający pysk, łapki i ogon.
+
+Pliki: `src/logika/fabula-tyranokulfos.js` (scena i walka mamy), `src/dane/mapy-tyran.js` (dolina), nowe ataki na końcu `src/grafika/ataki.js`. Test: `node tests/e2e-tyranokulfos.mjs`.
+
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:
 `python -m http.server 8000` w folderze gry, potem w przeglądarce `http://localhost:8000`.

@@ -63,8 +63,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
 
   // MILUCH (2.14): zielono-biała peleryna Franka – jeden płaski kawałek z teksturą pasów (1 wywołanie rysowania).
   // Grupa obraca się z kierunkiem postaci; płachta zaczepiona przy szyi, dół odchylony do tyłu i faluje (klatka()).
-  let teksturaPeleryny = null, pelerynaGeo = null, pelerynaMat = null;
-  function peleryna(p) {
+  let teksturaPeleryny = null, pelerynaGeo = null, pelerynaMat = null, pelerynaMamy = null;
+  function peleryna(p, czerwona = false) {   // czerwona: superbohaterska peleryna mamy Ani (2.22)
     if (p.pel) return;
     if (!teksturaPeleryny) {
       const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
@@ -73,8 +73,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     }
     // jedna wspólna płachta i materiał dla wszystkich peleryn (2.15.2) – nowa postać gracza po każdej zmianie mapy nie tworzy nowych buforów
     if (!pelerynaGeo) { pelerynaGeo = new THREE.PlaneGeometry(0.62, 0.42); pelerynaMat = new THREE.MeshLambertMaterial({ map: teksturaPeleryny, side: THREE.DoubleSide }); }
-    const g = new THREE.Group(), m = new THREE.Mesh(pelerynaGeo, pelerynaMat);
-    m.position.set(0, -0.21, 0); m.castShadow = true; g.add(m); g.position.set(0, 0.5, 0); g.rotation.order = 'YXZ'; g.userData.z = -0.17;
+    const g = new THREE.Group(), m = new THREE.Mesh(pelerynaGeo, czerwona ? pelerynaMamy || (pelerynaMamy = new THREE.MeshLambertMaterial({ color: '#e02030', side: THREE.DoubleSide })) : pelerynaMat);
+    m.position.set(0, -0.21, 0); m.castShadow = true; if (czerwona) { m.scale.set(1.25, 1.5, 1); m.position.y = -0.3; } g.add(m); g.position.set(0, 0.5, 0); g.rotation.order = 'YXZ'; g.userData.z = -0.17;
     p.root.add(g); p.pel = g;
   }
   function bezPeleryny(p) { if (!p.pel) return; p.root.remove(p.pel); p.pel = null; }   // płachta i materiał są wspólne – nie zwalniamy
@@ -104,7 +104,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     postacie.clear(); kulfonId = null;
     for (const o of inni.values()) { swiat.remove(o.p.root); if (o.k) swiat.remove(o.k.root); }
     inni.clear();
-    mapa = MAPY[id];
+    mapa = MAPY[id]; skupienie = null;
     mapaGrupa = zbudujMape(mapa, flagi); swiat.add(mapaGrupa);
     flagiMapy = flagi || {}; ustawPrzejscia();
     const upior = nawiedzona(id, flagi) && mapa.nawiedzenie, mgla = upior ? upior.mgla : mapa.mgla;   // nawiedzone legowisko: ciemno i fioletowo
@@ -113,11 +113,11 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     swiat.background = new THREE.Color(niebo); swiat.fog.color.set(niebo);
     swiat.fog.near = mapa.wnetrze ? 30 : mgla ? mgla[0] : 24; swiat.fog.far = mapa.wnetrze ? 60 : mgla ? mgla[1] : 52;   // Wyspa Mgieł: gęsta mgła
     hemi.intensity = mapa.wnetrze ? 2.2 : upior ? 1.5 : 1.9;
-    kam.dystCel = kam.dyst = mapa.wnetrze ? 11.5 : 15;
+    kam.dystCel = kam.dyst = mapa.wnetrze ? 11.5 : mapa.kamera || 15;   // mapa.kamera: dalej, gdy na mapie stoi olbrzym
     for (const n of npcList) {
       const g = n.legenda && GATUNKI[n.legenda[0]];   // legenda: wielki Kulfon na mapie
       const r = n.rozmiar || 0.8;   // np. ogromny śpiący CHRUMAS ma 3.6 (4 razy więcej niż gracz)
-      const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: 1.6 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: r, cien: r > 1 ? r * 1.1 : 1, duch: n.duch } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
+      const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: n.rozmiar || 1.6, cien: n.rozmiar ? n.rozmiar * 1.2 : 1 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: r, cien: r > 1 ? r * 1.1 : 1, duch: n.duch } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
       if (n.spi) { p.zzz = chmurka('z z Z'); p.zzzY = (n.szablon ? r : 1) * 0.95 + 0.35; p.zzz.scale.multiplyScalar(Math.max(1, r * 0.45)); p.root.add(p.zzz); }   // chmurka „zzz” nad śpiącym
       postacie.set('npc:' + n.id, p);
     }
@@ -125,7 +125,14 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   }
 
   // Postać tylko na chwilę sceny (np. KAMILEK, który podbiega i ucieka). Znika sama przy zmianie mapy.
-  function dodajPostac(id, wyglad) { usunPostac(id); postacie.set(id, nowaPostac({ paleta: WYGLAD[wyglad] || WYGLAD.chlopiec })); }
+  // wyglad = nazwa z WYGLAD albo { gatunek, rozmiar } (olbrzymi Kulfon) albo { wyglad, peleryna: true } (mama Ania w locie).
+  function dodajPostac(id, wyglad) {
+    usunPostac(id);
+    const w = typeof wyglad === 'string' ? { wyglad } : wyglad || {}, g = GATUNKI[w.gatunek];
+    const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: w.rozmiar, cien: w.rozmiar * 1.2 } : { paleta: WYGLAD[w.wyglad] || WYGLAD.chlopiec });
+    p.olbrzym = !!g; if (w.peleryna) peleryna(p, true);
+    postacie.set(id, p);
+  }
   function usunPostac(id) { const p = postacie.get(id); if (p) { swiat.remove(p.root); postacie.delete(id); } }
 
   // Kulfon, który chodzi za graczem (zmienia się, gdy zmienia się pierwszy Kulfon w drużynie)
@@ -136,7 +143,13 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (id) { const g = GATUNKI[id]; postacie.set('kulfon', nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: 0.72 * (g.skala || 1), kulfon: true, bokiem: g.szablon === 'caterpillar' })); }
   }
 
-  // stan = { id: { fx, fy, kier, idzie, widoczny } }
+  // Kamera w scence (2.22): patrzy na wskazane pole z podanej odległości; null = wraca do gracza
+  let skupienie = null, dystPrzed = 0;
+  function skupKamere(o) {
+    if (o) { if (!skupienie) dystPrzed = kam.dystCel; skupienie = { fx: o.x, fy: o.y }; kam.dystCel = o.dyst || kam.dystCel; }
+    else if (skupienie) { skupienie = null; kam.dystCel = dystPrzed; }
+  }
+  // stan = { id: { fx, fy, kier, idzie, widoczny } }; w locie także wys (wysokość) i lot (0…1 = jak bardzo leży w powietrzu)
   function ustawPostacie(stan) {
     for (const [id, s] of Object.entries(stan)) {
       const p = postacie.get(id); if (!p) continue;
@@ -146,7 +159,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       }
       if (id === 'gracz') { const q = postacie.get('gracz'); if (s.peleryna && !q.pel) { peleryna(q); ustawJedna(q, s); } else if (!s.peleryna && q.pel) bezPeleryny(q); }
     }
-    const g = stan.gracz; if (g) { cel.x += (g.fx - cel.x) * 0.12; cel.z += (g.fy - cel.z) * 0.12; if (!cel.ok) { cel.set(g.fx, 0, g.fy); cel.ok = true; } }
+    const g = skupienie || stan.gracz; if (g) { cel.x += (g.fx - cel.x) * 0.12; cel.z += (g.fy - cel.z) * 0.12; if (!cel.ok) { cel.set(g.fx, 0, g.fy); cel.ok = true; } }
   }
   // ---------------- inni gracze (online) ----------------
   // lista = [{ id, imie, paleta, fx, fy, kier, idzie, kulfon: { id, fx, fy, kier, idzie, widoczny } | null }]
@@ -199,15 +212,17 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   }
   function ustawJedna(p, s) {
     p.root.visible = s.widoczny !== false;
-    p.root.position.set(s.fx, 0, s.fy);
-    p.cialo.position.y = s.idzie ? Math.abs(Math.sin(czas * 14)) * 0.06 : Math.sin(czas * 2 + s.fx) * 0.01;
+    p.root.position.set(s.fx, s.wys || 0, s.fy);
+    p.root.rotation.z = (s.lot || 0) * (s.kier === 'left' ? 1.2 : -1.2);   // lot jak Superman: głową do przodu
+    p.root.children[1].visible = !(s.wys > 0.2);                            // cień stóp nie lata razem z postacią
+    p.cialo.position.y = p.olbrzym ? (s.idzie ? Math.abs(Math.sin(czas * 7)) * 0.35 : 0) : s.idzie && !s.lot ? Math.abs(Math.sin(czas * 14)) * 0.06 : Math.sin(czas * 2 + s.fx) * 0.01;
     if (p.duch) p.cialo.position.y = 0.35 + Math.sin(czas * 1.8) * 0.12;   // duch unosi się nad ziemią
     const bokiem = s.kier === 'left' || s.kier === 'right';
     if (p.przod) { p.przod.visible = !bokiem; p.bok.visible = bokiem; p.cialo.rotation.y = KAT[s.kier] + (bokiem ? Math.PI / 2 : 0); }
     else p.cialo.rotation.y = KAT[s.kier] + (p.bokiem ? Math.PI / 2 : 0);
     if (p.pel) {   // peleryna za plecami: obracamy z kierunkiem, przy chodzeniu mocniej powiewa
       const k = KAT[s.kier]; p.pel.rotation.y = k; p.pel.position.x = Math.sin(k) * p.pel.userData.z; p.pel.position.z = Math.cos(k) * p.pel.userData.z;
-      p.pel.position.y = 0.5 + p.cialo.position.y; p.pel.rotation.x = (s.idzie ? 0.5 : 0.18) + Math.sin(czas * (s.idzie ? 9 : 2.5) + s.fx) * (s.idzie ? 0.15 : 0.06);
+      p.pel.position.y = 0.5 + p.cialo.position.y; p.pel.rotation.x = (s.lot ? 0.35 : s.idzie ? 0.5 : 0.18) + Math.sin(czas * (s.idzie ? 9 : 2.5) + s.fx) * (s.idzie ? 0.15 : 0.06);
     }
   }
   // Emotka (serduszko, machanie…) nad głową postaci: id = 'gracz' albo id innego gracza
@@ -272,6 +287,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const anim = [];
   function animuj(czasTrwania, fn) { return new Promise(res => anim.push({ t: 0, czas: czasTrwania, fn, res })); }
   const czekaj = s => animuj(s, () => {});
+  const MALY = 0.55;   // wielkość LOGOKULFONA przed MEGA EWOLUCJĄ (część pełnej)
   const efekty = stworzEfekty(arena, animuj, () => jakosc === 'niska' ? 0.45 : 1);
   // środek Kulfona na danym stanowisku (wyżej dla dużych form)
   const srodek = strona => { const o = walczacy[strona], m = o && o.userData.skala || 1; return (o ? o.position : stanowisko[strona]).clone().setY(0.08 + 0.7 * m); };
@@ -287,9 +303,15 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       p.root.remove(w); w.material.dispose(); return;
     }
     if (typ === 'trzesienie') { wstrzas = 1.2; return czekaj(1.2); }   // trzęsienie ziemi: kamera drży
+    if (typ === 'ryk') {   // olbrzym na mapie ryczy: nadyma się, kamera drży, nad głową wielki napis
+      const p = postacie.get(d.id); if (!p) return;
+      const e = etykieta('RRRAAARRR!', '#ff9030'), wys = d.wys || 5; e.position.y = wys; p.root.add(e); wstrzas = 1.6;
+      await animuj(1.7, k => { const f = Math.sin(k * Math.PI); p.cialo.scale.setScalar(1 + 0.1 * f); p.cialo.rotation.x = -0.12 * f; e.scale.set(7 * (0.6 + 0.6 * f), 1.75 * (0.6 + 0.6 * f), 1); e.position.x = Math.sin(k * 70) * 0.08; e.material.opacity = Math.min(1, (1 - k) * 5); });
+      p.cialo.scale.setScalar(1); p.cialo.rotation.x = 0; p.root.remove(e); e.material.map.dispose(); e.material.dispose(); return;
+    }
     if (tryb !== 'walka' && typ !== 'nowyKulfon') return;
     const s = d.strona;
-    if (typ === 'wyslij') { const o = podmienWalczacego(s, d.m), sk = W.dwa ? 0.85 : 1; o.scale.setScalar(0.01); efekty.wybuch(srodek(s), ['#ff4040', '#ffffff', '#ffe060'], 26, { sila: 2.6, g: 2, r: 0.08, zycie: 0.5 }); return animuj(0.35, k => o.scale.setScalar(Math.max(0.01, sk * k * (1 + 0.15 * Math.sin(k * Math.PI))))); }
+    if (typ === 'wyslij') { const o = podmienWalczacego(s, d.m), sk = W.dwa ? 0.85 : W.pokazowa ? MALY : 1; o.scale.setScalar(0.01); efekty.wybuch(srodek(s), ['#ff4040', '#ffffff', '#ffe060'], 26, { sila: 2.6, g: 2, r: 0.08, zycie: 0.5 }); return animuj(0.35, k => o.scale.setScalar(Math.max(0.01, sk * k * (1 + 0.15 * Math.sin(k * Math.PI))))); }
     if (typ === 'powrot') { const o = walczacy[s]; if (!o) return; return animuj(0.25, k => o.scale.setScalar(Math.max(0.01, 1 - k))); }
     if (typ === 'atak') {
       const o = walczacy[s]; if (!o) return; const sc = d.cel || (s.startsWith('p') ? 'e' : 'p');
@@ -303,6 +325,16 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     }
     if (typ === 'status') { const o = walczacy[s]; if (!o) return; efekty.status(srodek(s), d.w_gore); const sk = W.dwa ? 0.85 : 1; return animuj(0.4, k => o.scale.setScalar(sk * (1 + Math.sin(k * Math.PI * 2) * (d.w_gore ? 0.08 : -0.06)))); }
     if (typ === 'mdleje') { const o = walczacy[s]; if (!o) return; efekty.kurz(srodek(s)); const y0 = stanowisko[s].y; return animuj(0.5, k => { o.position.y = y0 - k * 1.6; o.scale.y = 1 - k * 0.5; }); }
+    if (typ === 'mega') {   // MEGA EWOLUCJA: Kulfon wiruje w słupie światła i rośnie do pełnej wielkości
+      const o = walczacy[s]; if (!o) return; const kat = o.rotation.y;
+      await efekty.ewolucja(srodek(s).setY(0.6), 2.2, k => { o.rotation.y = kat + k * k * Math.PI * 6; o.scale.setScalar(MALY + (1 - MALY) * 0.5 * k); });
+      return animuj(0.6, k => { o.rotation.y = kat; o.scale.setScalar(Math.min(1, MALY + (1 - MALY) * (0.5 + k)) * (1 + 0.15 * Math.sin(k * Math.PI))); });
+    }
+    if (typ === 'ucieka') {   // pokonany olbrzym odwraca się i ucieka w głąb areny (nie mdleje)
+      const o = walczacy[s]; if (!o) return; const x0 = o.position.x, z0 = o.position.z, kat = o.rotation.y; let krok = 0;
+      await animuj(0.5, k => { o.rotation.y = kat + k * (Math.PI * 0.8 - kat); });
+      return animuj(1.5, k => { o.position.set(x0 + k * k * 9, 0.08 + Math.abs(Math.sin(k * Math.PI * 5)) * 0.5, z0 - k * k * 6); if (k * 5 > krok) { krok++; efekty.kurz(o.position); } if (k >= 1) o.visible = false; });
+    }
     if (typ === 'kula') {
       const sk = d.strona && stanowisko[d.strona] ? d.strona : 'e';   // 2.17: w walce 2 na 2 kula leci w wybranego dzikiego
       const o = walczacy[sk], start = new THREE.Vector3(-3.5, 1.2, 3.5), koniec = stanowisko[sk].clone().add(new THREE.Vector3(0, 0.25, 0));
@@ -377,7 +409,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + STRONY.indexOf(s)) * 0.03; }
       efekty.klatka(dt); tlo.klatka(czas, dt);   // fale, płomienie, śnieg, ptaki
       const kk = efekty.kam;   // najazd kamery w ruchach popisowych (poza nimi same zera)
-      aKam.position.set(0.2 + kk.x, 4.4 + kk.y, 8.4 + kk.z); aKam.lookAt(0.1 + kk.x * 0.8, 0.2 + kk.patrz, -1.0);
+      const wielki = STRONY.reduce((m, s) => walczacy[s] ? Math.max(m, walczacy[s].userData.skala) : m, 1.45) - 1.45;   // olbrzymy (TYRANOKULFOS): kamera staje dalej, żeby zmieściły się w kadrze
+      aKam.position.set(0.2 + kk.x, 4.4 + kk.y + wielki * 2, 8.4 + kk.z + wielki * 6); aKam.lookAt(0.1 + kk.x * 0.8, 0.2 + kk.patrz + wielki * 1.3, -1.0);
       const w = efekty.wstrzas; if (w > 0) { aKam.position.x += Math.sin(czas * 61) * 0.14 * w; aKam.position.y += Math.cos(czas * 47) * 0.08 * w; }
       const n = tlo.nastroj;
       if (n.kolysanie) aKam.rotation.z += Math.sin(czas * 0.9) * 0.012 * n.kolysanie;   // na tratwie obraz lekko się kołysze
@@ -409,7 +442,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
 
   ustawJakosc('wysoka');
   return {
-    ustawMape, dodajPostac, usunPostac, ustawPostacie, ustawKulfona, skokKamery, ustawInnych, emotka, polecenie, klatka, info,
+    ustawMape, dodajPostac, usunPostac, skupKamere, ustawPostacie, ustawKulfona, skokKamery, ustawInnych, emotka, polecenie, klatka, info,
     ustawJakosc, get jakosc() { return jakosc; }, get reczna() { return reczna; },
     przybliz(z) { kam.dystCel = Math.min(24, Math.max(8, kam.dystCel * (z > 0 ? 1.1 : 0.9))); },
     get tryb() { return tryb; },

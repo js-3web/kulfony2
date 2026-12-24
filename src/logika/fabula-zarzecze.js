@@ -463,13 +463,13 @@ export const SKRYPTY_ZARZECZA = {
   async legenda(G, port, n) {
     // ta sama zasada dla Kulfonów uwolnionych z kapsuł (n.uwolniony): jedna sztuka, po nieudanej walce wraca po leczeniu
     const [id, lvl] = n.legenda, g = GATUNKI[id], leg = !n.uwolniony;
-    await mowWszystko(port, leg ? [g.nazwa + ' patrzy na ciebie wielkimi, mądrymi oczami.', 'To LEGENDARNY KULFON. Z tej walki nie da się uciec!']
-      : [g.nazwa + ' wyskakuje z rozbitej kapsuły!', 'To klon z hodowli NOWOKULF. Jest dziki i chce się bawić… w walkę!']);
+    await mowWszystko(port, n.powitanie || (leg ? [g.nazwa + ' patrzy na ciebie wielkimi, mądrymi oczami.', 'To LEGENDARNY KULFON. Z tej walki nie da się uciec!']
+      : [g.nazwa + ' wyskakuje z rozbitej kapsuły!', 'To klon z hodowli NOWOKULF. Jest dziki i chce się bawić… w walkę!']));
     if (!G.druzyna.some(m => m.pz > 0)) return port.mow('Twoje Kulfony są zmęczone. Najpierw je wylecz!');
     const c = await port.wybierz(['WALCZ!', 'JESZCZE NIE'], { tytul: 'Zmierzysz się z ' + g.nazwa + '?' });
     if (c !== 0) return;
     const w = await port.walka({ dziki: stworzKulfona(id, lvl), legenda: leg });
-    if (w === 'zlapany') { G.flagi['zlapany_' + n.id] = 1; await port.mow(leg ? 'Legendarny ' + g.nazwa + ' dołącza do twojej drużyny! Niesamowite!' : g.nazwa + ' ma wreszcie prawdziwy dom!'); }
+    if (w === 'zlapany') { G.flagi['zlapany_' + n.id] = 1; await port.mow(n.zlapany || (leg ? 'Legendarny ' + g.nazwa + ' dołącza do twojej drużyny! Niesamowite!' : g.nazwa + ' ma wreszcie prawdziwy dom!')); }
     else { G.flagi['spi_' + n.id] = 1; await port.mow(n.znika || g.nazwa + ' zanurza się w głębinie… Wróci, gdy twoje Kulfony odpoczną w KULFOCENTRUM.'); }
     port.zapisz();
   }

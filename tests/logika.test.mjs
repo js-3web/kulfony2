@@ -762,19 +762,19 @@ test('Rodzina w Supabase: nagrody, prezenty i wydarzenia tylko z tabel k2_* (oso
   assert.deepEqual(await rodzinaSupabase(brak, 'u1').wydarzenia(), []);
 });
 
-test('Nowe Kulfony 2.12 (+ CHRUMAS 2.13, świnki 2.20): 117 gatunków (w tym duch), formy 1–3, większe ewolucje z ozdobami, każda kraina ma nowe', async () => {
+test('Nowe Kulfony 2.12 (+ CHRUMAS 2.13, świnki 2.20, TYRANOKULFOS 2.22): 119 gatunków (w tym duch i Kulfon mamy), formy 1–3, większe ewolucje z ozdobami, każda kraina ma nowe', async () => {
   const { TPL } = await import('../src/dane/szablony.js');
   const { NOWE_SPOTKANIA } = await import('../src/dane/kulfony-nowe.js');
   const ids = Object.keys(GATUNKI);
-  assert.equal(ids.length, 117); assert.equal(ZLAPALNE.length, 116, 'ducha PYŚKA nie ma w KULFODEKSIE');
-  assert.deepEqual([...new Set(ids.map(i => GATUNKI[i].nr))].length, 117, 'numery w KULFODEKSIE się nie powtarzają');
+  assert.equal(ids.length, 119); assert.equal(ZLAPALNE.length, 117, 'ducha PYŚKA i LOGOKULFONA mamy nie ma w KULFODEKSIE');
+  assert.deepEqual([...new Set(ids.map(i => GATUNKI[i].nr))].length, 119, 'numery w KULFODEKSIE się nie powtarzają');
   // linie ewolucji: ile form ma każda linia
   const cel = new Set(ids.filter(i => GATUNKI[i].ewo).map(i => GATUNKI[i].ewo[1]));
   const dlugosc = id => { let n = 1; while (GATUNKI[id].ewo) { id = GATUNKI[id].ewo[1]; n++; } return n; };
   const linie = ids.filter(i => !cel.has(i)).map(dlugosc), ile = n => linie.filter(x => x === n).length;
-  assert.deepEqual([ile(1), ile(2), ile(3)], [33, 30, 8]);
+  assert.deepEqual([ile(1), ile(2), ile(3)], [35, 30, 8]);
   for (const [id, g] of Object.entries(GATUNKI)) {
-    assert.equal(g.skala, g.lap <= 3 ? 1.45 : { 1: 1, 2: 1.2, 3: 1.4 }[g.forma], id);
+    assert.equal(g.skala, g.wielkosc || (g.lap <= 3 ? 1.45 : { 1: 1, 2: 1.2, 3: 1.4 }[g.forma]), id);
     const t = TPL[g.szablon]; assert.ok(t && t.length <= 16 && t.every(r => r.length === 16), id + ': szablon 16 szeroki');
     if (g.forma > 1) assert.notDeepEqual(t, TPL[g.szablonBazowy].map(r => r.padEnd(16, '.')), id + ': forma ' + g.forma + ' ma ozdobę');
     if (g.ewo) assert.ok(GATUNKI[g.ewo[1]].baza.reduce((a, b) => a + b) > g.baza.reduce((a, b) => a + b), id + ': po ewolucji silniejszy');
@@ -1324,6 +1324,50 @@ test('walka przekazuje animacji, który to ruch i czy chybił', async () => {
   const p = port(); p.G = G; const a = []; p.anim = async (t, d) => { if (t === 'atak') a.push(d); else if (t === 'trafienie') a.push('trafienie'); };
   ustawLosowanie(() => 0.96); await Promise.race([walka(G, { dziki: stworzKulfona('kicajek', 2) }, { ...p, wybierz: async (o, x) => { if (a.length > 1) throw new Error('dość'); return 0; } }).catch(() => {}), new Promise(r => setTimeout(r, 500))]);
   const moj = a.find(d => d.strona === 'p'); assert.equal(moj.ruch, 'pazur'); assert.equal(moj.chybil, true);
+});
+
+// ---------------------------------------------------------------- 2.22: TYRANOKULFOS i mama ANIA
+import { tyranWychodzi, DROGI_TYRANA } from '../src/logika/fabula-tyranokulfos.js';
+
+test('TYRANOKULFOS ma najwyższe statystyki w grze, a LOGOKULFONA mamy nie da się złapać ani spotkać', () => {
+  const T = GATUNKI.tyranokulfos.baza;
+  for (const [id, g] of Object.entries(GATUNKI)) if (id !== 'tyranokulfos') g.baza.forEach((v, i) => assert.ok(T[i] > v, id + ': statystyka ' + i + ' (' + v + ') nie może dorównać TYRANOKULFOSOWI'));
+  assert.ok(ZLAPALNE.includes('tyranokulfos') && !ZLAPALNE.includes('logokulfon'));
+  for (const m of Object.values(MAPY)) assert.ok(!JSON.stringify([m.npc, m.spotkania || 0]).includes('logokulfon'), m.id);
+  assert.deepEqual(GATUNKI.logokulfon.ucz.map(u => RUCHY[u[1]].nazwa), ['ZAKRĘCENIE JĘZYKIEM', 'DMUCHANIE', 'MASOWANIE', 'ZABAWA']);
+});
+
+test('scena z TYRANOKULFOSEM: raz w grze, na drodze za Hrubieszawą, a dolina przed Ligą bez niej zamknięta', async () => {
+  const G = nowyStan('TYMEK'); G.flagi.starter = 'wydrus'; G.druzyna = [stworzKulfona('wydrowiec', 35)]; G.druzyna[0].pz = 3;
+  Object.assign(G, { mapa: 'pustkowia', x: 9, y: 25, kier: 'up' });
+  // gracz idzie ścieżką z Hrubieszawy: scena zaczyna się po paru krokach i nie da się jej ominąć na tej ścieżce
+  let start = null; for (let y = 25; y >= 20 && !start; y--) { G.y = y; if (tyranWychodzi(G)) start = y; }
+  assert.ok(start && start >= 21, 'scena jeszcze przed pierwszym zakrętem: ' + start);
+  const p = port(), animacje = []; p.anim = async (typ, d) => { animacje.push([typ, d && d.ruch, d && d.strona]); };
+  const przed = JSON.stringify(G.plecak); await SKRYPTY.tyranoScena(G, p, wyleczDruzyne);
+  const t = p.teksty.join('\n');
+  for (const re of [/RRRRR/, /MAMA ANIA/, /MEGA EWOLUCJA/, /LOGOKULFON używa: ZAKRĘCENIE JĘZYKIEM/, /używa: DMUCHANIE/, /używa: MASOWANIE/, /TYRANOKULFOS ucieka/, /Już spokojnie, synku\. Nie musisz się obawiać/, /kontynuować swoją podróż/, /DRODZE ZWYCIĘZCÓW/]) assert.match(t, re);
+  const ataki = animacje.filter(a => a[0] === 'atak'); assert.deepEqual(ataki[ataki.length - 1], ['atak', 'zabawa', 'p'], 'ostatni cios to ZABAWA');
+  assert.equal(animacje[animacje.length - 1][0], 'koniec'); assert.ok(!animacje.some(a => a[0] === 'mdleje'), 'TYRANOKULFOS ucieka, nie mdleje');
+  assert.equal(G.druzyna.length, 1); assert.equal(G.druzyna[0].pz, G.druzyna[0].maxpz, 'mama wyleczyła drużynę'); assert.equal(JSON.stringify(G.plecak), przed); assert.ok(!G.zlapane.logokulfon);
+  assert.ok(G.flagi.tyrano_spotkany && !tyranWychodzi(G), 'scena tylko raz');
+  const wejscie = MAPY.droga_zwyciezcow.przejscia.find(q => q.do === 'dolina_tyrana'); assert.equal(wejscie.wymaga, 'tyrano_spotkany');
+});
+
+test('kto był już dalej, zobaczy scenę najpóźniej na DRODZE ZWYCIĘZCÓW', () => {
+  const G = nowyStan('FRANEK'); G.flagi = { starter: 'zarus', odznaka_klosa: 1, pokonany_klonowski: 1 };
+  Object.assign(G, { mapa: 'droga_zwyciezcow', y: 20 });
+  let jest = false; for (let x = 0; x <= 10; x++) { G.x = x; jest = jest || tyranWychodzi(G); }   // jedyna droga od wejścia do Ligi
+  assert.ok(jest); assert.ok(DROGI_TYRANA.every(m => MAPY[m]));
+  G.flagi.tyrano_spotkany = 1; assert.match(podpowiedzDalej(G), /TYRANOKULFOS czeka w DOLINIE/); G.flagi.zlapany_tyranokulfos = 1; assert.doesNotMatch(podpowiedzDalej(G), /TYRANOKULFOS/);
+});
+
+test('TYRANOKULFOS w dolinie: walka na własnych zasadach, po złapaniu znika i mama to komentuje', async () => {
+  const n = MAPY.dolina_tyrana.npc[0], G = nowyStan('TYMEK'); G.flagi.starter = 'wydrus'; G.flagi.tyrano_spotkany = 1; G.druzyna = [stworzKulfona('wydrokrol', 60)];
+  const p = port([0]); p.G = G; p.walka = async o => { p.opt = o; return 'zlapany'; };
+  await rozmowa(G, n, p);
+  assert.equal(p.opt.dziki.id, 'tyranokulfos'); assert.equal(p.opt.dziki.lvl, 60); assert.ok(p.opt.legenda); assert.match(p.teksty.join(' '), /RRRRR/); assert.match(p.teksty.join(' '), /Król Kulfonów/);
+  assert.ok(G.flagi.zlapany_tyranokulfos); await SKRYPTY.mama(G, p); assert.match(p.teksty.join(' '), /wycierać łapy/);
 });
 
 // ---------------- 2.21: tła walk zgodne z terenem ----------------

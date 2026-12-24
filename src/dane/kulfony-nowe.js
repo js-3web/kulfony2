@@ -73,7 +73,12 @@ export const NOWE_GATUNKI_212 = {
   wenglin: { przysmak: 'marchewka', ...G(115, 'WENGLIN', 'NORMALNY', [66, 58, 60, 46], 78, 110, 'swinka_lata', ['#24242c', '#34343e', '#50505c'], [[1, 'szarza'], [1, 'pisk'], [22, 'ugryzienie'], [30, 'tupniecie'], [1, 'zamrozenie']], 'Świnka czarna jak węgiel, tylko przy pyszczku ma białą plamkę. Gdy się boi, chowa się w bryle lodu.') },
   wasacz: { przysmak: 'marchewka', ...G(116, 'WĄSACZ', 'NORMALNY', [70, 66, 54, 50], 82, 100, 'swinka_wasy', ['#d89048', '#f8ecd8', '#f0a0a0', '#4a2814'], [[1, 'szarza'], [1, 'warkniecie'], [22, 'ugryzienie'], [34, 'hiperszarza'], [1, 'trykanie']], 'Ma wąsy jak wujek na weselu. Trykaniem potrafi porządnie nastraszyć.') },
   // Duch – boss, którego nie da się złapać, więc nie liczy się do KULFODEKSU (patrz ZLAPALNE w kulfony.js)
-  pysiek: { duch: true, ...G(117, 'PYSIEK', 'MROK', [92, 56, 60, 58], 150, 3, 'swinka', ['#dce8ff', '#ffffff', '#a8c0f0'], [[1, 'pisk'], [1, 'cien'], [1, 'szron'], [1, 'upiorny_pisk']], 'Duch świnki morskiej. Straszył, bo od lat nikt nie przyniósł mu marchewki.') }
+  pysiek: { duch: true, ...G(117, 'PYSIEK', 'MROK', [92, 56, 60, 58], 150, 3, 'swinka', ['#dce8ff', '#ffffff', '#a8c0f0'], [[1, 'pisk'], [1, 'cien'], [1, 'szron'], [1, 'upiorny_pisk']], 'Duch świnki morskiej. Straszył, bo od lat nikt nie przyniósł mu marchewki.') },
+  // ---- 2.22: scena na DYMNYCH PUSTKOWIACH (src/logika/fabula-tyranokulfos.js) ----
+  // wielkosc = skala modelu (inne legendy mają 1.45); każda statystyka wyższa niż u wszystkich innych Kulfonów (pilnuje test)
+  tyranokulfos: { wielkosc: 1.85, ...G(118, 'TYRANOKULFOS', 'SMOK', [130, 130, 120, 118], 320, 3, 'tyran', ['#4f8f3c', '#f0e0a0', '#c42038', '#2c5c2a', '#ff8a1c'], [[1, 'ryk_tyrana'], [1, 'lawina'], [1, 'trzesienie'], [1, 'miazdzenie']], 'Król wszystkich Kulfonów. Od jego ryku spadają szyszki w całej krainie. Boi się tylko… porządnej ZABAWY.') },
+  // mamy: true – należy do mamy Ani: nie da się go spotkać ani złapać i nie liczy się do KULFODEKSU
+  logokulfon: { mamy: true, wielkosc: 1.75, ...G(119, 'LOGOKULFON', 'WRÓŻKA', [120, 110, 112, 96], 0, 3, 'malpa', ['#9a5a34', '#f6cfa4', '#ff5a88', '#6a3a20', '#ffd23a'], [[1, 'jezyk'], [1, 'dmuchanie'], [1, 'masowanie'], [1, 'zabawa']], 'Kulfon mamy Ani po MEGA EWOLUCJI. Uczy inne Kulfony kręcić językiem i dmuchać.') }
 };
 
 // Ozdoby form 2 i 3 – gdy nie ma wpisu, ozdobę dobiera typ (kulfony.js)

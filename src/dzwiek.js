@@ -104,6 +104,9 @@ export const Dzwiek = {
       for (let i = 0; i < 9; i++) this.nuta({ typ: 'szum', vol: 0.15 + i * 0.05 }, 'K', t + 0.5 + i * 0.09, 0.1);
       for (let i = 0; i < 6; i++) { this.nuta({ typ: 'szum', vol: 0.9 - i * 0.13 }, 'K', t + 1.35 + i * 0.08, 0.1); this.nuta({ typ: 'szum', vol: 0.4 - i * 0.06 }, 'S', t + 1.37 + i * 0.08, 0.1); }
     }
+    else if (typ === 'ryk') {   // TYRANOKULFOS: niski, warczący dźwięk zjeżdżający w dół + szum
+      for (let i = 0; i < 22; i++) { this.nuta(sq(0.42 - i * 0.012), 150 - i * 4 + (i % 2) * 24, t + i * 0.06, 0.07); this.nuta({ typ: 'szum', vol: 0.6 - i * 0.02 }, 'K', t + i * 0.06, 0.1); }
+    }
     else if (typ === 'bum') this.nuta(sq(0.3), 110, t, 0.08);
     else if (typ === 'cios') { this.nuta({ typ: 'szum', vol: 0.7 }, 'K', t, 0.1); this.nuta({ typ: 'szum', vol: 0.5 }, 'S', t + 0.04, 0.1); }
     else if (typ === 'kula') { this.nuta({ typ: 'sq', duty: 0.25, vol: 0.3 }, 660, t, 0.06); this.nuta({ typ: 'sq', duty: 0.25, vol: 0.3 }, 990, t + 0.07, 0.08); }

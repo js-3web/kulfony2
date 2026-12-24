@@ -10,6 +10,11 @@
 //   zmiany – [ikona, TYTUŁ, jedno krótkie zdanie dla dzieci]
 // =====================================================================
 export const ZMIANY = [
+  { wersja: '2.22.0', data: '24.12.2026', zmiany: [
+    ['🦖', 'TYRANOKULFOS', 'Na DYMNYCH PUSTKOWIACH za HRUBIESZAWĄ coś OGROMNEGO zagradza drogę. Kto przyleci na ratunek?'],
+    ['🐒', 'LOGOKULFON', 'Zobacz MEGA EWOLUCJĘ i cztery nowe ataki: język, dmuchanie, masowanie i ZABAWĘ!'],
+    ['🌋', 'DOLINA TYRANOKULFOSA', 'Tuż przed PAŁACEM LIGI czeka najsilniejszy Kulfon w całej grze. Odważysz się go złapać?']
+  ] },
   { wersja: '2.21.0', data: '24.12.2026', zmiany: [
     ['🌊', 'WALKI TAM, GDZIE STOISZ', 'Na morzu walczysz na tratwie wśród fal, w kopalni w jaskini pełnej kryształów, a przy wulkanie nad rzeką lawy!'],
     ['🏖️', '19 NOWYCH TEŁ', 'Plaża, las, śnieg, miasto, pałac Ligi… Tło zależy od miejsca, w którym spotkasz przeciwnika. Znajdziesz wszystkie?']

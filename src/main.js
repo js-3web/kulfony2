@@ -15,6 +15,7 @@ import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logi
 import { nawiedzona, ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { kamilekWybiega } from './logika/fabula-upiorne.js';
+import { tyranWychodzi } from './logika/fabula-tyranokulfos.js';
 import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, nosiPeleryne } from './logika/fabula-miluch.js';
 import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
@@ -154,7 +155,7 @@ const port = {
     if (typ === 'wyslij') { Dzwiek.efekt('kula'); await scena.polecenie(typ, d); Okna.HUD.ukryjStrone(d.strona, false); Okna.HUD.odswiez(true); return; }
     if (typ === 'powrot') Okna.HUD.ukryjStrone(d.strona, true);
     if (typ === 'trafienie') Dzwiek.efekt('cios');
-    if (typ === 'atak') Dzwiek.efekt(czyPopisowy(d.typ, d.moc) ? 'popis' : 'klik');
+    if (typ === 'atak') Dzwiek.efekt(d.ruch === 'ryk_tyrana' ? 'ryk' : czyPopisowy(d.typ, d.moc) ? 'popis' : 'klik');
     if (typ === 'pz') return Okna.HUD.animujPZ(d.strona);
     if (typ === 'poziom') { Dzwiek.efekt('wyzej'); Okna.HUD.odswiez(true); return; }
     if (typ === 'wygrana') { Dzwiek.graj('wygrana'); return; }
@@ -171,9 +172,31 @@ const port = {
   odswiezMape() { const x = R.fx, y = R.fy; wczytajMape(); R.fx = x; R.fy = y; },
   muzyka(nazwa) { Dzwiek.graj(nazwa || muzykaMapy()); },
   // Postać, której nie ma na mapie na stałe, przebiega po punktach [[x, y], …]. Obietnica spełnia się, gdy dobiegnie.
-  biegnij(id, wyglad, punkty) {
+  biegnij(id, wyglad, punkty, szybkosc = 1.6) {
     if (!R.aktorzy[id]) scena.dodajPostac('aktor:' + id, wyglad);
-    return new Promise(res => { R.aktorzy[id] = { fx: punkty[0][0], fy: punkty[0][1], kier: 'down', idzie: true, trasa: punkty.slice(1), res }; });
+    return new Promise(res => { R.aktorzy[id] = { fx: punkty[0][0], fy: punkty[0][1], kier: 'down', idzie: true, trasa: punkty.slice(1), res, szybkosc }; });
+  },
+  // Scena z TYRANOKULFOSEM (2.22): olbrzymi Kulfon idzie ciężkim krokiem (ziemia drży, dopóki nie dojdzie)
+  async olbrzym(id, gatunek, punkty) {
+    const idzie = port.biegnij(id, { gatunek, rozmiar: 4 }, punkty, 0.8);
+    let doszedl = false; idzie.then(() => { doszedl = true; });
+    while (!doszedl) { Dzwiek.efekt('bum'); await Promise.race([idzie, scena.polecenie('trzesienie')]); }
+  },
+  // Lot po łuku: punkty = [[x, y, wysokość] × 3] (start, środek, lądowanie), czas w sekundach
+  lec(id, wyglad, punkty, czas) {
+    if (!R.aktorzy[id]) scena.dodajPostac('aktor:' + id, { wyglad, peleryna: true });
+    Dzwiek.efekt('wyzej');
+    return new Promise(res => { const [x, y, wys] = punkty[0]; R.aktorzy[id] = { fx: x, fy: y, wys, kier: punkty[2][0] < x ? 'left' : 'right', idzie: true, trasa: [punkty[2]], res, lec: { punkty, czas, t: 0 } }; });
+  },
+  obroc(id, kier) { if (R.aktorzy[id]) R.aktorzy[id].kier = kier; },
+  zabierz(id) { delete R.aktorzy[id]; scena.usunPostac('aktor:' + id); },
+  ryk(id) { Dzwiek.efekt('ryk'); return scena.polecenie('ryk', { id: 'aktor:' + id }); },
+  kamera: o => scena.skupKamere(o),
+  // Walka, którą gracz tylko ogląda: te same przejścia co w port.walka, ale bez wyniku i bez zmian w drużynie
+  async pokaz(fn) {
+    Dzwiek.graj('trener'); await blysk(); await zaslona(true, 200);
+    const p = fn(); await new Promise(r => setTimeout(r, 30)); await zaslona(false, 200);
+    try { await p; } catch (e) { zglosBlad(e); await port.anim('koniec', {}); }   // błąd w pokazie nie może zostawić gracza na arenie
   },
   async odczaruj() {   // biały błysk i ta sama mapa już bez ducha
     Dzwiek.graj('wygrana'); await zaslona(true, 300); port.odswiezMape(); Dzwiek.graj('wygrana'); await zaslona(false, 900); await new Promise(r => setTimeout(r, 900)); Dzwiek.graj(muzykaMapy());
@@ -266,8 +289,14 @@ function przesun(o, x, y, dt) {
 function przesunAktorow(dt) {
   for (const a of Object.values(R.aktorzy || {})) {
     if (!a.trasa.length) continue;
+    if (a.lec) {   // lot: krzywa Béziera przez trzy punkty (środkowy „przyciąga” tor do siebie, dzięki temu jest łuk)
+      const L = a.lec; L.t += dt; const k = Math.min(1, L.t / L.czas), q = k * k * (3 - 2 * k), b = i => (1 - q) * (1 - q) * L.punkty[0][i] + 2 * q * (1 - q) * L.punkty[1][i] + q * q * L.punkty[2][i];
+      a.fx = b(0); a.fy = b(1); a.wys = b(2); a.lot = Math.min(1, a.wys / 1.5);
+      if (k >= 1) { a.lec = null; a.trasa = []; a.idzie = false; a.res(); }
+      continue;
+    }
     const [x, y] = a.trasa[0]; a.kier = kierunekDo(a.fx, a.fy, x, y) || a.kier;
-    if (!przesun(a, x, y, dt * 1.6)) continue;
+    if (!przesun(a, x, y, dt * (a.szybkosc || 1.6))) continue;
     a.trasa.shift(); if (!a.trasa.length) { a.idzie = false; a.res(); }
   }
 }
@@ -286,6 +315,7 @@ function poKroku() {
     return;
   }
   if (kamilekWybiega(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); await SKRYPTY.kamilek(G, port); });   // 2.20
+  if (tyranWychodzi(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.tyranoScena(G, port, wyleczDruzyne); } finally { port.kamera(null); port.zabierz('tyran'); port.zabierz('mama'); } });   // 2.22
   const dziki = losujSpotkanie(G);
   if (dziki) skrypt(() => port.walka({ dziki, trawa: true }));
 }
@@ -366,7 +396,7 @@ function stanDoRysowania() {
   const podglad = Online.tryb === 'podglad';
   const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: nosiPeleryne(G) } };
   if (R.kulfon && !podglad && !MAPY[G.mapa].morze) s.kulfon = { fx: R.kulfon.fx, fy: R.kulfon.fy, kier: R.kulfon.kier, idzie: R.kulfon.idzie, widoczny: !(R.kulfon.x === G.x && R.kulfon.y === G.y && !R.idzie) };
-  for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y, kier: n.kierTeraz || n.kier, widoczny: npcWidoczny(n, G) };
+  for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y + (n.dy || 0), kier: n.kierTeraz || n.kier, widoczny: npcWidoczny(n, G) };
   for (const [id, a] of Object.entries(R.aktorzy || {})) s['aktor:' + id] = a;
   return s;
 }

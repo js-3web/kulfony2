@@ -42,7 +42,8 @@ export const UKLAD = {
   orle_szczyty:       { k: 8, w: 2,   n: 'ORLE SZCZYTY' },
   gniazdowo:          { k: 8, w: 1,   n: 'GNIAZDOWO' },
   orle_gniazdo:       { k: 8, w: 0,   n: 'ORLE GNIAZDO' },
-  droga_zwyciezcow:   { k: 9, w: 1,   n: 'DROGA ZWYCIĘZCÓW' }
+  droga_zwyciezcow:   { k: 9, w: 1,   n: 'DROGA ZWYCIĘZCÓW' },
+  dolina_tyrana:      { k: 10, w: 1,  n: 'DOLINA TYRANA' }
 };
 
 // Do którego miejsca na mapie świata należy mapa? Wnętrza (domy, Kulfocentra, laboratorium,

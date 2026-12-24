@@ -45,7 +45,7 @@ export const MAPY_R9 = {
       'R.........=........R',
       'R..,,,,...=...,,,,.R',
       'R..,,,,...=...,,,,.R',
-      'R.........=........R',
+      'R.........==========',
       'RRRRRR....=....RRRRR',
       'R.....YY..=..CC....R',
       'R.....YY..=..CC....R',
@@ -54,8 +54,10 @@ export const MAPY_R9 = {
       'R..................R',
       'RRRRRRRRRRRRRRRRRRRR'],
     budynki: [{ x: 5, y: 1, w: 10, h: 4, dach: '#d0a830', rodzaj: 'liga', wys: 3.2, drzwi: [9, 4], do: 'liga_hol' }],
-    przejscia: [{ x: 0, y: 20, kier: 'left', do: 'gniazdowo', tx: 23, ty: 8 }],
-    tabliczki: { '4,6': ['PAŁAC LIGI ZARZECZA', 'Wstęp tylko dla trenerów z 8 odznakami.', 'Czempion czeka w ostatniej komnacie.'] },
+    przejscia: [
+      { x: 0, y: 20, kier: 'left', do: 'gniazdowo', tx: 23, ty: 8 },
+      { x: 19, y: 15, kier: 'right', do: 'dolina_tyrana', tx: 0, ty: 13, wymaga: 'tyrano_spotkany', bez: ['Zza skał słychać groźny pomruk… Na razie lepiej tam nie iść.'] }],
+    tabliczki: { '4,6': ['PAŁAC LIGI ZARZECZA', 'Wstęp tylko dla trenerów z 8 odznakami.', 'Czempion czeka w ostatniej komnacie.', 'Ścieżka na wschód: DOLINA TYRANOKULFOSA. Nie karmić!'] },
     skrzynie: { '17,11': { flaga: 'skrzynia_droga_zw', przedmiot: 'ozywiacz', ile: 3 } },
     spotkania: { szansa: 0.12, lista: [['kozioron', 51, 55, 20], ['elfira', 51, 54, 15], ['mglistrach', 51, 55, 20], ['zarogad', 51, 54, 15], ['pingwinor', 51, 54, 15], ['kraboss', 51, 55, 15]] },
     npc: [
