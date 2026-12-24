@@ -43,7 +43,7 @@ export function morze(w, h, skaly, extra = {}) {
 export const MAPY_ZARZECZA = {
   // ================================================================ ROZDZIAŁ 1
   trzcinowy: {
-    nazwa: 'TRZCINOWY SZLAK', muzyka: 'droga', niebo: '#b8dce8',
+    nazwa: 'TRZCINOWY SZLAK', arena: 'bagno', muzyka: 'droga', niebo: '#b8dce8',
     kafle: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
       'T,,,,~~~,,,,...~~~~,,,,,..~~,,cT',
@@ -135,7 +135,7 @@ export const MAPY_ZARZECZA = {
 
   // ================================================================ ROZDZIAŁ 2
   wawoz: {
-    nazwa: 'KAMIENNY WĄWÓZ', muzyka: 'droga', niebo: '#c8d8e8', obrzeze: 'R',
+    nazwa: 'KAMIENNY WĄWÓZ', arena: 'skaly', muzyka: 'droga', niebo: '#c8d8e8', obrzeze: 'R',
     kafle: [
       'RRRRRRRRR=RRRRRRRRRR',
       'R,,,RRRR.=.RRRR,,,,R',
@@ -175,7 +175,7 @@ export const MAPY_ZARZECZA = {
     ]
   },
   skalkowo: {
-    nazwa: 'SKAŁKOWO', muzyka: 'wioska', niebo: '#c0d0e0', obrzeze: 'R',
+    nazwa: 'SKAŁKOWO', arena: 'skaly', muzyka: 'wioska', niebo: '#c0d0e0', obrzeze: 'R',
     kafle: [
       'RRRRRRRRRRRRRRRRRRRRRRRRRR',
       'RRRRRRRBBBBBRRRRRRRRRRRRRR',
@@ -211,7 +211,7 @@ export const MAPY_ZARZECZA = {
   centrum_skalkowo: centrum('KULFOCENTRUM W SKAŁKOWIE'),
   dom_skalkowo: domek('DOM GÓRNIKÓW', [{ id: 'gornikowa', x: 5, y: 2, kier: 'down', wyglad: 'mama', skrypt: 'gornikowa' }], '#d8d0c8'),
   kopalnia: {
-    nazwa: 'KOPALNIA SKAŁKOWO', wnetrze: true, muzyka: 'droga', sciany: '#4a4038', podloga: '#6a5a48',
+    nazwa: 'KOPALNIA SKAŁKOWO', arena: 'jaskinia', wnetrze: true, muzyka: 'droga', sciany: '#4a4038', podloga: '#6a5a48',
     kafle: [
       '#############',
       '#R_________R#',
@@ -383,7 +383,7 @@ export const MAPY_ZARZECZA = {
   },
   centrum_wyspa: centrum('KULFOCENTRUM NA WYSPIE MGIEŁ'),
   stacja: {
-    nazwa: 'STACJA BADAWCZA NOWOKULF', wnetrze: true, muzyka: 'trener', sciany: '#a8b0b8', podloga: '#707880',
+    nazwa: 'STACJA BADAWCZA NOWOKULF', arena: 'laboratorium', wnetrze: true, muzyka: 'trener', sciany: '#a8b0b8', podloga: '#707880',
     kafle: ['###########', '#rr_v_v_rr#', '#_________#', '#_t_____t_#', '#_________#', '#_________#', '#_________#', '#####E#####'],
     wyjscie: [5, 7],
     npc: [

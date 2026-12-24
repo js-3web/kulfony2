@@ -52,7 +52,7 @@ export const MAPY_R5 = {
     ]
   },
   srodmiescie: {
-    nazwa: 'HRUBIESZAWA – ŚRÓDMIEŚCIE', muzyka: 'miasto', niebo: '#b8d8f0',
+    nazwa: 'HRUBIESZAWA – ŚRÓDMIEŚCIE', arena: 'miasto', muzyka: 'miasto', niebo: '#b8d8f0',
     kafle: [
       'TTTTTTTTaTTTTTTTTTTTTTTTTTTT',
       'TTTTTTTTaTBBBBBBBBTTTTTTTTTT',
@@ -132,7 +132,7 @@ export const MAPY_R5 = {
     ]
   },
   fabryczna: {
-    nazwa: 'HRUBIESZAWA – DZIELNICA FABRYCZNA', muzyka: 'droga', niebo: '#a0a8b0',
+    nazwa: 'HRUBIESZAWA – DZIELNICA FABRYCZNA', arena: 'miasto', muzyka: 'droga', niebo: '#a0a8b0',
     kafle: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTT',
       'TaaaaaaaaaaaaaaaaaaaaaaaaT',
@@ -176,13 +176,13 @@ export const MAPY_R5 = {
       { id: 'klientka', x: 8, y: 3, kier: 'left', wyglad: 'mama', mowi: ['KLIENTKA: SUPERKULE są tu w sprzedaży dopiero dla trenerów z ODZNAKĄ METROPOLII.', 'Taki przepis. Za dużo dzieci łapało gołębie na rynku!'] }]
   },
   recepcja: {
-    nazwa: 'WIEŻOWIEC NOWOKULF – RECEPCJA', wnetrze: true, muzyka: 'trener', sciany: '#c8d0d8', podloga: '#e8e8e8',
+    nazwa: 'WIEŻOWIEC NOWOKULF – RECEPCJA', arena: 'laboratorium', wnetrze: true, muzyka: 'trener', sciany: '#c8d0d8', podloga: '#e8e8e8',
     kafle: ['###########', '#P_______P#', '#__kkkkk__#', '#_________#', '#_t_____t_#', '#####E#####'],
     wyjscie: [5, 5],
     npc: [{ id: 'recepcjonistka', x: 5, y: 1, kier: 'down', wyglad: 'agent', skrypt: 'recepcja' }]
   },
   lab1: {
-    nazwa: 'LABORATORIUM NOWOKULF – POZIOM -1', wnetrze: true, muzyka: 'trener', sciany: '#9aa4b0', podloga: '#d0d8e0', warunki: { Z: 'lab_drzwi' },
+    nazwa: 'LABORATORIUM NOWOKULF – POZIOM -1', arena: 'laboratorium', wnetrze: true, muzyka: 'trener', sciany: '#9aa4b0', podloga: '#d0d8e0', warunki: { Z: 'lab_drzwi' },
     kafle: [
       '#############',
       '#rr__u____rr#',
@@ -205,7 +205,7 @@ export const MAPY_R5 = {
         poWalce: ['LABORANTKA: Schody w dół prowadzą do hodowli. Dr Klonowski tam siedzi dniami i nocami.'] }]
   },
   lab2: {
-    nazwa: 'LABORATORIUM NOWOKULF – HODOWLA', wnetrze: true, muzyka: 'trener', sciany: '#7a8490', podloga: '#b8c0c8',
+    nazwa: 'LABORATORIUM NOWOKULF – HODOWLA', arena: 'laboratorium', wnetrze: true, muzyka: 'trener', sciany: '#7a8490', podloga: '#b8c0c8',
     kafle: [
       '#############',
       '#o_o_o_o_o_o#',

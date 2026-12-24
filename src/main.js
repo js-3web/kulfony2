@@ -27,6 +27,7 @@ import { noweZmiany } from './logika/zmiany.js';
 import { przeszukaj } from './logika/schowki.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
+import { arenaDla, sprawdzArene } from './logika/areny.js';
 import { stworzScene, JAKOSCI } from './grafika/scena.js';
 import { Sterowanie } from './ui/sterowanie.js';
 import * as Okna from './ui/okna.js';
@@ -148,7 +149,8 @@ const port = {
   druzyna: (G, tryb) => Okna.druzyna(G, tryb),
   plecak: Okna.plecak,
   async anim(typ, d = {}) {
-    if (typ === 'start') { Okna.HUD.pokaz(d); for (const s of ['p', 'p2', 'e', 'e2']) Okna.HUD.ukryjStrone(s, !(s === 'e' && d.dziki)); }
+    if (typ === 'start') { if (!d.arena) d.arena = arenaDla(G); Okna.HUD.pokaz(d);   // tło walki zgodne z terenem (u brata: to samo co u gospodarza)
+      for (const s of ['p', 'p2', 'e', 'e2']) Okna.HUD.ukryjStrone(s, !(s === 'e' && d.dziki)); }
     if (typ === 'wyslij') { Dzwiek.efekt('kula'); await scena.polecenie(typ, d); Okna.HUD.ukryjStrone(d.strona, false); Okna.HUD.odswiez(true); return; }
     if (typ === 'powrot') Okna.HUD.ukryjStrone(d.strona, true);
     if (typ === 'trafienie') Dzwiek.efekt('cios');
@@ -1018,8 +1020,8 @@ async function walkaDruzyny(opt, P) {
     ...port,
     mow: t => { wyslij('mow', { t }); return port.mow(t); },
     anim: (a, d = {}) => {
-      if (a === 'start') Wref = d;
-      const x = a === 'start' ? { dwa: true } : { strona: d.strona, cel: d.cel, ruch: d.ruch, chybil: d.chybil, typ: d.typ, moc: d.moc, e: d.e, kryt: d.kryt, w_gore: d.w_gore, doId: d.doId, m: migawka(d.m), potrzasniecia: d.potrzasniecia, zlapany: d.zlapany };
+      if (a === 'start') { Wref = d; d.arena = arenaDla(G); }
+      const x = a === 'start' ? { dwa: true, arena: d.arena } : { strona: d.strona, cel: d.cel, ruch: d.ruch, chybil: d.chybil, typ: d.typ, moc: d.moc, e: d.e, kryt: d.kryt, w_gore: d.w_gore, doId: d.doId, m: migawka(d.m), potrzasniecia: d.potrzasniecia, zlapany: d.zlapany };
       wyslij('anim', { a, d: x });
       return port.anim(a, d);
     }
@@ -1065,8 +1067,8 @@ async function wyzwijNaPojedynek(o) {
   const portL = { ...port,
     mow: t => { wyslijB('mow', { t }); return port.mow(t); },
     anim: (a, d = {}) => {
-      if (a === 'start') Wref = d;
-      wyslijB('anim', { a, d: a === 'start' ? {} : { strona: d.strona, cel: d.cel, ruch: d.ruch, chybil: d.chybil, typ: d.typ, e: d.e, w_gore: d.w_gore, moc: d.moc, kryt: d.kryt, m: migawka(d.m) } });
+      if (a === 'start') { Wref = d; d.arena = arenaDla(G); }
+      wyslijB('anim', { a, d: a === 'start' ? { arena: d.arena } : { strona: d.strona, cel: d.cel, ruch: d.ruch, chybil: d.chybil, typ: d.typ, e: d.e, w_gore: d.w_gore, moc: d.moc, kryt: d.kryt, m: migawka(d.m) } });
       return port.anim(a, d);
     } };
   const akcjaOk = (a, m) => a && ((a.t === 'ruch' && Number.isInteger(a.i) && a.i >= -1 && a.i < m.ruchy.length) || (a.t === 'zmiana' && Number.isInteger(a.i)) || a.t === 'poddaj') ? a : null;
@@ -1113,7 +1115,7 @@ async function lustroWalki(od, tryb = 'trener') {
       if (ev.typ === 'mow') await Okna.mow(ev.t, { auto: 1100 });
       else if (ev.typ === 'anim') {
         const d = { ...ev.d }; if (d.strona) d.strona = ZAMIANA[d.strona]; if (d.cel) d.cel = ZAMIANA[d.cel];
-        if (ev.a === 'start') { await port.anim('start', W); await odslon(); continue; }
+        if (ev.a === 'start') { W.arena = sprawdzArene(d.arena); await port.anim('start', W); await odslon(); continue; }
         if (ev.a === 'koniec') continue;
         await port.anim(ev.a, d);
       }
