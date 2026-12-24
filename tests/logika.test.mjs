@@ -1369,3 +1369,56 @@ test('TYRANOKULFOS w dolinie: walka na własnych zasadach, po złapaniu znika i 
   assert.equal(p.opt.dziki.id, 'tyranokulfos'); assert.equal(p.opt.dziki.lvl, 60); assert.ok(p.opt.legenda); assert.match(p.teksty.join(' '), /RRRRR/); assert.match(p.teksty.join(' '), /Król Kulfonów/);
   assert.ok(G.flagi.zlapany_tyranokulfos); await SKRYPTY.mama(G, p); assert.match(p.teksty.join(' '), /wycierać łapy/);
 });
+
+// ---------------- 2.21: tła walk zgodne z terenem ----------------
+import { RODZAJE_AREN, rodzajAreny, arenaDla, sprawdzArene } from '../src/logika/areny.js';
+const tloNa = (mapa, x, y, flagi = {}) => rodzajAreny({ mapa, x, y, flagi });
+
+test('Tło walki pasuje do terenu pod graczem', () => {
+  assert.equal(tloNa('rejs', 10, 10), 'morze'); assert.equal(tloNa('regaty', 5, 5), 'morze');
+  assert.equal(tloNa('kopalnia', 5, 5), 'jaskinia'); assert.equal(tloNa('jaskinia', 5, 5), 'lodowa'); assert.equal(tloNa('lodowisko', 5, 5), 'lodowa');
+  assert.equal(tloNa('kaldera', 10, 5), 'wulkan'); assert.equal(tloNa('przelecz', 5, 5), 'snieg'); assert.equal(tloNa('trzcinowy', 5, 5), 'bagno');
+  assert.equal(tloNa('dom_gracza', 3, 3), 'wnetrze'); assert.equal(tloNa('lab2', 3, 3), 'laboratorium'); assert.equal(tloNa('liga_1', 6, 6), 'palac');
+  assert.equal(tloNa('upiorne', 5, 5), 'upiorne', 'dopóki straszy duch'); assert.notEqual(tloNa('upiorne', 5, 5, { pysiek_pokonany: 1 }), 'upiorne', 'po odczarowaniu zwykłe tło');
+  // jedna mapa, różne miejsca: na piasku plaża, dalej od morza już nie
+  const rodzaje = m => { const s = new Set(); MAPY[m].kafle.forEach((w, y) => [...w].forEach((k, x) => { if ('.,=pf'.includes(k)) s.add(tloNa(m, x, y)); if (k === 'p') assert.equal(tloNa(m, x, y), 'plaza', m + ' ' + x + ',' + y); })); return s; };
+  assert.ok(rodzaje('nadmorski').size >= 2); assert.ok(rodzaje('droga').has('rzeka') && rodzaje('droga').has('las')); assert.ok(rodzaje('zbozyce').has('pole'));
+  assert.deepEqual(arenaDla({ mapa: 'rejs', x: 3, y: 3, flagi: {} }), { rodzaj: 'morze', mapa: 'rejs' });
+});
+
+test('Każde miejsce w grze ma narysowane tło, a tło od brata jest sprawdzane', async () => {
+  const { TLA_AREN } = await import('../src/grafika/areny.js');
+  assert.deepEqual([...TLA_AREN].sort(), [...RODZAJE_AREN].sort(), 'nazwy w logika/areny.js i grafika/areny.js są te same');
+  const uzyte = new Set();
+  for (const [id, m] of Object.entries(MAPY)) {
+    if (m.arena) assert.ok(RODZAJE_AREN.includes(m.arena), id + ': nieznane tło ' + m.arena);
+    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) uzyte.add(tloNa(id, x, y));
+  }
+  assert.deepEqual(RODZAJE_AREN.filter(r => !uzyte.has(r)), [], 'każde tło gdzieś się pojawia');
+  assert.equal(sprawdzArene({ rodzaj: 'zle' }), null); assert.equal(sprawdzArene(null), null);
+  assert.deepEqual(sprawdzArene({ rodzaj: 'las', mapa: '__proto__' }), { rodzaj: 'las', mapa: null }); assert.deepEqual(sprawdzArene({ rodzaj: 'las', mapa: 'droga' }), { rodzaj: 'las', mapa: 'droga' });
+});
+
+test('Tła walk: mieszczą się w budżecie, ruszają się bez błędów i nie zasłaniają Kulfonów', async () => {
+  const THREE = await import('../vendor/three/three.module.js'), { zbudujArene } = await import('../src/grafika/areny.js');
+  const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Vector3();
+  const pary = RODZAJE_AREN.map(r => [r, null]).concat(Object.values(MAPY).map(m => [m.arena || (m.wnetrze ? 'wnetrze' : m.morze ? 'morze' : 'laka'), m.id]));
+  for (const [rodzaj, mapa] of pary) for (const dwa of mapa ? [false] : [false, true]) {
+    const a = zbudujArene(rodzaj, { mapa, dwa }), opis = rodzaj + '/' + mapa + (dwa ? '/2na2' : ''), stoja = dwa ? [[1.2, -2.6], [3.7, -1.7], [-3.6, 0.3], [-1.1, 1.2]] : [[2.4, -2.2], [-2.5, 0.7]];
+    assert.equal(a.rodzaj, rodzaj); assert.ok(a.grupa.children.length <= 16, opis + ': ' + a.grupa.children.length + ' wywołań rysowania');
+    let klocki = 0;
+    for (const t of [0, 1.3, 40]) {
+      a.klatka(t, 1 / 60); klocki = 0; a.grupa.updateMatrixWorld(true);
+      for (const s of a.grupa.children) {
+        klocki += s.count;
+        for (let i = 0; i < s.count; i++) {
+          s.getMatrixAt(i, M); M.premultiply(s.matrixWorld).decompose(P, Q, R); assert.ok(Number.isFinite(P.x + P.y + P.z + R.x), opis + ': klocek bez pozycji');
+          if (s.userData.drobinki || P.y + R.y / 2 < 0.25) continue;   // śnieg i iskry mogą lecieć wszędzie, a podstawka jest niska
+          for (const [x, z] of stoja) assert.ok(Math.abs(P.x - x) > 0.75 + R.x / 2 || Math.abs(P.z - z) > 0.6 + R.z / 2, `${opis}: klocek (${P.x.toFixed(1)}, ${P.y.toFixed(1)}, ${P.z.toFixed(1)}) wchodzi w Kulfona`);
+        }
+      }
+    }
+    assert.ok(klocki < 4500, opis + ': ' + klocki + ' klocków');
+    a.gestosc(0.4); a.zwolnij();
+  }
+});

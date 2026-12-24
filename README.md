@@ -142,6 +142,14 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - Który ruch jest popisowy, wynika z danych: `czyPopisowy(typ, moc)` w `src/dane/kulfony.js` = największa moc w typie. Od tego zależy dźwięk; samą animację trzeba dopisać dla nowego ruchu osobno.
 - Nowe widowisko dopisuje się w `WIELKIE` (klucz = nazwa ruchu) w `src/grafika/popisowe.js`. Klocki rysowane są od nowa co klatkę w dwóch siatkach (2 wywołania rysowania), więc po ataku nic nie zostaje w pamięci. Bez szybkiego migotania ekranu.
 
+## Tła walki zgodne z terenem (2.21)
+- Tło zależy od tego, **gdzie stoi gracz**: na morzu tratwa i fale, w kopalni jaskinia z kryształami, na piasku plaża, w pałacu Ligi sala z tronem. Razem 19 teł.
+- **Kto wybiera tło?** `src/logika/areny.js`: najpierw pole `arena: '…'` w danych mapy, potem rodzaj terenu (morze, wnętrze, śnieg, popiół), a na zwykłym dworze gra ogląda pola do 3 kroków wokół gracza (piasek, woda, zboże, skały, drzewa).
+- **Kto rysuje?** `src/grafika/areny.js`: jedna funkcja na tło, pod tą samą nazwą. Wnętrza biorą kolory ścian, podłogi i meble z mapy.
+- Każde tło to kilka do kilkunastu wywołań rysowania, a w pamięci jest zawsze tylko jedno. Przy NISKIEJ jakości lata mniej śniegu i iskier.
+- W walce 2 na 2 i w pojedynku brat widzi to samo tło co gospodarz walki.
+- Nowe tło = nazwa w `RODZAJE_AREN` + funkcja w `TLA`. Test pilnuje, żeby obie listy były takie same i żeby nic nie wchodziło w Kulfony. Test w przeglądarce: `node tests/e2e-areny.mjs`.
+
 ## Zapis gry
 - Zapis jest **w tej przeglądarce na tym komputerze** (localStorage), osobno dla każdego imienia („Kto gra?” na ekranie tytułowym).
 - Gra zapisuje się sama: po zmianie mapy, walce, leczeniu, przy zamknięciu karty. Jest też START → ZAPISZ.
@@ -165,6 +173,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
 | `src/grafika/ataki.js`, `src/grafika/pomoc3d.js` | animacje zwykłych ataków, po jednej na ruch (ślady pazurów, bąbelki, fala…) i wspólne obliczenia |
 | `src/grafika/popisowe.js` | wielkie animacje najmocniejszych ruchów każdego typu (ocean ognia, wielka fala, głowa smoka…) |
+| `src/logika/areny.js`, `src/grafika/areny.js` | tła walki: wybór według terenu i rysowanie |
 | `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi albo dwóm dzikim) – sama logika, testowana w Node |
 | `src/dane/zmiany.js`, `src/logika/zmiany.js` | lista zmian (okno CO NOWEGO?) i numer wersji gry |

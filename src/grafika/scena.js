@@ -8,9 +8,10 @@ import { MAPY, WYGLAD } from '../dane/mapy.js';
 import { GATUNKI } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
 import { zbudujPrzejscia } from './przejscia3d.js';
-import { modelCzlowieka, modelKulfona, cienPod, jakDuch, paczka, szum, odcien, kostka } from './woksele.js';
+import { modelCzlowieka, modelKulfona, cienPod, jakDuch, paczka, kostka } from './woksele.js';
 import { nawiedzona } from '../logika/swiat.js';
 import { stworzEfekty } from './efekty.js';
+import { zbudujArene } from './areny.js';
 
 const KAT = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
 export const JAKOSCI = {
@@ -242,21 +243,19 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   Object.assign(aSlonce.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
   arena.add(aHemi, aSlonce);
   const aKam = new THREE.PerspectiveCamera(34, 1.6, 0.1, 80);
-  {
-    const B = paczka();
-    for (let z = -14; z <= 8; z++) for (let x = -14; x <= 14; x++) {
-      const r = szum(x, z);
-      B.add(x, -0.5, z, 1, 1, 1, odcien('#80c868', r, 0.12));
-      if (z < -7 && r > 0.55) { const s = 0.9 + r * 0.4; B.add(x, 0.35, z, 0.28, 0.7, 0.28, '#7a4a2a'); B.add(x, 1.0, z, s, 0.7, s, odcien('#2f7a3a', r, 0.1)); B.add(x, 1.5, z, 0.7 * s, 0.4, 0.7 * s, '#3a8a42'); }
+  // Tło walki (2.21): dopasowane do miejsca, w którym stoi gracz. W pamięci jest tylko jedno naraz.
+  let tlo = null, tloKlucz = '';
+  function ustawTloWalki(W) {
+    // ciemne legowisko zawsze przy duchu; gdy nikt nie podał areny – łąka
+    const a = W.duch || W.nawiedzone ? { rodzaj: 'upiorne' } : W.arena || { rodzaj: 'laka' }, klucz = [a.rodzaj, a.mapa, !!W.dwa].join();
+    if (klucz !== tloKlucz) {
+      if (tlo) { arena.remove(tlo.grupa); tlo.zwolnij(); }
+      tlo = zbudujArene(a.rodzaj, { mapa: a.mapa, dwa: !!W.dwa }); tloKlucz = klucz; arena.add(tlo.grupa);
     }
-    for (const [cx, cz] of [[2.4, -2.2], [-2.5, 0.7]]) for (let a = 0; a < 3; a++) B.add(cx, 0.04 + a * 0.001, cz, 2.6 - a * 0.4, 0.08, 1.8 - a * 0.3, a % 2 ? '#a8d890' : '#6ab858');
-    arena.add(B.build());
-  }
-  // walka w nawiedzonym legowisku: noc na arenie (kolory wracają przy następnej walce)
-  let aSwiatlo = 1, aKolor = '#ffffff';
-  function nastrojAreny(ciemno) {
-    efekty.ustawTlo(ciemno ? '#2c2444' : '#bfe6f8');
-    aSlonce.color.set(ciemno ? '#90a0f0' : '#fff4dd'); aSwiatlo = ciemno ? 0.8 : 1; aKolor = ciemno ? '#9a86f0' : '#ffffff'; aHemi.groundColor.set(ciemno ? '#4a3a78' : '#6a8a58');
+    const n = tlo.nastroj;
+    tlo.gestosc(jakosc === 'niska' ? 0.4 : 1);
+    efekty.ustawTlo(n.niebo); arena.fog.near = n.mgla[0]; arena.fog.far = n.mgla[1];
+    aSlonce.color.set(n.slonce); aHemi.groundColor.set(n.hemiZiemia);
   }
   const STAN1 = { e: new THREE.Vector3(2.4, 0.08, -2.2), p: new THREE.Vector3(-2.5, 0.08, 0.7) };
   // walka 2 na 2: dwa Kulfony trenera z tyłu, dwa nasze z przodu
@@ -294,7 +293,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const srodek = strona => { const o = walczacy[strona], m = o && o.userData.skala || 1; return (o ? o.position : stanowisko[strona]).clone().setY(0.08 + 0.7 * m); };
 
   async function polecenie(typ, d = {}) {
-    if (typ === 'start') { efekty.wyczysc(); W = d; tryb = 'walka'; nastrojAreny(!!(W.duch || W.nawiedzone)); stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
+    if (typ === 'start') { efekty.wyczysc(); W = d; tryb = 'walka'; ustawTloWalki(W); stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
     if (typ === 'koniec') { tryb = 'swiat'; W = null; kula.visible = false; efekty.wyczysc(); return; }
     if (typ === 'wykrzyknik') {   // trener zauważył gracza: „!” nad głową
       const p = postacie.get(d.id); if (!p) return;
@@ -408,13 +407,15 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     }
     if (tryb === 'walka') {
       for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + STRONY.indexOf(s)) * 0.03; }
-      efekty.klatka(dt);
+      efekty.klatka(dt); tlo.klatka(czas, dt);   // fale, płomienie, śnieg, ptaki
       const kk = efekty.kam;   // najazd kamery w ruchach popisowych (poza nimi same zera)
       const wielki = STRONY.reduce((m, s) => walczacy[s] ? Math.max(m, walczacy[s].userData.skala) : m, 1.45) - 1.45;   // olbrzymy (TYRANOKULFOS): kamera staje dalej, żeby zmieściły się w kadrze
       aKam.position.set(0.2 + kk.x, 4.4 + kk.y + wielki * 2, 8.4 + kk.z + wielki * 6); aKam.lookAt(0.1 + kk.x * 0.8, 0.2 + kk.patrz + wielki * 1.3, -1.0);
       const w = efekty.wstrzas; if (w > 0) { aKam.position.x += Math.sin(czas * 61) * 0.14 * w; aKam.position.y += Math.cos(czas * 47) * 0.08 * w; }
-      const zm = efekty.zmrok, ci = efekty.cien; aHemi.color.set(aKolor); if (zm) aHemi.color.lerp(efekty.swiatlo, zm);
-      aHemi.intensity = 2.0 * aSwiatlo * (1 - 0.55 * ci) + efekty.blysk * 2.5; aSlonce.intensity = 2.2 * aSwiatlo * (1 - 0.85 * ci);
+      const n = tlo.nastroj;
+      if (n.kolysanie) aKam.rotation.z += Math.sin(czas * 0.9) * 0.012 * n.kolysanie;   // na tratwie obraz lekko się kołysze
+      const zm = efekty.zmrok, ci = efekty.cien; aHemi.color.set(n.hemiNiebo); if (zm) aHemi.color.lerp(efekty.swiatlo, zm);
+      aHemi.intensity = n.hemi * (1 - 0.55 * ci) + efekty.blysk * 2.5; aSlonce.intensity = n.sila * (1 - 0.85 * ci);
       renderer.render(arena, aKam);
       return;
     }
@@ -446,6 +447,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     przybliz(z) { kam.dystCel = Math.min(24, Math.max(8, kam.dystCel * (z > 0 ? 1.1 : 0.9))); },
     get tryb() { return tryb; },
     przejscia: () => przejscia ? przejscia.opis() : [],   // co stoi przy wyjściach z mapy (do testów)
+    get arena() { return tlo && tlo.rodzaj; },   // które tło walki stoi na scenie (do testów)
     get kulfonId() { return kulfonId; }   // kto chodzi za graczem (do testów)
   };
 }

@@ -104,7 +104,7 @@ export const MAPY_R6 = {
   dom_wulkanowo: domek('DOM W WULKANOWIE', [
     { id: 'dziadek_w', x: 5, y: 3, kier: 'left', wyglad: 'dziadek', mowi: ['DZIADEK: Za moich czasów smok budził się raz na sto lat i ogrzewał całe miasto.', 'Teraz śpi i śpi. A ci z NOWOKULF chcą mu wyciągnąć ISKRĘ z serca. Wstyd!'] }], '#e8c8a8'),
   kuznia: {
-    nazwa: 'KUŹNIA KOWALA BOGDANA', wnetrze: true, muzyka: 'centrum', sciany: '#6a5048', podloga: '#5a4a40',
+    nazwa: 'KUŹNIA KOWALA BOGDANA', arena: 'kuznia', wnetrze: true, muzyka: 'centrum', sciany: '#6a5048', podloga: '#5a4a40',
     kafle: [
       '#############',
       '#LLw_____wLL#',

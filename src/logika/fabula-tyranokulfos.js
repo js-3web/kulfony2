@@ -33,7 +33,7 @@ export function tyranWychodzi(G) {
 
 // ---------------------------------------------------------------- walka pokazowa
 export async function walkaMamy(port) {
-  const E = stworzKulfona('tyranokulfos', 60), P = stworzKulfona('logokulfon', 60), W = { dziki: true, pokazowa: true, E, P, arena: port.arena ? port.arena() : undefined };
+  const E = stworzKulfona('tyranokulfos', 60), P = stworzKulfona('logokulfon', 60), W = { dziki: true, pokazowa: true, E, P };   // tło (wulkan) dobiera main.js z miejsca, w którym stoi gracz
   const czekaj = { auto: 1300 }, mow = t => port.mow(t, czekaj);   // okienka same się zamykają – gracz ogląda (A przyspiesza)
   const kto = s => s === 'e' ? E : P;
   // jeden atak: zabiera część pełnego paska PŻ (0 = ruch bez obrażeń, null = pudło)

@@ -15,6 +15,10 @@ export const ZMIANY = [
     ['🐒', 'LOGOKULFON', 'Zobacz MEGA EWOLUCJĘ i cztery nowe ataki: język, dmuchanie, masowanie i ZABAWĘ!'],
     ['🌋', 'DOLINA TYRANOKULFOSA', 'Tuż przed PAŁACEM LIGI czeka najsilniejszy Kulfon w całej grze. Odważysz się go złapać?']
   ] },
+  { wersja: '2.21.0', data: '24.12.2026', zmiany: [
+    ['🌊', 'WALKI TAM, GDZIE STOISZ', 'Na morzu walczysz na tratwie wśród fal, w kopalni w jaskini pełnej kryształów, a przy wulkanie nad rzeką lawy!'],
+    ['🏖️', '19 NOWYCH TEŁ', 'Plaża, las, śnieg, miasto, pałac Ligi… Tło zależy od miejsca, w którym spotkasz przeciwnika. Znajdziesz wszystkie?']
+  ] },
   { wersja: '2.20.0', data: '23.12.2026', zmiany: [
     ['👻', 'UPIORNE LEGOWISKO', 'Na SZLAKU NADMORSKIM ktoś przed czymś ucieka… Odważysz się sprawdzić, co tam straszy?'],
     ['🐹', 'NOWE ŚWINKI', 'WENGLIN chowa się w lodzie, a WĄSACZ mocno tryka. Złapiesz je, gdy przepędzisz ducha. Weź MARCHEWKI!']

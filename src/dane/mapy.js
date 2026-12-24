@@ -9,6 +9,7 @@
 //   k lada   t stół   l łóżko   s szafa   q kuchnia   r regał   h maszyna lecząca
 //   w stół warsztatowy   P kwiat w doniczce
 //
+// arena: 'nazwa' – tło walki na tej mapie (lista w src/logika/areny.js). Bez tego pola gra dobiera je sama do terenu.
 // przejscia: „stojąc na (x,y) i idąc w stronę kier → mapa do, pole (tx,ty)”.
 // Drzwi budynków i wyjścia z wnętrz dopisują się same (na dole pliku).
 // =====================================================================
