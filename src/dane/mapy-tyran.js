@@ -30,7 +30,7 @@ export const MAPY_TYRAN = {
     tabliczki: { '10,9': ['DOLINA TYRANOKULFOSA', 'Wstęp na własną odpowiedzialność!', 'Pod spodem ktoś dopisał ładnym pismem: „Synku, pamiętaj o MIKSTURACH. Mama”'] },
     skrzynie: { '20,12': { flaga: 'skrzynia_tyran', przedmiot: 'megamikstura', ile: 2 } },
     spotkania: { szansa: 0.12, lista: [['smokun', 54, 57, 20], ['wulkanozuk', 54, 57, 25], ['jezozaur', 54, 57, 25], ['glazor', 54, 57, 20], ['krysztalor', 54, 57, 10]] },
-    npc: [{ id: 'tyranokulfos', x: 11, y: 6, kier: 'down', dy: -2.2, legenda: ['tyranokulfos', 62], rozmiar: 4,
+    npc: [{ id: 'tyranokulfos', x: 11, y: 6, kier: 'down', dy: -2.2, legenda: ['tyranokulfos', 60], rozmiar: 4,
       powitanie: ['Ziemia drży pod twoimi stopami…', 'TYRANOKULFOS: RRRRRAAAAAAARRR!', 'To NAJSILNIEJSZY KULFON w całej krainie! Z tej walki nie da się uciec!'],
       znika: 'TYRANOKULFOS tupie nogą i chowa się za skałami. Wróci do doliny, gdy twoje Kulfony odpoczną w KULFOCENTRUM.',
       zlapany: 'TYRANOKULFOS… dołącza do twojej drużyny! Król Kulfonów jest teraz TWOIM przyjacielem!' }]

@@ -1366,6 +1366,6 @@ test('TYRANOKULFOS w dolinie: walka na własnych zasadach, po złapaniu znika i 
   const n = MAPY.dolina_tyrana.npc[0], G = nowyStan('TYMEK'); G.flagi.starter = 'wydrus'; G.flagi.tyrano_spotkany = 1; G.druzyna = [stworzKulfona('wydrokrol', 60)];
   const p = port([0]); p.G = G; p.walka = async o => { p.opt = o; return 'zlapany'; };
   await rozmowa(G, n, p);
-  assert.equal(p.opt.dziki.id, 'tyranokulfos'); assert.equal(p.opt.dziki.lvl, 62); assert.ok(p.opt.legenda); assert.match(p.teksty.join(' '), /RRRRR/); assert.match(p.teksty.join(' '), /Król Kulfonów/);
+  assert.equal(p.opt.dziki.id, 'tyranokulfos'); assert.equal(p.opt.dziki.lvl, 60); assert.ok(p.opt.legenda); assert.match(p.teksty.join(' '), /RRRRR/); assert.match(p.teksty.join(' '), /Król Kulfonów/);
   assert.ok(G.flagi.zlapany_tyranokulfos); await SKRYPTY.mama(G, p); assert.match(p.teksty.join(' '), /wycierać łapy/);
 });

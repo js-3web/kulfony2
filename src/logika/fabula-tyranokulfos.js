@@ -26,13 +26,14 @@ export const ODSTEP = 6;   // tyle pól przed graczem staje TYRANOKULFOS (jest s
 // Olbrzym potrzebuje miejsca: przed graczem musi być wolny pas 5 × 7 pól, bez skał i bez postaci.
 export function tyranWychodzi(G) {
   if (G.flagi.tyrano_spotkany || !DROGI_TYRANA.includes(G.mapa) || !G.flagi.starter) return false;
+  if (G.mapa === 'pustkowia' && G.y > 22) return false;   // dopiero parę kroków za wejściem, żeby gracz już szedł ścieżką
   for (let y = G.y - ODSTEP - 2; y < G.y; y++) for (let x = G.x - 2; x <= G.x + 2; x++) if (!moznaWejsc(G.mapa, x, y, G)) return false;
   return !MAPY[G.mapa].npc.some(n => npcWidoczny(n, G) && Math.abs(n.x - G.x) <= 2 && n.y < G.y && n.y >= G.y - ODSTEP - 2);
 }
 
 // ---------------------------------------------------------------- walka pokazowa
 export async function walkaMamy(port) {
-  const E = stworzKulfona('tyranokulfos', 62), P = stworzKulfona('logokulfon', 60), W = { dziki: true, pokazowa: true, E, P, arena: port.arena ? port.arena() : undefined };
+  const E = stworzKulfona('tyranokulfos', 60), P = stworzKulfona('logokulfon', 60), W = { dziki: true, pokazowa: true, E, P, arena: port.arena ? port.arena() : undefined };
   const czekaj = { auto: 1300 }, mow = t => port.mow(t, czekaj);   // okienka same się zamykają – gracz ogląda (A przyspiesza)
   const kto = s => s === 'e' ? E : P;
   // jeden atak: zabiera część pełnego paska PŻ (0 = ruch bez obrażeń, null = pudło)

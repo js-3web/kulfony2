@@ -77,16 +77,18 @@ export function mow(tekst, o = {}) {
       el: e,
       klawisz(k) {
         if (k !== 'a' && k !== 'b') return;
-        if (!gotowe) { i = tekst.length; t.textContent = tekst; gotowe = true; s.style.visibility = 'visible'; return; }
+        if (!gotowe) { t.textContent = tekst; dopisane(); return; }
         Dzwiek.efekt('klik'); zamknij(okno); res();
       }
     };
+    // cały tekst widać; o.auto = po tylu milisekundach okno zamknie się samo (także gdy gracz przyspieszył pisanie)
+    const dopisane = () => { gotowe = true; s.style.visibility = 'visible'; if (o.auto) setTimeout(() => { if (e.isConnected) okno.klawisz('a'); }, o.auto); };
     s.style.visibility = 'hidden'; otworz(okno);
     const krok = () => {
       if (gotowe || !e.isConnected) return;
       i = Math.min(tekst.length, Math.floor((performance.now() - start) / 1000 * szybkoscTekstu));
       t.textContent = tekst.slice(0, i);
-      if (i >= tekst.length) { gotowe = true; s.style.visibility = 'visible'; if (o.auto) setTimeout(() => { if (e.isConnected) okno.klawisz('a'); }, o.auto); return; }
+      if (i >= tekst.length) return dopisane();
       requestAnimationFrame(krok);
     };
     krok();
