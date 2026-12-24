@@ -10,7 +10,7 @@ const ORZEL_KLATKA = ['#8a8a8a', '#c0c0c0', '#a0a0a0'];
 
 export const MAPY_R8 = {
   orle_szczyty: {
-    nazwa: 'ORLE SZCZYTY', muzyka: 'droga', niebo: '#a8d0f8', obrzeze: 'R', mgla: [18, 40],
+    nazwa: 'ORLE SZCZYTY', arena: 'szczyty', muzyka: 'droga', niebo: '#a8d0f8', obrzeze: 'R', mgla: [18, 40],
     kafle: [
       'RRRRRRRRRR=RRRRRRRRR',
       'R.........=....,,,.R',
@@ -56,7 +56,7 @@ export const MAPY_R8 = {
     ]
   },
   gniazdowo: {
-    nazwa: 'GNIAZDOWO', muzyka: 'wioska', niebo: '#b8dcff', obrzeze: 'R',
+    nazwa: 'GNIAZDOWO', arena: 'szczyty', muzyka: 'wioska', niebo: '#b8dcff', obrzeze: 'R',
     kafle: [
       'RRRRRRRRRRRR=RRRRRRRRRRR',
       'R...........=..........R',
@@ -121,7 +121,7 @@ export const MAPY_R8 = {
         poWalce: ['KASIA: Mistrz Zenon jest surowy, ale sprawiedliwy. Jak wygrasz, sam cię zaprowadzi do orła.'] }]
   },
   orle_gniazdo: {
-    nazwa: 'ORLE GNIAZDO', muzyka: 'trener', niebo: '#c8e4ff', obrzeze: 'R',
+    nazwa: 'ORLE GNIAZDO', arena: 'szczyty', muzyka: 'trener', niebo: '#c8e4ff', obrzeze: 'R',
     kafle: [
       'RRRRRRRRRRRRRRRRRRRR',
       'RRRRRR........RRRRRR',

@@ -8,7 +8,7 @@ import { centrum } from './mapy-zarzecze.js';
 
 // Komnata mistrza: drzwi w górę (do następnej, gdy mistrz pokonany) i w dół (powrót)
 const komnata = (nazwa, sciany, podloga, mistrz, dalej, wstecz) => ({
-  nazwa, wnetrze: true, muzyka: 'trener', sciany, podloga,
+  nazwa, arena: 'palac', wnetrze: true, muzyka: 'trener', sciany, podloga,
   kafle: [
     '######_######',
     '#P_________P#',
@@ -28,7 +28,7 @@ const komnata = (nazwa, sciany, podloga, mistrz, dalej, wstecz) => ({
 
 export const MAPY_R9 = {
   droga_zwyciezcow: {
-    nazwa: 'DROGA ZWYCIĘZCÓW', muzyka: 'droga', niebo: '#c8d8f8', obrzeze: 'R',
+    nazwa: 'DROGA ZWYCIĘZCÓW', arena: 'szczyty', muzyka: 'droga', niebo: '#c8d8f8', obrzeze: 'R',
     kafle: [
       'RRRRRRRRRRRRRRRRRRRR',
       'RRRRRBBBBBBBBBBRRRRR',
@@ -71,7 +71,7 @@ export const MAPY_R9 = {
     ]
   },
   liga_hol: {
-    nazwa: 'PAŁAC LIGI – HOL', wnetrze: true, muzyka: 'centrum', sciany: '#e8e0f0', podloga: '#d8c8a0',
+    nazwa: 'PAŁAC LIGI – HOL', arena: 'palac', wnetrze: true, muzyka: 'centrum', sciany: '#e8e0f0', podloga: '#d8c8a0',
     kafle: [
       '#####_#####',
       '#_________#',
