@@ -113,7 +113,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     swiat.background = new THREE.Color(niebo); swiat.fog.color.set(niebo);
     swiat.fog.near = mapa.wnetrze ? 30 : mgla ? mgla[0] : 24; swiat.fog.far = mapa.wnetrze ? 60 : mgla ? mgla[1] : 52;   // Wyspa Mgieł: gęsta mgła
     hemi.intensity = mapa.wnetrze ? 2.2 : upior ? 1.5 : 1.9;
-    kam.dystCel = kam.dyst = mapa.wnetrze ? 11.5 : 15;
+    kam.dystCel = kam.dyst = mapa.wnetrze ? 11.5 : mapa.kamera || 15;   // mapa.kamera: dalej, gdy na mapie stoi olbrzym
     for (const n of npcList) {
       const g = n.legenda && GATUNKI[n.legenda[0]];   // legenda: wielki Kulfon na mapie
       const r = n.rozmiar || 0.8;   // np. ogromny śpiący CHRUMAS ma 3.6 (4 razy więcej niż gracz)

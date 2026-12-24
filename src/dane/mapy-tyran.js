@@ -7,7 +7,7 @@
 // =====================================================================
 export const MAPY_TYRAN = {
   dolina_tyrana: {
-    nazwa: 'DOLINA TYRANOKULFOSA', muzyka: 'duch', niebo: '#c89878', obrzeze: 'R', teren: 'popiol', mgla: [16, 36],
+    nazwa: 'DOLINA TYRANOKULFOSA', muzyka: 'duch', niebo: '#c89878', obrzeze: 'R', teren: 'popiol', mgla: [22, 44], kamera: 20,
     kafle: [
       'RRRRRRRRRRRRRRRRRRRRRR',
       'RRRRRRRRRRRRRRRRRRRRRR',
