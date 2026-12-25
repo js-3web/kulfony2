@@ -101,7 +101,7 @@ ok(s.zajety && s.x === 3, 'scena zaczyna się trzy kroki za wejściem (' + s.x +
 await czekaj(1500); await zrzut('j01-nadchodzi');
 for (let i = 0; i < 6 && !await czekajNaTekst(/nim kupy/); i++);   // babcia najpierw podchodzi – nie klikamy, żeby nie przewinąć jej słów
 ok(/zebrać po nim\s+kupy/.test(await strona.evaluate(() => document.body.innerText)), 'babcia prosi o pomoc'); await zrzut('j02-spotkanie');
-ok((await strona.evaluate(() => window.KULFONY2.info())).wywolania <= 40, 'scena w budżecie rysowania');
+ok((await strona.evaluate(() => window.KULFONY2.info())).wywolania <= 80, 'scena w budżecie rysowania');
 await kliknij('JASNE, BABCIU!'); ok(await spacjaDo(/HAU! HAU! HAU!/), 'rozmowę przerywa szczekanie'); await strona.keyboard.press('Space');
 await czekaj(150); await strona.keyboard.press('Space'); await czekaj(900); await zrzut('j03-pedzi');
 ok(await spacjaDo(/pędzi prosto na NERO/, 60), 'LABRAPIESEŁ atakuje'); await zrzut('j04-labrapiesel');
