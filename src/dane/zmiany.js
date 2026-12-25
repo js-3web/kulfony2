@@ -15,6 +15,7 @@ export const ZMIANY = [
     ['🌤️', 'SŁOŃCE I POGODA', 'Deszcz z tęczą, burza, mgła i śnieg, a do tego poranek, zachód i noc. Wyłączysz to w START → OPCJE.'],
     ['👵', 'BABCIA JOLA I NERO', 'Na DRODZE ZWYCIĘZCÓW ktoś znajomy wyprowadza małego, bardzo strachliwego pieska. Pomożesz?'],
     ['🔮', 'RODZINNA PAMIĄTKA', 'Babcia ma coś, co przechodzi z mamy na córkę od pokoleń. Jest tylko JEDNA w całej grze!'],
+    ['🗝️', 'SZEŚĆ MIEJSC ZE SKARBEM', 'Grota, wieża, wyspa, DOM LUSTER, ognista jaskinia i KRYSZTAŁOWA GROTA. Na końcu każdej czeka ZŁOTA SKRZYNIA!'],
     ['🎀', 'PRZEDMIOTY DLA KULFONÓW', 'Daj Kulfonowi opaskę, tarczę albo trampki: START → KULFONY → PRZEDMIOT. Szukaj ich w sklepach!'],
     ['🪢', 'LINA AWARYJNA', 'Utknąłeś w jaskini? START → PLECAK → LINA i już jesteś na zewnątrz! Dwie liny da ci wujek Jacek.'],
     ['🖱', 'STEROWANIE MYSZKĄ', 'Trzymaj lewy przycisk, a postać pójdzie za kursorem. Kliknij osobę lub skrzynię obok, żeby zagadać albo otworzyć!']
