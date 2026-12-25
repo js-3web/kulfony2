@@ -58,6 +58,9 @@ export function naprawPostep(G, krok) {
 // 2.22: TYRANOKULFOS czeka w dolinie przy DRODZE ZWYCIĘZCÓW – przypominamy, gdy gracz może już tam dojść
 const oTyranie = G => G.flagi.tyrano_spotkany && G.flagi.pokonany_klonowski && !G.flagi.zlapany_tyranokulfos ? ' TYRANOKULFOS czeka w DOLINIE na wschód od DROGI ZWYCIĘZCÓW, tuż przed PAŁACEM LIGI.' : '';
 
+// 2.23: przegrana walka o NERA – babcia Jola dalej czeka na pomoc
+const oNerze = G => G.flagi.jola_spotkana && !G.flagi.jola_nagroda ? ' BABCIA JOLA i NERO czekają na pomoc na początku DROGI ZWYCIĘZCÓW.' : '';
+
 // Miejsca z nagrodami (mapy-miejsca.js): najdalsze, obok którego gracz już przechodził, na które jest dość silny
 // i w którym nie otworzył jeszcze ZŁOTEJ SKRZYNI. Zwraca zdanie do CO DALEJ? albo null.
 export function skarbPoDrodze(G) {
@@ -67,7 +70,7 @@ export function skarbPoDrodze(G) {
 }
 
 export function coDalej(G) {
-  const b = biezacyKrok(G); if (b) return b.tekst + oTyranie(G) + (G.flagi.kamilek && !G.flagi.pysiek_pokonany ? ' Możesz też sprawdzić, co straszy w legowisku przy SZLAKU NADMORSKIM.' : '');
+  const b = biezacyKrok(G); if (b) return b.tekst + oNerze(G) + oTyranie(G) + (G.flagi.kamilek && !G.flagi.pysiek_pokonany ? ' Możesz też sprawdzić, co straszy w legowisku przy SZLAKU NADMORSKIM.' : '');
   // po finale: gra po finale
   if (!G.flagi.kulfodeks_pelny) {
     const ile = Object.keys(G.zlapane || {}).length;

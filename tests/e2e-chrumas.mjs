@@ -99,7 +99,7 @@ await teleport('nadmorski', 11, 3); await czekaj(2500); await zrzut('c01-spiacy-
 let s = await krok('up', 1); s = await krok('up', 1);
 ok(s.mapa === 'nadmorski' && s.y === 2, 'śpiący CHRUMAS nie przepuszcza (gracz stoi na ' + s.x + ',' + s.y + ')');
 const info = await strona.evaluate(() => window.KULFONY2.info());
-ok(info.wywolania <= 40, 'mapa z olbrzymem i chmurką „zzz” mieści się w budżecie: ' + info.wywolania + ' wywołań rysowania, ' + info.trojkaty + ' trójkątów');
+ok(info.wywolania <= 80, 'mapa z olbrzymem i chmurką „zzz” mieści się w budżecie: ' + info.wywolania + ' wywołań rysowania, ' + info.trojkaty + ' trójkątów');
 await klawisz('Space'); ok(await spacjaDo(/Mar… mar… chew/), 'przez sen mamrocze „mar… chew…”');
 await kliknij('SZTURCHNIJ'); await klikajA();
 ok(!(await K()).flagi.chrumas_obudzony, 'szturchanie go nie budzi');

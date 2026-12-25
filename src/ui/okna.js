@@ -6,6 +6,7 @@
 // =====================================================================
 import { GATUNKI, RUCHY, PRZEDMIOTY, DEKS, liniaEwolucji } from '../dane/kulfony.js';
 import { TPL } from '../dane/szablony.js';
+import { portret } from '../grafika/portrety.js';
 import { pdNaPoziom } from '../logika/kulfon.js';
 import { trzyma, doTrzymania, dajPrzedmiot, zabierzPrzedmiot } from '../logika/trzymane.js';
 import { Sterowanie } from './sterowanie.js';
@@ -35,7 +36,8 @@ export function obrazek(szablon, pal, px = 4, cien = false) {
   TPL[szablon].forEach((w, y) => [...w].forEach((ch, x) => { if (kol[ch]) { g.fillStyle = cien ? '#303848' : kol[ch]; g.fillRect(x * px, y * px, px, px); } }));
   return c;
 }
-const obrazekKulfona = (id, px, cien) => obrazek(GATUNKI[id].szablon, GATUNKI[id].paleta, px, cien);
+// Kulfon w menu: zdjęcie modelu 3D (src/grafika/portrety.js); obrazek z pikseli tylko awaryjnie
+const obrazekKulfona = (id, px, cien) => portret(id, 16 * px, cien, () => obrazek(GATUNKI[id].szablon, GATUNKI[id].paleta, 8));
 
 // ------------------------------------------------------------------ karta Kulfona (podgląd statystyk)
 // k = id gatunku (np. 'zarus') albo konkretny Kulfon z drużyny ({ id, lvl, atk, … }).
@@ -289,7 +291,7 @@ export function kulfodeks(G) {
     let wyb = 0;
     const kafle = DEKS.map((id, i) => {
       const k = el('div', 'deks-poz'), g = GATUNKI[id];
-      if (G.widziane[id]) k.append(obrazekKulfona(id, 3, !G.zlapane[id])); else k.append(el('div', 'nieznany', '?'));
+      if (G.widziane[id]) k.append(obrazekKulfona(id, 4, !G.zlapane[id])); else k.append(el('div', 'nieznany', '?'));
       k.append(el('div', 'deks-nazwa', String(g.nr).padStart(3, '0') + ' ' + (G.widziane[id] ? g.nazwa : '???')));
       if (G.zlapane[id]) k.classList.add('zlapany');
       siatka.append(k); return k;

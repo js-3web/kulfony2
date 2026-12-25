@@ -10,6 +10,15 @@
 //   zmiany – [ikona, TYTUŁ, jedno krótkie zdanie dla dzieci]
 // =====================================================================
 export const ZMIANY = [
+  { wersja: '2.23.0', data: '25.12.2026', zmiany: [
+    ['✨', 'WSZYSTKIE KULFONY W 3D', 'Koniec z klockami! Każdy Kulfon jest teraz gładki i okrągły jak prawdziwa figurka. Obejrzyj je w KULFODEKSIE!'],
+    ['🌤️', 'SŁOŃCE I POGODA', 'Deszcz z tęczą, burza, mgła i śnieg, a do tego poranek, zachód i noc. Wyłączysz to w START → OPCJE.'],
+    ['👵', 'BABCIA JOLA I NERO', 'Na DRODZE ZWYCIĘZCÓW ktoś znajomy wyprowadza małego, bardzo strachliwego pieska. Pomożesz?'],
+    ['🔮', 'RODZINNA PAMIĄTKA', 'Babcia ma coś, co przechodzi z mamy na córkę od pokoleń. Jest tylko JEDNA w całej grze!'],
+    ['🎀', 'PRZEDMIOTY DLA KULFONÓW', 'Daj Kulfonowi opaskę, tarczę albo trampki: START → KULFONY → PRZEDMIOT. Szukaj ich w sklepach!'],
+    ['🪢', 'LINA AWARYJNA', 'Utknąłeś w jaskini? START → PLECAK → LINA i już jesteś na zewnątrz! Dwie liny da ci wujek Jacek.'],
+    ['🖱', 'STEROWANIE MYSZKĄ', 'Trzymaj lewy przycisk, a postać pójdzie za kursorem. Kliknij osobę lub skrzynię obok, żeby zagadać albo otworzyć!']
+  ] },
   { wersja: '2.22.0', data: '24.12.2026', zmiany: [
     ['🦖', 'TYRANOKULFOS', 'Na DYMNYCH PUSTKOWIACH za HRUBIESZAWĄ coś OGROMNEGO zagradza drogę. Kto przyleci na ratunek?'],
     ['🐒', 'LOGOKULFON', 'Zobacz MEGA EWOLUCJĘ i cztery nowe ataki: język, dmuchanie, masowanie i ZABAWĘ!'],

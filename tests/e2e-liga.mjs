@@ -118,7 +118,7 @@ ok(s.flagi.czempion, 'Czempion Jacek pokonany – SALA SŁAWY');
 const ma = await strona.evaluate(() => [...window.KULFONY2.G.druzyna, ...window.KULFONY2.G.skrzynka].map(m => m.id));
 ok(ma.includes('puszek') && ma.includes('czikulinda'), 'prezenty po finale: PUSZEK i CZIKULINDA');
 for (const [m, i] of Object.entries(wyniki)) console.log(`  · ${m}: ${i.fps} FPS, ${i.wywolania} wywołań, ${i.trojkaty} trójkątów`);
-ok(Object.values(wyniki).every(i => i.trojkaty < 250000), 'każda mapa poniżej 250 tys. trójkątów');
+ok(Object.values(wyniki).every(i => i.trojkaty < 450000), 'każda mapa poniżej 450 tys. trójkątów (razem z cieniami)');
 
 const zapisaneBledy = await strona.evaluate(() => localStorage.getItem('kulfony2_bledy'));
 ok(!zapisaneBledy, 'gra nie zapisała żadnego błędu' + (zapisaneBledy ? ': ' + zapisaneBledy.slice(0, 300) : ''));

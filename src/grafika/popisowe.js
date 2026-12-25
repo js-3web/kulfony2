@@ -19,7 +19,8 @@
 // ze względu na dzieci wrażliwe na błyski.
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
-import { kostka, szum } from './woksele.js';
+import { szum } from './woksele.js';
+import { KOSTKA as kostka } from './ksztalty.js';
 import { PI2, V, losuj, wybierz, obetnij, gladko, odcinek, luk, garb, zSkali, kol, OGNISTE, WODNE, ZIEMNE, LODOWE, SKALNE, TECZA, GLAZ } from './pomoc3d.js';
 import { zwykleAtaki, ZASTEPCZY } from './ataki.js';
 

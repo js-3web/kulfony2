@@ -61,7 +61,7 @@ export function napraw(dane) {
   G.flagi = dane.flagi && typeof dane.flagi === 'object' ? { ...dane.flagi } : {};
   G.widziane = { ...(dane.widziane || {}) }; G.zlapane = { ...(dane.zlapane || {}) };
   for (const s of [G.widziane, G.zlapane]) for (const k of Object.keys(s)) if (!GATUNKI[k]) delete s[k];
-  for (const k of Object.keys(PRZEDMIOTY)) G.plecak[k] = Math.max(0, Math.min(999, Math.floor(+(dane.plecak || {})[k]) || 0));
+  for (const k of Object.keys(PRZEDMIOTY)) G.plecak[k] = Math.max(0, Math.min(PRZEDMIOTY[k].jedyna ? 1 : 999, Math.floor(+(dane.plecak || {})[k]) || 0));
   const dr = (Array.isArray(dane.druzyna) ? dane.druzyna : []).map(naprawKulfona);
   const sk = (Array.isArray(dane.skrzynka) ? dane.skrzynka : []).map(naprawKulfona);
   if (dr.includes(null) || sk.includes(null)) uwagi.push('Pominięto nieznanego Kulfona z zapisu.');

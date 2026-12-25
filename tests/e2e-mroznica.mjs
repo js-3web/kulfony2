@@ -87,7 +87,7 @@ for (const [m, x, y, n] of [['przelecz', 12, 9, 'm01-przelecz'], ['mroznica', 11
   await zrzut(n);
 }
 for (const [m, i] of Object.entries(wyniki)) console.log(`  · ${m}: ${i.fps} FPS, ${i.wywolania} wywołań, ${i.trojkaty} trójkątów`);
-ok(Object.values(wyniki).every(i => i.trojkaty < 250000), 'każda mapa poniżej 250 tys. trójkątów');
+ok(Object.values(wyniki).every(i => i.trojkaty < 450000), 'każda mapa poniżej 450 tys. trójkątów (razem z cieniami)');
 
 // --- jazda po lodzie: jeden naciśnięty klawisz, a gracz jedzie aż do kamienia ---
 await strona.evaluate(() => Object.assign(window.KULFONY2.G.flagi, { pokonany_lyzwiarka: 1, pokonany_hokeista: 1 }));

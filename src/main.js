@@ -16,6 +16,7 @@ import { nawiedzona, ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny,
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { kamilekWybiega } from './logika/fabula-upiorne.js';
 import { tyranWychodzi } from './logika/fabula-tyranokulfos.js';
+import { jolaSpaceruje } from './logika/fabula-jola.js';
 import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, nosiPeleryne } from './logika/fabula-miluch.js';
 import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
@@ -26,6 +27,7 @@ import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
 import { ZMIANY } from './dane/zmiany.js';
 import { noweZmiany } from './logika/zmiany.js';
 import { przeszukaj } from './logika/schowki.js';
+import { kierunekMyszy, kierunekKliku } from './logika/myszka.js';
 import { uzyjLiny } from './logika/lina.js';
 import { trzyma } from './logika/trzymane.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
@@ -66,6 +68,7 @@ addEventListener('unhandledrejection', e => zglosBlad(e.reason));
 
 // ---------------------------------------------------------------- scena
 const scena = stworzScene($('ekran'), { onJakosc: (j, auto) => { pokazFps(); if (auto) dymekSystemowy('Gra działała wolno – jakość grafiki: ' + JAKOSCI[j].opis + '. Zmienisz w START → OPCJE.'); } });
+let pogodaWlaczona = mag.getItem('kulfony2_pogoda') !== '0'; scena.pogoda.ustaw({ wlaczona: pogodaWlaczona, naGrzmot: () => { if (scena.tryb !== 'walka') setTimeout(() => Dzwiek.efekt('grzmot'), 700); } });   // grzmot słychać chwilę po błysku, jak w naturze
 try { const j = mag.getItem('kulfony2_jakosc'); if (JAKOSCI[j]) scena.ustawJakosc(j, true); } catch (e) {}
 let fpsWidoczny = mag.getItem('kulfony2_fps') !== '0';
 
@@ -191,6 +194,8 @@ const port = {
     return new Promise(res => { const [x, y, wys] = punkty[0]; R.aktorzy[id] = { fx: x, fy: y, wys, kier: punkty[2][0] < x ? 'left' : 'right', idzie: true, trasa: [punkty[2]], res, lec: { punkty, czas, t: 0 } }; });
   },
   obroc(id, kier) { if (R.aktorzy[id]) R.aktorzy[id].kier = kier; },
+  // Jedna postać niesie drugą (babcia Jola i NERO): niesiona sama trzyma się niosącej, dopóki obie są na mapie
+  naRece(id, kto) { if (R.aktorzy[id]) Object.assign(R.aktorzy[id], { niesie: kto, idzie: false }); },
   zabierz(id) { delete R.aktorzy[id]; scena.usunPostac('aktor:' + id); },
   ryk(id) { Dzwiek.efekt('ryk'); return scena.polecenie('ryk', { id: 'aktor:' + id }); },
   kamera: o => scena.skupKamere(o),
@@ -303,6 +308,10 @@ function przesunAktorow(dt) {
     if (!przesun(a, x, y, dt * (a.szybkosc || 1.6))) continue;
     a.trasa.shift(); if (!a.trasa.length) { a.idzie = false; a.res(); }
   }
+  for (const a of Object.values(R.aktorzy || {})) {   // niesiony na rękach: zawsze tuż przed niosącym, w połowie jego wysokości
+    const k = a.niesie && R.aktorzy[a.niesie]; if (!k) continue;
+    const [dx, dy] = KIER[k.kier]; a.fx = k.fx + dx * 0.3; a.fy = k.fy + dy * 0.3 + 0.02; a.wys = 0.3; a.kier = k.kier;
+  }
 }
 
 function poKroku() {
@@ -322,6 +331,7 @@ function poKroku() {
   }
   if (kamilekWybiega(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); await SKRYPTY.kamilek(G, port); });   // 2.20
   if (tyranWychodzi(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.tyranoScena(G, port, wyleczDruzyne); } finally { port.kamera(null); port.zabierz('tyran'); port.zabierz('mama'); } });   // 2.22
+  if (jolaSpaceruje(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.babciaJola(G, port); } finally { port.kamera(null); for (const id of ['jola', 'nero', 'labra']) port.zabierz(id); } });   // 2.23
   const dziki = losujSpotkanie(G);
   if (dziki) skrypt(() => port.walka({ dziki, trawa: true }));
 }
@@ -363,7 +373,8 @@ function aktualizujGre(dt) {
   if (Online.tryb === 'podglad' && Online.sledzony) sledzKamera();
   if (zajety || Okna.otwarte() || R.idzie) return;
   if (zadania.length) return skrypt(async () => { while (zadania.length) await zadania.shift()(); });
-  const kier = Sterowanie.kierunek();
+  if (klikObok()) return interakcja();
+  const kier = Sterowanie.kierunek() || zMyszki();
   if (Sterowanie.wez('start')) return skrypt(menuStart);
   if (Sterowanie.wez('leczenie') && umiejetnosc(G)) return skrypt(() => uzyjUmiejetnosci(G, port));   // L – MILUCH / CHRUMAS
   if (Sterowanie.wez('emo')) { if (Online.aktywny) Online.emotka('♥'); }
@@ -382,6 +393,22 @@ function aktualizujGre(dt) {
   if (Sterowanie.wez('a')) { Sterowanie.wyczysc(); return interakcja(); }
   Sterowanie.wez('b');
   if (kier) sprobujIsc(kier);
+}
+
+// Trzymany przycisk myszy → kierunek kroku. Klawiatura i pad mają pierwszeństwo.
+let kierMyszy = null;
+function zMyszki() {
+  const m = Sterowanie.mysz, p = m && scena.podKursorem(m.x, m.y);
+  return kierMyszy = p ? kierunekMyszy(G, p.dx, p.dy, kierMyszy) : null;
+}
+
+// Kliknięcie osoby albo skrzyni tuż obok = odwróć się do niej i zrób to, co SPACJA.
+function klikObok() {
+  const m = Sterowanie.wezKlik(), p = m && scena.podKursorem(m.x, m.y);
+  const kier = p && kierunekKliku(G, p.dx, p.dy, (x, y) => Online.aktywny && !!Online.ktoNa(G.mapa, x, y));
+  if (!kier) return false;
+  G.kier = kier; Sterowanie.mysz = null;   // po rozmowie postać nie rusza sama, nawet gdy przycisk jest dalej wciśnięty
+  return true;
 }
 
 // regaty: zegar w dymku, meta = pole przy boi (albo na boi)
@@ -432,6 +459,7 @@ async function pomoc() {
   const u = umiejetnosc(G);
   await Okna.plansza(`<h1>POMOC – STEROWANIE</h1><ul class="pomoc">
     <li><b>STRZAŁKI</b> albo <b>W A S D</b> – chodzenie</li>
+    <li><b>MYSZKA</b> – trzymaj lewy przycisk, a postać idzie za kursorem; kliknij osobę lub skrzynię obok, żeby zagadać lub otworzyć; kółko – przybliżenie</li>
     <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A); przed szafą, kamieniem albo dziwnym drzewem – szukanie</li>
     <li><b>X</b>, <b>ESC</b> albo <b>BACKSPACE</b> – wstecz (przycisk B)</li>
     <li><b>ENTER</b> – menu START</li>
@@ -484,13 +512,15 @@ async function menuStart() {
   }
 }
 
+const POGODA_OPIS = () => 'POGODA I PORY DNIA: ' + (pogodaWlaczona ? 'WŁ.' : 'WYŁ.');
 async function opcje_() {
   for (;;) {
     const kol = ['wysoka', 'srednia', 'niska'];
-    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, 'CO NOWEGO?', ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
-    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Lista zmian z ostatnich aktualizacji gry.', !konto ? '' : 'Wyloguj z gry online na tym komputerze.', ''][i] || '' });
+    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, 'CO NOWEGO?', POGODA_OPIS(), ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
+    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Lista zmian z ostatnich aktualizacji gry.', 'Deszcz, śnieg, zachód słońca i noc. Wyłączone = zawsze słoneczny dzień.', !konto ? '' : 'Wyloguj z gry online na tym komputerze.', ''][i] || '' });
     if (c < 0 || o[c] === 'WRÓĆ') return;
     if (c === 5) { G.stroj = (G.stroj + 1) % STROJE.length; zapiszGre(true); Online.zmienionoWyglad(); continue; }
+    if (o[c] === POGODA_OPIS()) { pogodaWlaczona = !pogodaWlaczona; mag.setItem('kulfony2_pogoda', pogodaWlaczona ? '1' : '0'); scena.pogoda.ustaw({ wlaczona: pogodaWlaczona }); continue; }
     if (o[c] === 'CO NOWEGO?') { await Okna.coNowego(ZMIANY.slice(0, 3)); continue; }
     if (o[c] === 'WYLOGUJ') { zapiszGre(true); await new Promise(r => setTimeout(r, 1700)); await konto.wyloguj(); location.reload(); return; }
     if (c === 0) { const j = kol[(kol.indexOf(scena.jakosc) + 1) % 3]; scena.ustawJakosc(j, true); mag.setItem('kulfony2_jakosc', j); pokazFps(); }
@@ -899,7 +929,7 @@ async function odbierzPrezent(p, od) {
 async function intro() {
   await Okna.mow('Wielka burza przeszła nad krainą. Rano wszystko lśniło od deszczu…');
   await Okna.mow('…a w KULFONOWIE zaczynała się nowa przygoda.');
-  await Okna.mow('Sterowanie: STRZAŁKI – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
+  await Okna.mow('Sterowanie: STRZAŁKI albo trzymana MYSZKA – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
 }
 
 function podajImie() {
@@ -932,7 +962,7 @@ function petla(teraz) {
       scena.ustawPostacie(stanDoRysowania()); if (Online.aktywny) scena.ustawInnych(Online.doRysowania(G));
     }
     else scena.ustawPostacie({ gracz: { fx: 9, fy: 9, kier: 'down', widoczny: false } });
-    scena.klatka(dt);
+    scena.klatka(dt); Dzwiek.deszcz(tryb === 'gra' && scena.tryb !== 'walka' ? scena.pogoda.stan().deszcz : 0);
     if ((licznikFps += dt) > 1) { licznikFps = 0; pokazFps(); pasekOnline(); }
   } catch (e) { zglosBlad(e); }
   requestAnimationFrame(petla);
@@ -1203,7 +1233,7 @@ function pasekOnline() {
 }
 
 // ---------------------------------------------------------------- start
-Sterowanie.podlacz();
+Sterowanie.podlacz(); Sterowanie.podlaczMysz($('ekran'));
 $('ekran').addEventListener('wheel', e => { e.preventDefault(); scena.przybliz(e.deltaY); }, { passive: false });
 $('wersja').textContent = 'wersja ' + WERSJA;
 requestAnimationFrame(petla);

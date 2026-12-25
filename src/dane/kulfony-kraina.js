@@ -71,7 +71,9 @@ export const NOWE_RUCHY = {
   jezyk: { nazwa: 'ZAKRĘCENIE JĘZYKIEM', typ: 'WRÓŻKA', moc: 65, cel: 100, pp: 15 },
   dmuchanie: { nazwa: 'DMUCHANIE', typ: 'LATAJĄCY', moc: 65, cel: 100, pp: 15 },
   masowanie: { nazwa: 'MASOWANIE', typ: 'WRÓŻKA', moc: 0, cel: 100, pp: 15, efekt: ['obr', -1] },
-  zabawa: { nazwa: 'ZABAWA', typ: 'WRÓŻKA', moc: 80, cel: 100, pp: 10 }
+  zabawa: { nazwa: 'ZABAWA', typ: 'WRÓŻKA', moc: 80, cel: 100, pp: 10 },
+  // 2.23 – jedyny ruch NERA, pieska babci Joli
+  panika: { nazwa: 'STRACH I PANIKA', typ: 'NORMALNY', moc: 0, cel: 100, pp: 40, efekt: ['obr', -1] }
 };
 
 const G = (nr, nazwa, typ, baza, pd, lap, szablon, paleta, ucz, opis, ewo) => ({ nr, nazwa, typ, baza, pd, lap, szablon, paleta, ucz, opis, ...(ewo ? { ewo } : {}) });
@@ -164,5 +166,7 @@ export const NOWE_PRZEDMIOTY = {
   marchewka: { nazwa: 'MARCHEWKA', biernik: 'MARCHEWKĘ', cena: 50, opis: 'Chrupiąca marchew z warzywniaka. Podobno ktoś za nią przepada…', przysmak: true, tylkoWarzywniak: true },
   // 2.14 – od rybaka z Portowa; mewki oddadzą za nią pelerynę MILUCHA
   ryba: { nazwa: 'ŚWIEŻA RYBA', biernik: 'ŚWIEŻĄ RYBĘ', cena: 0, opis: 'Pachnie morzem na kilometr. Mewki by za nią oszalały!', przysmak: true },
-  zlotakula: { nazwa: 'ZŁOTA KULA', biernik: 'ZŁOTĄ KULĘ', cena: 0, opis: 'Nagroda profesora. Łapie każdego dzikiego Kulfona za pierwszym razem.', lapie: 255 }
+  zlotakula: { nazwa: 'ZŁOTA KULA', biernik: 'ZŁOTĄ KULĘ', cena: 0, opis: 'Nagroda profesora. Łapie każdego dzikiego Kulfona za pierwszym razem.', lapie: 255 },
+  // 2.23 – od babci Joli. jedyna: w plecaku może być najwyżej jedna (stan.js), a przed rzutem gra pyta, czy na pewno (walka.js)
+  starozytna: { nazwa: 'STAROŻYTNA KULFOKULA', biernik: 'STAROŻYTNĄ KULFOKULĘ', cena: 0, opis: 'Rodzinna pamiątka od babci Joli. Łapie KAŻDEGO dzikiego Kulfona. Jest tylko jedna!', lapie: 255, jedyna: true }
 };

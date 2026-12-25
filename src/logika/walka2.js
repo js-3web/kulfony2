@@ -15,7 +15,7 @@
 // =====================================================================
 import { GATUNKI, RUCHY, PRZEDMIOTY, skutecznosc } from '../dane/kulfony.js';
 import { stworzKulfona, rnd, losInt, pdZaWygrana, pdDla, dodajPD, wylecz } from './kulfon.js';
-import { obrazenia, nauczRuchu, sprawdzEwolucje, czyKryt, przytulas, przytulony, szansaZlapania, pierwszenstwo, schowajSie, zaslonietyLodem, przestrasz } from './walka.js';
+import { obrazenia, nauczRuchu, sprawdzEwolucje, czyKryt, przytulas, przytulony, szansaZlapania, pierwszenstwo, schowajSie, zaslonietyLodem, przestrasz, naPewnoRzucic } from './walka.js';
 import { zadajObrazenia, tekstRatunku, koniecTury } from './trzymane.js';
 
 export const STRONY_P = ['p', 'p2'], STRONY_E = ['e', 'e2'];
@@ -282,6 +282,7 @@ export async function menuWalki2(G, m, cele, port, imie = '', dzicy = false) {
         if (!cele.length) continue;
         let cel = cele[0].s;
         if (cele.length > 1) { const j = await port.wybierz(cele.map(x => x.nazwa + '  Lv ' + (x.lvl || '?')), { tytul: 'Którego Kulfona łapiesz?' }); if (j < 0) continue; cel = cele[j].s; }
+        if (!await naPewnoRzucic(port, r.id, cele.find(x => x.s === cel).nazwa)) continue;
         return { t: 'kula', id: r.id, cel };
       }
       if (PRZEDMIOTY[r.id].przysmak) { await port.mow(dzicy ? 'Przy dwóch dzikich Kulfonach nie ma czasu na przekąski!' : 'W walce z trenerem nie ma czasu na przekąski!'); continue; }

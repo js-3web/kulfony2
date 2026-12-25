@@ -64,6 +64,12 @@ export const Dzwiek = {
     this.sek = { p, krok: 60 / p.bpm / 2, ch: p.ch.map(c => Object.assign({ i: 0, t: t0 }, c)) };
     this.zegar = setInterval(() => this.tik(), 25); this.tik();
   },
+  // Szum deszczu: zapętlony szum przepuszczony przez filtr; ile = 0…1 (siła deszczu)
+  deszcz(ile) {
+    if (!this.ac || (!ile && !this.szmer)) return;
+    if (!this.szmer) { const a = this.ac, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = this.szumBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.4; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.glosnosc); s.start(); this.szmer = { g, ile: 0 }; }
+    if (Math.abs(ile - this.szmer.ile) > 0.02 || (!ile && this.szmer.ile)) { this.szmer.ile = ile; this.szmer.g.gain.setTargetAtTime(ile * 0.3, this.ac.currentTime, 0.4); }
+  },
   stop() { if (this.zegar) clearInterval(this.zegar); this.zegar = null; this.sek = null; },
   tik() {
     const q = this.sek; if (!q) return;
@@ -107,6 +113,7 @@ export const Dzwiek = {
     else if (typ === 'ryk') {   // TYRANOKULFOS: niski, warczący dźwięk zjeżdżający w dół + szum
       for (let i = 0; i < 22; i++) { this.nuta(sq(0.42 - i * 0.012), 150 - i * 4 + (i % 2) * 24, t + i * 0.06, 0.07); this.nuta({ typ: 'szum', vol: 0.6 - i * 0.02 }, 'K', t + i * 0.06, 0.1); }
     }
+    else if (typ === 'grzmot') { for (let i = 0; i < 14; i++) this.nuta({ typ: 'szum', vol: 0.34 * (1 - i / 14) * (i % 4 === 1 ? 0.5 : 1) }, 'K', t + i * 0.12, 0.16); }   // daleki, cichnący grzmot
     else if (typ === 'bum') this.nuta(sq(0.3), 110, t, 0.08);
     else if (typ === 'cios') { this.nuta({ typ: 'szum', vol: 0.7 }, 'K', t, 0.1); this.nuta({ typ: 'szum', vol: 0.5 }, 'S', t + 0.04, 0.1); }
     else if (typ === 'kula') { this.nuta({ typ: 'sq', duty: 0.25, vol: 0.3 }, 660, t, 0.06); this.nuta({ typ: 'sq', duty: 0.25, vol: 0.3 }, 990, t + 0.07, 0.08); }

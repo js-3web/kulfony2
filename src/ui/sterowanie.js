@@ -1,5 +1,5 @@
 // =====================================================================
-// STEROWANIE – klawiatura i przyciski dotykowe zamieniane na „przyciski konsoli”.
+// STEROWANIE – klawiatura, pad i przyciski dotykowe zamieniane na „przyciski konsoli”; do tego chodzenie za myszką.
 // Klawisze jak w części 1: strzałki/WASD, A = spacja/Z, B = X/Esc/Backspace, START = Enter.
 // =====================================================================
 import { Dzwiek } from '../dzwiek.js';
@@ -14,6 +14,7 @@ export const Sterowanie = {
   trzymane: [],          // kierunki trzymane teraz (ostatni = najważniejszy)
   wcisniete: new Set(),  // przyciski wciśnięte od ostatniego sprawdzenia
   sluchacze: [],
+  mysz: null,            // { x, y } – gdzie na ekranie gry jest kursor (od -1 do 1), dopóki trzymamy lewy przycisk myszy
   wcisnij(k) {
     Dzwiek.odblokuj();
     if (KIERUNKI.includes(k) && !this.trzymane.includes(k)) this.trzymane.push(k);
@@ -21,9 +22,11 @@ export const Sterowanie = {
     for (const f of this.sluchacze) f(k);
   },
   pusc(k) { this.trzymane = this.trzymane.filter(x => x !== k); },
+  klik: null,            // { x, y } – świeże wciśnięcie przycisku myszy, którego gra jeszcze nie obsłużyła
   wez(k) { if (this.wcisniete.has(k)) { this.wcisniete.delete(k); return true; } return false; },
   kierunek() { return this.trzymane[this.trzymane.length - 1] || null; },
-  wyczysc() { this.wcisniete.clear(); },
+  wezKlik() { const k = this.klik; this.klik = null; return k; },
+  wyczysc() { this.wcisniete.clear(); this.klik = null; },
   podlacz() {
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT') return;
@@ -33,7 +36,7 @@ export const Sterowanie = {
       this.wcisnij(k);
     });
     addEventListener('keyup', e => { const k = MAPA[e.code]; if (k) this.pusc(k); });
-    addEventListener('blur', () => { this.trzymane = []; });
+    addEventListener('blur', () => { this.trzymane = []; this.mysz = null; });
     addEventListener('gamepadconnected', () => this.pad());
     document.querySelectorAll('[data-k]').forEach(b => {
       const k = b.dataset.k;
@@ -41,6 +44,24 @@ export const Sterowanie = {
       const pusc = () => { this.pusc(k); b.classList.remove('wcisniety'); };
       for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, pusc);
     });
+  },
+
+  // MYSZKA – wciśnij i trzymaj lewy przycisk na ekranie gry, a postać idzie w stronę kursora.
+  // Tu tylko zapamiętujemy, gdzie jest kursor; kierunek wylicza src/logika/myszka.js przed każdym krokiem.
+  // Reagujemy tylko na myszkę: palec na tablecie ma swój krzyżak na ekranie.
+  podlaczMysz(ekran) {
+    const zapisz = e => {
+      const r = ekran.getBoundingClientRect(); if (!r.width || !r.height) return;
+      this.mysz = { x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 };   // układ grafiki 3D: środek = 0, góra = +1
+    };
+    ekran.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      Dzwiek.odblokuj();
+      ekran.setPointerCapture(e.pointerId);   // kursor „należy” do ekranu gry, także gdy wyjedzie poza jego brzeg
+      zapisz(e); this.klik = this.mysz;
+    });
+    ekran.addEventListener('pointermove', e => { if (!this.mysz || e.pointerType !== 'mouse') return; if (e.buttons & 1) zapisz(e); else this.mysz = null; });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ekran.addEventListener(ev, () => { this.mysz = null; });
   },
 
   // PAD DO GRY (2.15.2) – przeglądarka podaje stan pada (Gamepad API); sprawdzamy go co klatkę

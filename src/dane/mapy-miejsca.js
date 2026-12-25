@@ -17,6 +17,8 @@
 //   niskie    – ściany działowe wewnątrz są niskie, żeby było widać cały budynek
 //   lustra    – pary pól połączonych lustrami
 //   drzewa: 'palmy' – zamiast zwykłych drzew rosną palmy
+//   pogoda: 'slonce' – na WYSPIE SKARBÓW zawsze świeci słońce (śnieg na palmach zasłaniałby krzyżyki)
+//   mech      – kolor świecącego mchu; mapa z tym polem jest rysowana jak naturalna jaskinia
 // Strażnik (npc.straznik) to dziki Kulfon, który pilnuje skarbu. Schodzi z drogi dopiero pokonany albo złapany.
 // Teksty i przebieg: src/logika/fabula-miejsca.js
 // =====================================================================
@@ -114,7 +116,7 @@ export const MAPY_MIEJSC = {
 
   // ------------------------------------------------------------------ 3
   wyspa_skarbow: {
-    nazwa: 'WYSPA SKARBÓW', muzyka: 'wioska', niebo: '#90d8f8', obrzeze: '~', drzewa: 'palmy', lina: { mapa: 'portowo', x: 20, y: 8 },
+    nazwa: 'WYSPA SKARBÓW', muzyka: 'wioska', niebo: '#90d8f8', pogoda: 'slonce', obrzeze: '~', drzewa: 'palmy', lina: { mapa: 'portowo', x: 20, y: 8 },
     kafle: [
       '~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~ppppppppppppp~~~~',

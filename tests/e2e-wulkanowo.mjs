@@ -87,7 +87,7 @@ for (const [m, x, y, n] of [['pustkowia', 9, 14, 'w01-pustkowia'], ['wulkanowo',
   await zrzut(n);
 }
 for (const [m, i] of Object.entries(wyniki)) console.log(`  · ${m}: ${i.fps} FPS, ${i.wywolania} wywołań, ${i.trojkaty} trójkątów`);
-ok(Object.values(wyniki).every(i => i.trojkaty < 250000), 'każda mapa poniżej 250 tys. trójkątów');
+ok(Object.values(wyniki).every(i => i.trojkaty < 450000), 'każda mapa poniżej 450 tys. trójkątów (razem z cieniami)');
 
 // --- Kaldera zamknięta bez odznaki, potem Kowal Bogdan ---
 await teleport('wulkanowo', 11, 1); await czekaj(400); await krok('up', 1); await klikajA(); s = await K();
