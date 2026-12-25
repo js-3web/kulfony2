@@ -154,9 +154,24 @@ Object.assign(TPL, {
   malpa_buzia: sym(['........', '........', '........', '........', '........', '........', '........', '........', '....bbbb', '....kbbb', '....bkkk', '.....bcc', '......cc', '......cc', '........', '........']),
   malpa_rece: sym(['........', '........', '........', '........', '........', '........', '........', '........', '....bbbb', '.kkkbbbb', 'kaaakbbb', 'kaaak.bb', 'kaaak...', 'kaaak...', 'kbbbk...', 'kbbbk...'])
 });
+// BABCIA JOLA (2.23) – NERO: mały czarny piesek z wielkimi przestraszonymi oczami i czerwoną obrożą (c).
+// LABRAPIESEŁ: wielki, biały i puchaty; bez czarnego obrysu (futro ma miękki brzeg w kolorze b), d = oklapnięte uszy, c = język.
+Object.assign(TPL, {
+  nero: sym(['........', '........', '........', '.kk.kkkk', 'kaakaaaa', 'kaaaaaaa', 'kaawwwaa', 'kaawkwaa', '.kawwwaa', '..kaabbb',
+    '..kabbkk', '...kabbb', '...kcccc', '..kaaaaa', '..kaakaa', '..kkk.kk']),
+  labrapiesel: sym(['........', '....bbbb', '...baaaa', '.ddaaaaa', 'dddaaaaa', 'dddakkaa', 'dddakwaa', 'dddaaaab', '.ddaaabb', '..baabkk',
+    '..baaabb', '.baaaaak', 'baaaaacc', 'baaaaacc', 'baaabaaa', 'bbbb.bbb']),
+  labra_pysk: sym(['........', '........', '........', '........', '........', '........', '........', '.......b', '.....bkk', '....bbkk',
+    '....bbbb', '.....bbk', '......cc', '......cc', '........', '........']),
+  labra_tulow: sym(['........', '........', '........', '........', '........', '....aaaa', '...aaaaa', '.aaaaaaa', 'aaaaaaaa', 'aaaaaaaa',
+    'aaaaaaaa', 'aaaaaaaa', 'aaaaaaaa', 'aaaaaaaa', '.aaa.aaa', '.bbb....']),
+  labra_ogon: sym(['........', '......aa', '.....aaa', '.....aaa', '.....aaa', '......aa', '......aa', '......aa', '.....aaa', '...aaaaa',
+    '..aaaaaa', '..aaaaaa', '...aaaaa', '........', '........', '........'])
+});
 export const PLASTERKI = {
   tyran: [['tyran_pysk', 4], ['tyran_glowa', 1, true], ['tyran_glowa', 2], ['tyran_lapki', 1, true], ['tyran_tulow', 4], ['tyran_plecy', 2], ['tyran_kuper', 1], ['tyran_ogon', 2]],
-  malpa: [['malpa_buzia', 1], ['malpa_rece', 1], ['malpa', 1, true], ['malpa', 5]]
+  malpa: [['malpa_buzia', 1], ['malpa_rece', 1], ['malpa', 1, true], ['malpa', 5]],
+  labrapiesel: [['labra_pysk', 2], ['labrapiesel', 1, true], ['labrapiesel', 3], ['labra_tulow', 5], ['labra_ogon', 2]]
 };
 
 export function ozdob(wzor, rodzaj, forma, kolor = 'c') {

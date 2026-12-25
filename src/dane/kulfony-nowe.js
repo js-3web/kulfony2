@@ -78,7 +78,11 @@ export const NOWE_GATUNKI_212 = {
   // wielkosc = skala modelu (inne legendy mają 1.45); każda statystyka wyższa niż u wszystkich innych Kulfonów (pilnuje test)
   tyranokulfos: { wielkosc: 1.85, ...G(118, 'TYRANOKULFOS', 'SMOK', [130, 130, 120, 118], 320, 3, 'tyran', ['#4f8f3c', '#f0e0a0', '#c42038', '#2c5c2a', '#ff8a1c'], [[1, 'ryk_tyrana'], [1, 'lawina'], [1, 'trzesienie'], [1, 'miazdzenie']], 'Król wszystkich Kulfonów. Od jego ryku spadają szyszki w całej krainie. Boi się tylko… porządnej ZABAWY.') },
   // mamy: true – należy do mamy Ani: nie da się go spotkać ani złapać i nie liczy się do KULFODEKSU
-  logokulfon: { mamy: true, wielkosc: 1.75, ...G(119, 'LOGOKULFON', 'WRÓŻKA', [120, 110, 112, 96], 0, 3, 'malpa', ['#9a5a34', '#f6cfa4', '#ff5a88', '#6a3a20', '#ffd23a'], [[1, 'jezyk'], [1, 'dmuchanie'], [1, 'masowanie'], [1, 'zabawa']], 'Kulfon mamy Ani po MEGA EWOLUCJI. Uczy inne Kulfony kręcić językiem i dmuchać.') }
+  logokulfon: { mamy: true, wielkosc: 1.75, ...G(119, 'LOGOKULFON', 'WRÓŻKA', [120, 110, 112, 96], 0, 3, 'malpa', ['#9a5a34', '#f6cfa4', '#ff5a88', '#6a3a20', '#ffd23a'], [[1, 'jezyk'], [1, 'dmuchanie'], [1, 'masowanie'], [1, 'zabawa']], 'Kulfon mamy Ani po MEGA EWOLUCJI. Uczy inne Kulfony kręcić językiem i dmuchać.') },
+  // ---- 2.23: BABCIA JOLA i NERO na DRODZE ZWYCIĘZCÓW (src/logika/fabula-jola.js) ----
+  labrapiesel: { wielkosc: 1.35, ...G(120, 'LABRAPIESEŁ', 'NORMALNY', [100, 88, 82, 74], 190, 60, 'labrapiesel', ['#ffffff', '#e8e0d0', '#f07088', '#e0c89c'], [[1, 'szczek'], [1, 'ugryzienie'], [30, 'tupniecie'], [40, 'przytulas'], [48, 'hiperszarza']], 'Wielki, biały i puchaty jak chmura. Goni wszystko, co ma cztery łapy, a potem chce się przytulać.') },
+  // pies: true – NERO to zwykły piesek babci Joli, a nie Kulfon. Jest w tej tabeli tylko dlatego, że staje na arenie; nie da się go spotkać, złapać ani dostać.
+  nero: { pies: true, wielkosc: 0.7, ...G(121, 'NERO', 'NORMALNY', [30, 12, 20, 95], 0, 3, 'nero', ['#484852', '#a0a0ac', '#e83038'], [[1, 'panika']], 'Mały czarny piesek babci Joli. Boi się wszystkiego, nawet własnego ogona.') }
 };
 
 // Ozdoby form 2 i 3 – gdy nie ma wpisu, ozdobę dobiera typ (kulfony.js)
@@ -108,5 +112,5 @@ export const NOWE_SPOTKANIA = {
   orle_szczyty: [['swistak', 42, 45, 20], ['wichrzyk', 43, 45, 10], ['puszczyk', 42, 45, 10]],
   gniazdowo: [['swistak', 43, 46, 15], ['wichrzyk', 43, 46, 10], ['ulowiec', 44, 46, 10]],
   orle_gniazdo: [['wichrzyk', 45, 47, 15], ['szronolis', 45, 47, 10], ['smokun', 45, 47, 5]],
-  droga_zwyciezcow: [['tygrokot', 51, 55, 10], ['borogrzyb', 51, 54, 10], ['zolwiogrod', 51, 55, 10], ['sniezynka', 51, 54, 10], ['swistor', 51, 55, 10], ['osmiornis', 51, 55, 10]]
+  droga_zwyciezcow: [['tygrokot', 51, 55, 10], ['borogrzyb', 51, 54, 10], ['zolwiogrod', 51, 55, 10], ['sniezynka', 51, 54, 10], ['swistor', 51, 55, 10], ['osmiornis', 51, 55, 10], ['labrapiesel', 51, 54, 8]]
 };

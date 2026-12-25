@@ -125,12 +125,12 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   }
 
   // Postać tylko na chwilę sceny (np. KAMILEK, który podbiega i ucieka). Znika sama przy zmianie mapy.
-  // wyglad = nazwa z WYGLAD albo { gatunek, rozmiar } (olbrzymi Kulfon) albo { wyglad, peleryna: true } (mama Ania w locie).
+  // wyglad = nazwa z WYGLAD albo { gatunek, rozmiar } (olbrzymi Kulfon; z lekki: true – zwykły, bez ciężkiego kroku) albo { wyglad, peleryna: true } (mama Ania w locie).
   function dodajPostac(id, wyglad) {
     usunPostac(id);
     const w = typeof wyglad === 'string' ? { wyglad } : wyglad || {}, g = GATUNKI[w.gatunek];
     const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: w.rozmiar, cien: w.rozmiar * 1.2 } : { paleta: WYGLAD[w.wyglad] || WYGLAD.chlopiec });
-    p.olbrzym = !!g; if (w.peleryna) peleryna(p, true);
+    p.olbrzym = !!g && !w.lekki; if (w.peleryna) peleryna(p, true);
     postacie.set(id, p);
   }
   function usunPostac(id) { const p = postacie.get(id); if (p) { swiat.remove(p.root); postacie.delete(id); } }

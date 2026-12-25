@@ -10,6 +10,11 @@
 //   zmiany – [ikona, TYTUŁ, jedno krótkie zdanie dla dzieci]
 // =====================================================================
 export const ZMIANY = [
+  { wersja: '2.23.0', data: '25.12.2026', zmiany: [
+    ['👵', 'BABCIA JOLA I NERO', 'Na DRODZE ZWYCIĘZCÓW ktoś znajomy wyprowadza małego, bardzo strachliwego pieska. Pomożesz?'],
+    ['🐕', 'LABRAPIESEŁ', 'Nowy Kulfon: wielki, biały i puchaty jak chmura. Szukaj go w trawie na DRODZE ZWYCIĘZCÓW!'],
+    ['🔮', 'RODZINNA PAMIĄTKA', 'Babcia ma coś, co przechodzi z mamy na córkę od pokoleń. Jest tylko JEDNA w całej grze!']
+  ] },
   { wersja: '2.22.0', data: '24.12.2026', zmiany: [
     ['🦖', 'TYRANOKULFOS', 'Na DYMNYCH PUSTKOWIACH za HRUBIESZAWĄ coś OGROMNEGO zagradza drogę. Kto przyleci na ratunek?'],
     ['🐒', 'LOGOKULFON', 'Zobacz MEGA EWOLUCJĘ i cztery nowe ataki: język, dmuchanie, masowanie i ZABAWĘ!'],

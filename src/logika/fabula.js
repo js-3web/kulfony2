@@ -17,6 +17,7 @@ import { SKRYPTY_MILUCH } from './fabula-miluch.js';
 import { SKRYPTY_CHRUMASY } from './fabula-chrumasy.js';
 import { SKRYPTY_UPIORNE } from './fabula-upiorne.js';
 import { SKRYPTY_TYRAN } from './fabula-tyranokulfos.js';
+import { SKRYPTY_JOLA } from './fabula-jola.js';
 import { GATUNKI, PRZEDMIOTY, ZLAPALNE } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
 import { stworzKulfona, wylecz } from './kulfon.js';
@@ -219,5 +220,5 @@ export const TRENER_JACEK = {
   wygrana: ['WUJEK JACEK: Dobra walka! Wróć, jak twoje Kulfony urosną.']
 };
 
-Object.assign(SKRYPTY, SKRYPTY_ZARZECZA, SKRYPTY_CHRUMASY, SKRYPTY_MILUCH, SKRYPTY_UPIORNE, SKRYPTY_TYRAN);
+Object.assign(SKRYPTY, SKRYPTY_ZARZECZA, SKRYPTY_CHRUMASY, SKRYPTY_MILUCH, SKRYPTY_UPIORNE, SKRYPTY_TYRAN, SKRYPTY_JOLA);
 export { npcWidoczny };

@@ -28,7 +28,7 @@ export async function walka(G, opt, port) {
   await port.anim('start', W);
   let wynik;
   try {
-    wynik = await petla(G, W, port);
+    wynik = await petla(G, W, port, opt);
     if (wynik === 'wygrana' || wynik === 'zlapany') await sprawdzEwolucje(G, port);
   } finally { await port.anim('koniec', W); }
   if (wynik === 'przegrana') { for (const m of G.druzyna) wylecz(m); }
@@ -37,8 +37,11 @@ export async function walka(G, opt, port) {
 
 const pre = (W, s) => s === 'e' ? (W.duch ? 'Duch ' : W.dziki ? 'Dziki ' : 'Wrogi ') : '';
 
-async function petla(G, W, port) {
-  if (W.duch) await port.mow('UUUIIIIK! Duch ' + W.E.nazwa + ' leci prosto na ciebie!');
+// opt.wstep(W, port)   – własny początek walki zamiast „Dziki … wyskoczył z trawy!” (2.23: najpierw na arenie stoi NERO babci Joli)
+// opt.bezUcieczki      – zdanie, które gracz widzi, gdy wybierze UCIEKAJ (wtedy uciec się nie da)
+async function petla(G, W, port, opt = {}) {
+  if (opt.wstep) { await opt.wstep(W, port); W.P = G.druzyna[W.pi]; }
+  else if (W.duch) await port.mow('UUUIIIIK! Duch ' + W.E.nazwa + ' leci prosto na ciebie!');
   else if (W.nawiedzone) await port.mow('Zaczarowany ' + W.E.nazwa + ' wypada z mgły i atakuje! Oczy świecą mu na fioletowo!');
   else if (W.legenda) await port.mow('Legendarny ' + W.E.nazwa + ' staje do walki!');
   else if (W.dziki) await port.mow('Dziki ' + W.E.nazwa + (MAPY[G.mapa] && MAPY[G.mapa].morze ? ' wyskoczył z fal!' : ' wyskoczył z trawy!'));
@@ -76,6 +79,7 @@ async function petla(G, W, port) {
       if (!W.dziki) { await port.mow('Z walki z trenerem nie można uciec!'); continue; }
       if (W.duch) { await port.mow('Duch zagradza drogę! Nie można uciec!'); continue; }
       if (W.legenda) { await port.mow('Z walki z legendą nie można uciec!'); continue; }
+      if (opt.bezUcieczki) { await port.mow(opt.bezUcieczki); continue; }
       if (W.P.szyb >= W.E.szyb || rnd() < 0.6) { await port.mow('Udało się uciec!'); return 'ucieczka'; }
       await port.mow('Nie udało się uciec!');
     } else if (akcja.t === 'kula') {
@@ -124,6 +128,7 @@ async function menuWalki(G, W, port) {
         if (!W.dziki) { await port.mow('Nie można łapać Kulfonów innego trenera!'); continue; }
         if (W.duch) { await port.mow('KULFOKULA przeleciałaby przez ducha na wylot! Ducha nie da się złapać.'); continue; }
         if (W.nawiedzone) { await port.mow(W.E.nazwa + ' jest zaczarowany przez ducha! Dopóki duch straszy, świnek nie da się złapać.'); continue; }
+        if (!await naPewnoRzucic(port, r.id, W.E.nazwa)) continue;
         return { t: 'kula', id: r.id };
       }
       if (PRZEDMIOTY[r.id].ozywia) {
@@ -153,6 +158,12 @@ async function menuWalki(G, W, port) {
     }
     if (c === 3) return { t: 'ucieczka' };
   }
+}
+
+// Kula, która jest tylko jedna w grze: pytamy, zanim poleci. Pierwsza odpowiedź to NIE, żeby nie wyrzucić jej, klikając za szybko.
+export async function naPewnoRzucic(port, id, nazwa) {
+  const p = PRZEDMIOTY[id];
+  return !p.jedyna || await port.wybierz(['NIE, ZACHOWAM JĄ', 'TAK, RZUCAM!'], { tytul: 'To jedyna ' + p.nazwa + ' w grze! Rzucić ją w ' + nazwa + '?' }) === 1;
 }
 
 export function opisRuchu(slot, cel) {

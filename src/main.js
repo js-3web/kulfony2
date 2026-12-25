@@ -16,6 +16,7 @@ import { nawiedzona, ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny,
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { kamilekWybiega } from './logika/fabula-upiorne.js';
 import { tyranWychodzi } from './logika/fabula-tyranokulfos.js';
+import { jolaSpaceruje } from './logika/fabula-jola.js';
 import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, nosiPeleryne } from './logika/fabula-miluch.js';
 import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
@@ -189,6 +190,8 @@ const port = {
     return new Promise(res => { const [x, y, wys] = punkty[0]; R.aktorzy[id] = { fx: x, fy: y, wys, kier: punkty[2][0] < x ? 'left' : 'right', idzie: true, trasa: [punkty[2]], res, lec: { punkty, czas, t: 0 } }; });
   },
   obroc(id, kier) { if (R.aktorzy[id]) R.aktorzy[id].kier = kier; },
+  // Jedna postać niesie drugą (babcia Jola i NERO): niesiona sama trzyma się niosącej, dopóki obie są na mapie
+  naRece(id, kto) { if (R.aktorzy[id]) Object.assign(R.aktorzy[id], { niesie: kto, idzie: false }); },
   zabierz(id) { delete R.aktorzy[id]; scena.usunPostac('aktor:' + id); },
   ryk(id) { Dzwiek.efekt('ryk'); return scena.polecenie('ryk', { id: 'aktor:' + id }); },
   kamera: o => scena.skupKamere(o),
@@ -299,6 +302,10 @@ function przesunAktorow(dt) {
     if (!przesun(a, x, y, dt * (a.szybkosc || 1.6))) continue;
     a.trasa.shift(); if (!a.trasa.length) { a.idzie = false; a.res(); }
   }
+  for (const a of Object.values(R.aktorzy || {})) {   // niesiony na rękach: zawsze tuż przed niosącym, w połowie jego wysokości
+    const k = a.niesie && R.aktorzy[a.niesie]; if (!k) continue;
+    const [dx, dy] = KIER[k.kier]; a.fx = k.fx + dx * 0.3; a.fy = k.fy + dy * 0.3 + 0.02; a.wys = 0.3; a.kier = k.kier;
+  }
 }
 
 function poKroku() {
@@ -316,6 +323,7 @@ function poKroku() {
   }
   if (kamilekWybiega(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); await SKRYPTY.kamilek(G, port); });   // 2.20
   if (tyranWychodzi(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.tyranoScena(G, port, wyleczDruzyne); } finally { port.kamera(null); port.zabierz('tyran'); port.zabierz('mama'); } });   // 2.22
+  if (jolaSpaceruje(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.babciaJola(G, port); } finally { for (const id of ['jola', 'nero', 'labra']) port.zabierz(id); } });   // 2.23
   const dziki = losujSpotkanie(G);
   if (dziki) skrypt(() => port.walka({ dziki, trawa: true }));
 }

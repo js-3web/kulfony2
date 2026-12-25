@@ -71,7 +71,7 @@ export function prezentRodziny(G, g) {
   if (g.kind === 'przedmiot') {
     const n = Math.max(1, Math.min(999999, p.n | 0 || 1));
     if (p.id === 'kd') { dodajKD(G, n); return { linie: ['Przesyłka! Nadawca: ' + od + '.', 'W środku: ' + n + ' KD!'] }; }
-    if (!PRZEDMIOTY[p.id]) return null;
+    if (!PRZEDMIOTY[p.id] || PRZEDMIOTY[p.id].jedyna) return null;   // STAROŻYTNA KULFOKULA jest tylko od babci Joli
     dodaj(G, p.id, Math.min(99, n));
     return { linie: ['Przesyłka! Nadawca: ' + od + '.', 'W środku: ' + Math.min(99, n) + '× ' + PRZEDMIOTY[p.id].nazwa + '!'] };
   }
