@@ -4,9 +4,10 @@
 //
 // Wydajność: wszystkie klocki jednego obiektu idą do JEDNEGO InstancedMesh,
 // czyli karta graficzna rysuje setki klocków jednym poleceniem (1 „draw call”).
+// Kulfony są gładkie i mają osobne pliki: rzezba.js (jak powstaje kształt) i kulfony3d.js (modele).
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
-import { TPL, PLASTERKI } from '../dane/szablony.js';
+import { TPL } from '../dane/szablony.js';
 
 export const KONTUR = '#282828';
 export const kostka = new THREE.BoxGeometry(1, 1, 1);
@@ -68,20 +69,6 @@ export function modelCzlowieka(pal) {
   const bok = zPamieci('cz-b' + k, () => bryla(Array(6).fill(['hl', pal]), 0.95));
   return { przod, bok };
 }
-
-// Kulfon (albo zwierzę): 6 takich samych plasterków z oczami tylko z przodu; olbrzymy mają własną listę (PLASTERKI)
-export function modelKulfona(szablon, pal, rozmiar = 0.72) {
-  return zPamieci('k-' + szablon + pal.join() + rozmiar, () => {
-    const L = [];
-    if (PLASTERKI[szablon]) for (const [tpl, ile, kontur] of PLASTERKI[szablon]) for (let i = 0; i < ile; i++) L.push([tpl, pal, !kontur && tpl === szablon, kontur]);
-    else for (let i = 0; i < 6; i++) L.push([szablon, pal, i > 0]);
-    return bryla(L, rozmiar);
-  });
-}
-
-// Duch (PYSIEK, 2.20): ten sam model, ale półprzezroczysty i lekko świecący. Jeden wspólny materiał dla wszystkich duchów.
-const duchMat = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.72, emissive: '#28406a' });
-export function jakDuch(model) { model.material = duchMat; model.castShadow = false; return model; }
 
 // Okrągły cień pod postacią (tani – bez liczenia prawdziwego cienia)
 const cienGeo = new THREE.CircleGeometry(0.32, 20), cienMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false });

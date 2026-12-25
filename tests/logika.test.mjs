@@ -1422,3 +1422,22 @@ test('Tła walk: mieszczą się w budżecie, ruszają się bez błędów i nie z
     a.gestosc(0.4); a.zwolnij();
   }
 });
+
+// ---------------------------------------------------------------- gładkie modele 3D Kulfonów
+test('Modele 3D: każdy Kulfon ma własny kształt, stoi na ziemi, mieści się w budżecie trójkątów; nieznany szablon też dostaje model', async () => {
+  const { zbudujSiatke, modelKulfona, maModel } = await import('../src/grafika/kulfony3d.js');
+  const { TPL } = await import('../src/dane/szablony.js');
+  const sprawdz = (s, opis, limit) => {
+    const { min, max } = s.boundingBox, n = s.attributes.position.count, tr = s.index.count / 3;
+    assert.ok(min.y > -0.05 && min.y < 0.35, opis + ': stoi na ziemi albo unosi się tuż nad nią'); assert.ok(max.y > 0.6 && max.y < 1.45 && max.x - min.x < 1.7, opis + ': rozsądna wielkość');
+    assert.ok(tr > 1000 && tr < limit, opis + ': ' + tr + ' trójkątów'); assert.ok(s.index.array.every(i => i < n), opis + ': poprawne trójkąty');
+    for (const a of ['position', 'normal', 'color', 'swiec']) assert.ok(s.attributes[a].count === n && s.attributes[a].array.every(Number.isFinite), opis + ': ' + a);
+  };
+  for (const [id, g] of Object.entries(GATUNKI)) { assert.ok(maModel(g.szablon, id), id + ' nie ma modelu 3D (dopisz go w src/grafika/modele-*.js)'); sprawdz(zbudujSiatke(g.szablon, g.paleta, id), id, 10000); }
+  for (const id of ['tyranokulfos', 'orros', 'smokowladca', 'zarus']) sprawdz(zbudujSiatke(GATUNKI[id].szablon, GATUNKI[id].paleta, id, true), id + ' (walka)', 25000);
+  for (const m of Object.values(MAPY)) for (const n of m.npc || []) if (n.szablon) assert.ok(maModel(n.szablon), n.id + ': postać z mapy ma model');
+  // nowy Kulfon bez własnego modelu: „nadmuchany” obrazek
+  TPL.test_nowy = TPL.zarus; assert.equal(maModel('test_nowy'), false); sprawdz(zbudujSiatke('test_nowy', ['#d8a860', '#f8e8c8', '#f08080']), 'zapasowy', 10000); delete TPL.test_nowy;
+  // kolejne kopie korzystają z tej samej siatki (pamięć karty graficznej)
+  const [a, b] = [1, 1.5].map(r => modelKulfona('zarus', GATUNKI.zarus.paleta, r)); assert.equal(a.geometry, b.geometry); assert.equal(b.scale.x, 1.5);
+});

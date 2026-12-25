@@ -142,6 +142,18 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - Który ruch jest popisowy, wynika z danych: `czyPopisowy(typ, moc)` w `src/dane/kulfony.js` = największa moc w typie. Od tego zależy dźwięk; samą animację trzeba dopisać dla nowego ruchu osobno.
 - Nowe widowisko dopisuje się w `WIELKIE` (klucz = nazwa ruchu) w `src/grafika/popisowe.js`. Klocki rysowane są od nowa co klatkę w dwóch siatkach (2 wywołania rysowania), więc po ataku nic nie zostaje w pamięci. Bez szybkiego migotania ekranu.
 
+## Gładkie Kulfony 3D
+
+Kulfony nie są już z klocków. Każdy ma gładki, zaokrąglony model z oczami, łapkami, skrzydłami i ogonem.
+
+- **Skąd się bierze kształt?** Nikt nie rysuje trójkątów ręcznie. Przepis mówi: „tu kula, tu walec, sklej miękko”. Komputer liczy dla punktów przestrzeni, jak daleko jest do powierzchni (po angielsku *signed distance field*), i tam, gdzie wychodzi zero, kładzie ściankę. To robi `src/grafika/rzezba.js`.
+- **Kolory** biorą się z palety gatunku (`paleta` w danych), więc ten sam przepis z inną paletą daje innego Kulfona.
+- **Nowy Kulfon bez modelu** też zadziała: gra „nadmucha” jego obrazek 16×16. Żeby miał własny wygląd, dopisz funkcję w `modele-zwierzaki.js` albo `modele-inne.js` pod nazwą szablonu lub identyfikatorem gatunku. Pilnuje tego test „Modele 3D”.
+- **Najprostszy przepis:** `Z.kulka = (r, [a, b]) => { r.kula([0, 0.4, 0], 0.35, a); r.plama([0, 0.3, 0.3], 0.2, b); r.oczy(0.12, 0.5, 0.05); r.usmiech(0, 0.35, 0.05, 0.02); r.glowa = [0, 0]; };` Liczby to położenie (w bok, w górę, do przodu) i promień.
+- **Ewolucje:** ozdoby (korona, rogi, płomień…) są w `OZDOBY3D` w `kulfony3d.js`, a starsze formy marszczą brwi.
+- **Wydajność:** jeden Kulfon to jedno polecenie rysowania. Na mapie ma zwykle 3–6 tys. trójkątów, w walce dokładniejszą siatkę. Siatkę liczymy raz (kilkadziesiąt milisekund) i trzymamy w pamięci.
+- **Menu i Kulfodeks** pokazują zdjęcia tych samych modeli (`portrety.js`).
+
 ## Tła walki zgodne z terenem (2.21)
 - Tło zależy od tego, **gdzie stoi gracz**: na morzu tratwa i fale, w kopalni jaskinia z kryształami, na piasku plaża, w pałacu Ligi sala z tronem. Razem 19 teł.
 - **Kto wybiera tło?** `src/logika/areny.js`: najpierw pole `arena: '…'` w danych mapy, potem rodzaj terenu (morze, wnętrze, śnieg, popiół), a na zwykłym dworze gra ogląda pola do 3 kroków wokół gracza (piasek, woda, zboże, skały, drzewa).
@@ -171,6 +183,8 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/logika/` | **zasady gry bez rysowania**: walka, statystyki, zapis, świat (kolizje, trenerzy, trawa), fabuła |
 | `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
+| `src/grafika/rzezba.js`, `src/grafika/kulfony3d.js`, `src/grafika/modele-*.js` | gładkie modele Kulfonów: silnik „plasteliny”, wybór modelu i ozdoby ewolucji, przepisy na każdy gatunek |
+| `src/grafika/portrety.js` | zdjęcia modeli 3D do menu, Kulfodeksu i kart |
 | `src/grafika/ataki.js`, `src/grafika/pomoc3d.js` | animacje zwykłych ataków, po jednej na ruch (ślady pazurów, bąbelki, fala…) i wspólne obliczenia |
 | `src/grafika/popisowe.js` | wielkie animacje najmocniejszych ruchów każdego typu (ocean ognia, wielka fala, głowa smoka…) |
 | `src/logika/areny.js`, `src/grafika/areny.js` | tła walki: wybór według terenu i rysowanie |
@@ -263,7 +277,7 @@ Scena fabularna na DYMNYCH PUSTKOWIACH (pierwsza droga po laboratorium w Hrubies
 - **Walka mamy to scenariusz, nie prawdziwa walka:** nic nie jest losowane, mama zawsze wygrywa ZABAWĄ, a drużyna gracza nic nie traci (na koniec mama ją leczy).
 - **DOLINA TYRANOKULFOSA:** ścieżka na wschód od DROGI ZWYCIĘZCÓW. Legenda na poziomie 60, każda statystyka bazowa wyższa niż u wszystkich innych Kulfonów (pilnuje tego test). Słaby na LÓD, WRÓŻKI i SMOKI. Po nieudanej walce wraca po wizycie w KULFOCENTRUM.
 - **LOGOKULFON** należy do mamy (pole `mamy: true`): nie da się go złapać i nie liczy się do KULFODEKSU.
-- **Wielkie modele** składają się z różnych plasterków (`PLASTERKI` w `src/dane/szablony.js`), dlatego TYRANOKULFOS ma wystający pysk, łapki i ogon.
+- **Wygląd** obu olbrzymów to modele `tyran` i `malpa` w `src/grafika/modele-inne.js` (patrz „Gładkie Kulfony 3D”).
 
 Pliki: `src/logika/fabula-tyranokulfos.js` (scena i walka mamy), `src/dane/mapy-tyran.js` (dolina), nowe ataki na końcu `src/grafika/ataki.js`. Test: `node tests/e2e-tyranokulfos.mjs`.
 
