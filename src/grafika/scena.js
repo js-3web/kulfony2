@@ -28,6 +28,8 @@ const KOLEJNOSC = ['wysoka', 'srednia', 'niska'];
 export function stworzScene(canvas, { onJakosc } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // Sprawdzanie każdego shadera wstrzymuje całą grę, aż karta graficzna go ułoży. W grze wyłączone; adres z ?shadery=1 włącza je (test pogody).
+  renderer.debug.checkShaderErrors = /[?&]shadery=1/.test(location.search);
   const kamera = new THREE.PerspectiveCamera(38, 1.6, 0.1, 140);
 
   // ---------------- świat ----------------
@@ -113,6 +115,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       postacie.set('npc:' + n.id, p);
     }
     const gr = nowaPostac({ paleta: WYGLAD.gracz }); lodka(gr); postacie.set('gracz', gr);
+    uloz(swiat, kamera);
   }
 
   // Postać tylko na chwilę sceny (np. KAMILEK, który podbiega i ucieka). Znika sama przy zmianie mapy.
@@ -291,7 +294,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const srodek = strona => { const o = walczacy[strona], m = o && o.userData.skala || 1; return (o ? o.position : stanowisko[strona]).clone().setY(0.08 + 0.7 * m); };
 
   async function polecenie(typ, d = {}) {
-    if (typ === 'start') { efekty.wyczysc(); W = d; tryb = 'walka'; ustawTloWalki(W); stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
+    if (typ === 'start') { efekty.wyczysc(); W = d; tryb = 'walka'; ustawTloWalki(W); stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } uloz(arena, aKam); return czekaj(0.2); }
     if (typ === 'koniec') { tryb = 'swiat'; W = null; kula.visible = false; efekty.wyczysc(); return; }
     if (typ === 'wykrzyknik') {   // trener zauważył gracza: „!” nad głową
       const p = postacie.get(d.id); if (!p) return;
@@ -370,10 +373,11 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     const q = JAKOSCI[j]; pogoda.ustaw({ oszczednie: j === 'niska' }); SZCZEGOLY.malo = j === 'niska';
     renderer.shadowMap.enabled = q.cien > 0; renderer.shadowMap.type = q.typ;
     if (q.cien) { slonce.shadow.mapSize.set(q.cien, q.cien); if (slonce.shadow.map) { slonce.shadow.map.dispose(); slonce.shadow.map = null; } }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr));
     swiat.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
     arena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
-    rozmiar();
+    // rozmiar obrazu zmieniamy dopiero, gdy nowe programy są gotowe – zmiana czyści ekran, więc wcześniej mignęłaby pustka
+    const potem = () => { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr)); rozmiar(); };
+    if (tryb === 'walka') uloz(arena, aKam, potem); else uloz(swiat, kamera, potem);
   }
   function rozmiar() {
     const w = canvas.clientWidth || 640, h = canvas.clientHeight || 400;
@@ -383,7 +387,18 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   new ResizeObserver(rozmiar).observe(canvas);
 
   let wstrzas = 0;
-  function klatka(dt) {
+  // Karta graficzna potrzebuje osobnego programu (shadera) na każdy rodzaj materiału i układa go przy pierwszym użyciu.
+  // Gdyby czekać na to w środku klatki, gra stałaby nawet kilka sekund. Dlatego prosimy o programy z wyprzedzeniem
+  // i do czasu, aż będą gotowe, na ekranie zostaje ostatni obraz, a gra (ruch, dźwięk, sieć) działa dalej.
+  let ukladane = 0, nrUkladania = 0;
+  function uloz(sc, kamera, potem) {
+    const nr = ukladane = ++nrUkladania; let raz = potem;
+    const gotowe = () => { if (raz) { raz(); raz = null; } if (ukladane === nr) ukladane = 0; };
+    renderer.compileAsync(sc, kamera).then(gotowe, gotowe); setTimeout(gotowe, 5000);   // najdłużej 5 s – potem rysujemy bez względu na wszystko
+  }
+  const rysuj = (sc, kamera, mozeCzekac) => { if (!mozeCzekac || !ukladane) renderer.render(sc, kamera); };
+  // mozeCzekac: true w pętli gry; testy wołają klatka(dt) i dostają obraz od razu
+  function klatka(dt, mozeCzekac = false) {
     czas += dt;
     for (let i = anim.length - 1; i >= 0; i--) {
       const a = anim[i]; a.t += dt; const k = Math.min(1, a.t / a.czas);
@@ -414,7 +429,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       if (n.kolysanie) aKam.rotation.z += Math.sin(czas * 0.9) * 0.012 * n.kolysanie;   // na tratwie obraz lekko się kołysze
       const zm = efekty.zmrok, ci = efekty.cien; aHemi.color.set(n.hemiNiebo); if (zm) aHemi.color.lerp(efekty.swiatlo, zm);
       aHemi.intensity = n.hemi * (1 - 0.55 * ci) + efekty.blysk * 2.5; aSlonce.intensity = n.sila * (1 - 0.85 * ci);
-      renderer.render(arena, aKam);
+      rysuj(arena, aKam, mozeCzekac);
       return;
     }
     kam.dyst += (kam.dystCel - kam.dyst) * Math.min(1, dt * 8);
@@ -430,7 +445,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       przejscia.klatka(czas, cel.x, cel.z);
     }
     if (wstrzas > 0) { wstrzas = Math.max(0, wstrzas - dt); kamera.position.x += Math.sin(czas * 60) * 0.12 * wstrzas; }
-    renderer.render(swiat, kamera);
+    rysuj(swiat, kamera, mozeCzekac);
   }
 
   function info() {

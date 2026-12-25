@@ -925,7 +925,7 @@ function petla(teraz) {
       scena.ustawPostacie(stanDoRysowania()); if (Online.aktywny) scena.ustawInnych(Online.doRysowania(G));
     }
     else scena.ustawPostacie({ gracz: { fx: 9, fy: 9, kier: 'down', widoczny: false } });
-    scena.klatka(dt); Dzwiek.deszcz(tryb === 'gra' && scena.tryb !== 'walka' ? scena.pogoda.stan().deszcz : 0);
+    scena.klatka(dt, true); Dzwiek.deszcz(tryb === 'gra' && scena.tryb !== 'walka' ? scena.pogoda.stan().deszcz : 0);
     if ((licznikFps += dt) > 1) { licznikFps = 0; pokazFps(); pasekOnline(); }
   } catch (e) { zglosBlad(e); }
   requestAnimationFrame(petla);

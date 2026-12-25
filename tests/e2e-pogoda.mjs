@@ -59,7 +59,7 @@ async function wejdz(adres, ...opcje) {
 
 console.log('KULFONY 2 – test POGODY');
 await s.goto(URL_GRY); await s.evaluate(([k, d]) => { localStorage.setItem('kulfony2_jakosc', 'niska'); localStorage.setItem(k, JSON.stringify(d)); }, [KLUCZ, { ...stary, zmiany: '99.0.0' }]);
-await wejdz('', 'GRA BEZ INTERNETU', 'FRANEK');
+await wejdz('?shadery=1', 'GRA BEZ INTERNETU', 'FRANEK');   // z włączonym sprawdzaniem shaderów
 if (await okno()) { await czekaj(1200); await s.keyboard.press('Space'); await czekaj(400); }
 
 // 1. każda pogoda w dzień i w nocy, przy niskiej i wysokiej jakości
