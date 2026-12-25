@@ -183,6 +183,7 @@ export const MAPY_R5 = {
     npc: [{ id: 'recepcjonistka', x: 5, y: 1, kier: 'down', wyglad: 'agent', skrypt: 'recepcja' }]
   },
   lab1: {
+    lina: true,
     nazwa: 'LABORATORIUM NOWOKULF – POZIOM -1', arena: 'laboratorium', wnetrze: true, muzyka: 'trener', sciany: '#9aa4b0', podloga: '#d0d8e0', warunki: { Z: 'lab_drzwi' },
     kafle: [
       '#############',
@@ -206,6 +207,7 @@ export const MAPY_R5 = {
         poWalce: ['LABORANTKA: Schody w dół prowadzą do hodowli. Dr Klonowski tam siedzi dniami i nocami.'] }]
   },
   lab2: {
+    lina: { mapa: 'fabryczna', x: 13, y: 6 },
     nazwa: 'LABORATORIUM NOWOKULF – HODOWLA', arena: 'laboratorium', wnetrze: true, muzyka: 'trener', sciany: '#7a8490', podloga: '#b8c0c8',
     kafle: [
       '#############',

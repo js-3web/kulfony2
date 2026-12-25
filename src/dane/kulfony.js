@@ -93,6 +93,8 @@ Object.assign(GATUNKI, NOWE_GATUNKI);
 for (const [id, e] of Object.entries(NOWE_EWOLUCJE)) GATUNKI[id].ewo = e;
 for (const [id, l] of Object.entries(NOWE_NAUKI)) GATUNKI[id].ucz = [...GATUNKI[id].ucz, ...l];
 Object.assign(PRZEDMIOTY, NOWE_PRZEDMIOTY);
+import { LINA_I_TRZYMANE } from './przedmioty-trzymane.js';
+Object.assign(PRZEDMIOTY, LINA_I_TRZYMANE);
 // ---------------------------------------------------------------- nowe Kulfony (2.12)
 import { NOWE_GATUNKI_212, OZDOBY } from './kulfony-nowe.js';
 import { TPL, ozdob } from './szablony.js';

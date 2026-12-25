@@ -174,6 +174,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/grafika/ataki.js`, `src/grafika/pomoc3d.js` | animacje zwykłych ataków, po jednej na ruch (ślady pazurów, bąbelki, fala…) i wspólne obliczenia |
 | `src/grafika/popisowe.js` | wielkie animacje najmocniejszych ruchów każdego typu (ocean ognia, wielka fala, głowa smoka…) |
 | `src/logika/areny.js`, `src/grafika/areny.js` | tła walki: wybór według terenu i rysowanie |
+| `src/dane/mapy-miejsca.js`, `src/logika/fabula-miejsca.js` | miejsca z nagrodami: mapy i przebieg |
 | `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi albo dwóm dzikim) – sama logika, testowana w Node |
 | `src/dane/zmiany.js`, `src/logika/zmiany.js` | lista zmian (okno CO NOWEGO?) i numer wersji gry |
@@ -235,6 +236,44 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Schowki leżą tylko na kaflach, które już wcześniej blokowały drogę, więc stare zapisy działają bez zmian. Znalezione zapisują się jako flagi `skarb_<id>`.
 - **Nowy schowek** = jedna linijka w `src/dane/schowki.js` (mapa, współrzędne, przedmiot, ile). Walidator map sprawdza, czy da się przed nim stanąć. Zasady: `src/logika/schowki.js`.
 - `tests/e2e-schowki.mjs` – szafa, drzewo, kamień i skała w przeglądarce, zapis w chmurze, osobne skarby braci.
+
+## Lina awaryjna i przedmioty trzymane
+
+- **LINA AWARYJNA** (300 KD, w sklepach od zbudowania tratwy): START → PLECAK → LINA wyprowadza prosto na dwór z jaskini, laboratorium, latarni, kaldery, legowiska… Działa raz. Gdzie nie ma z czego uciekać (zwykłe drogi, domy, Liga), gra odmawia i lina się nie zużywa. W walce liny użyć się nie da.
+- **Przedmioty trzymane:** jeden Kulfon trzyma jeden przedmiot. START → KULFONY → wybierz Kulfona → PRZEDMIOT (albo START → PLECAK → przedmiot). Przedmiot się nie zużywa, można go zabrać lub zamienić, idzie z Kulfonem do SKRZYNKI i na wymianę.
+
+| Przedmiot | Co daje | Skąd |
+|---|---|---|
+| CZERWONA OPASKA | ATAK +15% | sklep po ODZNACE KŁOSA, 1500 KD |
+| DREWNIANA TARCZA | OBRONA +15% | wujek Jacek (raz), sklep po ODZNACE KAMIENIA, 1500 KD |
+| SZYBKIE TRAMPKI | SZYBKOŚĆ +20% | sklep po ODZNACE FALI, 1500 KD |
+| TERMOS Z ZUPĄ | co turę walki leczy 1/16 PŻ | babcia Danusia (raz, po zbudowaniu tratwy), sklep po ODZNACE WIATRU, 2500 KD |
+| MĄDRA KSIĄŻKA | +50% PD | profesor za 10 złapanych gatunków (raz), sklep po ODZNACE METROPOLII, 4000 KD |
+| CZTEROLISTNA KONICZYNA | raz na walkę ratuje przed zemdleniem (1 PŻ) | profesor za 30 złapanych gatunków |
+
+- Bonusy do statystyk liczy `przelicz()` w `src/logika/kulfon.js`, więc działają tak samo w walce 1 na 1, 2 na 2, w pojedynku i na karcie Kulfona.
+- **Nowy przedmiot** = wpis w `src/dane/przedmioty-trzymane.js`. **Nowa mapa, z której ma wyprowadzać lina** = pole `lina: true` (wnętrze z drzwiami) albo `lina: { mapa, x, y, kier }`; dobre pole wyjścia sprawdza walidator map.
+- Pliki: `src/logika/trzymane.js`, `src/logika/lina.js`. Test: `node tests/e2e-przedmioty.mjs`.
+
+## Miejsca z nagrodami
+
+Sześć bocznych miejsc, do których można zajrzeć po drodze. Nie są potrzebne do ukończenia gry. W każdym są walki (PD), Kulfony do złapania, a na końcu **ZŁOTA SKRZYNIA**, którą każdy gracz otwiera raz.
+
+| Miejsce | Skąd się wchodzi | Kulfony od poziomu | Na czym polega | Skarb |
+| --- | --- | --- | --- | --- |
+| ŚWIETLISTA GROTA | DROGA DO RADZYNIOWA, północ | 5 | jaskinia, strażnik KRYSZTAŁEK | 500 KD, 5 KULFOKUL, LINA |
+| WIEŻA WICHRÓW | KAMIENNY WĄWÓZ, północ | 15 | trzy piętra, na każdym trener | 1200 KD, 5 KULFOKUL, TRAMPKI |
+| WYSPA SKARBÓW | REJS NA WYSPĘ MGIEŁ, w połowie na północ | 22 | trzy wskazówki, sześć kopców | 2000 KD, 10 KULFOKUL |
+| DOM LUSTER | PARK w Hrubieszawie | 30 | labirynt luster i SOBOWTÓR | 2500 KD, 5 SUPERKUL |
+| OGNISTA JASKINIA | DYMNE PUSTKOWIA | 35 | dwa poziomy między lawą | 3000 KD, 5 SUPERKUL, TERMOS |
+| KRYSZTAŁOWA GROTA | ORLE SZCZYTY | 45 | zagadka lodowa | 4000 KD, ZŁOTA KULA, KONICZYNA |
+
+- **Mapy i nagrody:** `src/dane/mapy-miejsca.js`. Skrzynia z kilkoma rzeczami naraz to pole `nagroda: { kd, przedmioty: { kula: 5 } }`; `zlota: true` zmienia tylko wygląd.
+- **Co się dzieje:** `src/logika/fabula-miejsca.js`. **Strażnik** (`straznik: true`) to dziki Kulfon na mapie. Znika na zawsze dopiero pokonany albo złapany; po ucieczce i po przegranej dalej pilnuje.
+- **SOBOWTÓR** to kopia trzech najsilniejszych Kulfonów gracza, o poziom słabsza, więc walka zawsze jest wyrównana. Przegrana nic nie kosztuje, a rewanż jest raz dziennie.
+- **Lustra** to pary pól w `lustra: [['6,9', '4,7'], …]`. Oba lustra z pary mają ten sam kolor.
+- START → CO DALEJ? podpowiada skarb, jeśli gracz był już obok, a jego Kulfony są dość silne.
+- Testy: zasady w `tests/logika.test.mjs`, przejście wszystkich miejsc w przeglądarce: `node tests/e2e-miejsca.mjs`.
 
 ## Ścieżki i przejścia
 - **Ścieżki** mają ciemny brzeg i kamyki, więc widać je także na piasku, śniegu i popiele; w mieście to asfalt z białymi kreskami. Na każdej mapie droga łączy wszystkie wyjścia i drzwi domów (pilnuje tego test logiki). Przez wysoką trawę w poprzek drogi prowadzi wydeptany pas – dzikie Kulfony dalej tam siedzą.

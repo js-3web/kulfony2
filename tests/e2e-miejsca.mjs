@@ -74,7 +74,8 @@ async function doKonca() {
 }
 const trasa = async (...ruchy) => { for (const r of ruchy) { const [kier, ile] = r.split(' '); await krok(kier, +ile || 1); } return K(); };
 const KIERUNKI = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
-async function obroc(kier) { await strona.keyboard.press(KIERUNKI[kier]); await czekaj(250); }
+// naciska strzałkę, aż postać naprawdę się obróci (na wolnym komputerze gra potrafi przegapić bardzo krótkie naciśnięcie)
+async function obroc(kier) { for (let i = 0; i < 10; i++) { await strona.keyboard.down(KIERUNKI[kier]); await czekaj(60); await strona.keyboard.up(KIERUNKI[kier]); await czekaj(200); if (await strona.evaluate(() => window.KULFONY2.G.kier) === kier) return; } }
 async function uzyj(kier) { await obroc(kier); await strona.keyboard.press('Space'); await czekaj(300); return doKonca(); }
 const kd = () => strona.evaluate(() => window.KULFONY2.G.kd);
 const flaga = f => strona.evaluate(f => { window.KULFONY2.G.flagi[f] = 1; }, f);
@@ -109,7 +110,7 @@ if (robimy('wieza')) {
 }
 if (robimy('wyspa')) {
   await ulecz(); await teleport('rejs', 16, 1); await czekaj(500); await trasa('up 2'); await czekaj(700); s = await K(); ok(s.mapa === 'wyspa_skarbow', 'z REJSU wpływa się na WYSPĘ SKARBÓW'); await zrzut('m3-pomost');
-  await teleport('wyspa_skarbow', 6, 3); await uzyj('up'); s = await K(); ok(s.flagi.kopiec_6_2 && !s.flagi.skarb_wyspa, 'zły kopiec: KRABEK zamiast skarbu');
+  await teleport('wyspa_skarbow', 6, 2); await uzyj('left'); s = await K(); ok(s.flagi.kopiec_5_2 && !s.flagi.skarb_wyspa, 'zły kopiec: KRABEK zamiast skarbu');
   const przed = await kd(); await teleport('wyspa_skarbow', 17, 5); await uzyj('right'); s = await K(); ok(s.flagi.skarb_wyspa && await kd() >= przed + 2000, 'dobry kopiec: skarb'); await zrzut('m3-skarb');
 }
 if (robimy('lustra')) {

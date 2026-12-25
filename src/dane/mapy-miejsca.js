@@ -43,7 +43,7 @@ export const MAPY_MIEJSC = {
       '########E########'],
     wyjscie: [8, 12],
     tabliczki: { '8,9': ['ŚWIETLISTA GROTA', 'Mech świeci tu sam z siebie. A w mchu coś chodzi…', 'W głębi, za jeziorkiem, ktoś zostawił ZŁOTĄ SKRZYNIĘ. Pilnuje jej wielki KRYSZTAŁEK.'] },
-    skrzynie: { '8,1': { flaga: 'skarb_grota', zlota: true, nagroda: { kd: 500, przedmioty: { kula: 5, mikstura: 2 } } } },
+    skrzynie: { '8,1': { flaga: 'skarb_grota', zlota: true, nagroda: { kd: 500, przedmioty: { kula: 5, mikstura: 2, lina: 1 } } } },
     spotkania: { szansa: 0.13, lista: [['gacek', 4, 6, 25], ['swietlik', 4, 6, 30], ['kamyczek', 5, 7, 15], ['krysztalek', 5, 7, 15], ['skalniak', 5, 7, 15]] },
     npc: [
       { id: 'felek', x: 12, y: 7, kier: 'left', wyglad: 'gornik', trener: { imie: 'ODKRYWCA FELEK', wzrok: 4, druzyna: [['gacek', 5], ['swietlik', 6]], kd: 200,
@@ -106,7 +106,7 @@ export const MAPY_MIEJSC = {
       '#P___u___P#',
       '###########'],
     przejscia: [{ x: 5, y: 7, kier: 'down', do: 'wieza2', tx: 6, ty: 1, drzwi: true }],
-    skrzynie: { '5,1': { flaga: 'skarb_wieza', zlota: true, wymaga: 'pokonany_mistrz_wichrow', bez: ['MISTRZ WICHRÓW: Skrzynia otworzy się dopiero, gdy mnie pokonasz!'], nagroda: { kd: 1200, przedmioty: { kula: 5, supermikstura: 2 } } } },
+    skrzynie: { '5,1': { flaga: 'skarb_wieza', zlota: true, wymaga: 'pokonany_mistrz_wichrow', bez: ['MISTRZ WICHRÓW: Skrzynia otworzy się dopiero, gdy mnie pokonasz!'], nagroda: { kd: 1200, przedmioty: { kula: 5, supermikstura: 2, trampki: 1 } } } },
     npc: [{ id: 'mistrz_wichrow', x: 5, y: 3, kier: 'down', wyglad: 'wanda', trener: { imie: 'MISTRZ WICHRÓW', wzrok: 4, druzyna: [['sowka', 16], ['cwirka', 16], ['wichrzyk', 17]], kd: 800,
         zaczepka: ['MISTRZ WICHRÓW: Ciii… Słyszysz? Wiatr mówi, że jesteś dobry.', 'Sprawdzę, czy wiatr się nie myli!'], przegrana: ['MISTRZ WICHRÓW: Wiatr miał rację. ZŁOTA SKRZYNIA za mną jest twoja!'] },
       poWalce: ['MISTRZ WICHRÓW: Z tego dachu widać całe SKAŁKOWO. I chyba kogoś, kto znowu zapomniał czapki.'] }]
@@ -236,7 +236,7 @@ export const MAPY_MIEJSC = {
       '#RRR__u__RRR#',
       '#############'],
     przejscia: [{ x: 6, y: 9, kier: 'down', do: 'ognista1', tx: 6, ty: 1, drzwi: true }],
-    skrzynie: { '6,1': { flaga: 'skarb_ognista', zlota: true, nagroda: { kd: 3000, przedmioty: { superkula: 5, ozywiacz: 2 } } } },
+    skrzynie: { '6,1': { flaga: 'skarb_ognista', zlota: true, nagroda: { kd: 3000, przedmioty: { superkula: 5, ozywiacz: 2, termos: 1 } } } },
     spotkania: { szansa: 0.13, lista: [['lawosz', 34, 37, 25], ['zarozuk', 34, 37, 25], ['smoczatko', 35, 37, 15], ['burysiek', 34, 37, 15], ['jezozaur', 35, 37, 15]] },
     npc: [{ id: 'straznik_ognista', x: 6, y: 2, kier: 'down', legenda: ['wulkanozuk', 38], straznik: true, zapora: true, rozmiar: 1.7,
       powitanie: ['Pancerz WULKANOŻUKA żarzy się jak piec. Słychać syczenie.', 'Zagradza drogę do ZŁOTEJ SKRZYNI!'] }]
@@ -262,7 +262,7 @@ export const MAPY_MIEJSC = {
       '#######E#######'],
     wyjscie: [7, 13],
     tabliczki: { '6,12': ['KRYSZTAŁOWA GROTA', 'Na lodzie nie skręcisz: jedziesz, aż się w coś stukniesz.', 'Najpierw popatrz, gdzie leżą kamienie. Potem jedź!'] },
-    skrzynie: { '7,1': { flaga: 'skarb_krysztalowa', zlota: true, nagroda: { kd: 4000, przedmioty: { zlotakula: 1, megamikstura: 3 } } } },
+    skrzynie: { '7,1': { flaga: 'skarb_krysztalowa', zlota: true, nagroda: { kd: 4000, przedmioty: { zlotakula: 1, megamikstura: 3, koniczyna: 1 } } } },
     spotkania: { szansa: 0.14, lista: [['sopelek', 43, 45, 20], ['platek', 42, 42, 15], ['krysztalor', 43, 46, 25], ['elfik', 43, 45, 15], ['szronolis', 44, 46, 10]] },
     npc: [
       { id: 'zimorodka', x: 11, y: 10, kier: 'left', wyglad: 'ola', trener: { imie: 'ŁYŻWIARKA HANIA', wzrok: 4, druzyna: [['fokarz', 45], ['szronolis', 45], ['krysztalor', 46]], kd: 1050,

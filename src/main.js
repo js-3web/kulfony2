@@ -26,6 +26,8 @@ import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
 import { ZMIANY } from './dane/zmiany.js';
 import { noweZmiany } from './logika/zmiany.js';
 import { przeszukaj } from './logika/schowki.js';
+import { uzyjLiny } from './logika/lina.js';
+import { trzyma } from './logika/trzymane.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { arenaDla, sprawdzArene } from './logika/areny.js';
@@ -241,6 +243,7 @@ const port = {
   przenies: (mapa, x, y) => { Dzwiek.efekt('drzwi'); return przenies(mapa, x, y); },   // np. lustra w DOMU LUSTER
   wyglad() { Online.zmienionoWyglad(); },   // np. MILUCH na ramionach – inni gracze też go widzą
   async leczenie() { Dzwiek.graj('leczenie'); $('blysk').classList.add('leczenie'); await new Promise(r => setTimeout(r, 1500)); $('blysk').classList.remove('leczenie'); Dzwiek.graj(muzykaMapy()); },
+  przenies: (mapa, x, y, kier) => przenies(mapa, x, y, kier),
   sklep: Okna.sklep,
   skrzynka: Okna.skrzynka,
   zapisz: () => zapiszGre(true),
@@ -450,7 +453,9 @@ async function menuStart() {
     if (co === 'KULFONY') { await Okna.druzyna(G, 'pole'); const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); }
     if (co === 'PLECAK') {
       const r = await Okna.plecak(G, false);
-      if (r && PRZEDMIOTY[r.id].ozywia) {
+      if (r && PRZEDMIOTY[r.id].ucieczka) { if (await uzyjLiny(G, port)) return; }
+      else if (r && PRZEDMIOTY[r.id].trzymany) await Okna.dajITekst(G, G.druzyna[r.cel], r.id);
+      else if (r && PRZEDMIOTY[r.id].ozywia) {
         const m = G.druzyna[r.cel];
         if (m.pz > 0) await Okna.mow('OŻYWIACZ działa tylko na zemdlonego Kulfona.');
         else { G.plecak[r.id]--; m.pz = Math.max(1, Math.floor(m.maxpz * PRZEDMIOTY[r.id].ozywia)); Dzwiek.efekt('wyzej'); await Okna.mow(m.nazwa + ' budzi się!'); }
@@ -944,8 +949,8 @@ async function zaprosDoDruzyny(o) {
 }
 
 // Wymiana Kulfonów: ja proponuję swojego, brat wybiera, którego da w zamian.
-const opisK = m => m.nazwa + ' Lv ' + m.lvl;
-const tenSam = (a, b) => a && b && a.id === b.id && a.lvl === b.lvl && a.pd === b.pd;
+const opisK = m => m.nazwa + ' Lv ' + m.lvl + (trzyma(m) ? ' (trzyma: ' + trzyma(m).nazwa + ')' : '');   // przedmiot idzie na wymianę razem z Kulfonem
+const tenSam = (a, b) => a && b && a.id === b.id && a.lvl === b.lvl && a.pd === b.pd && (a.przedmiot || '') === (b.przedmiot || '');   // przedmiot też – inaczej dałoby się go podwoić, zabierając go w trakcie wymiany
 async function wymiana(o) {
   if (G.druzyna.length < 2) return Okna.mow('Musisz mieć co najmniej 2 Kulfony, żeby jednego wymienić.');
   const i = await Okna.druzyna(G, 'cel', 'Którego Kulfona dajesz?');

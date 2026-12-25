@@ -7,6 +7,7 @@
 // =====================================================================
 export const MAPY_TYRAN = {
   dolina_tyrana: {
+    lina: { mapa: 'droga_zwyciezcow', x: 19, y: 15, kier: 'left' },
     nazwa: 'DOLINA TYRANOKULFOSA', muzyka: 'duch', niebo: '#c89878', obrzeze: 'R', teren: 'popiol', mgla: [22, 44], kamera: 20,
     kafle: [
       'RRRRRRRRRRRRRRRRRRRRRR',

@@ -12,6 +12,7 @@
 
 export const MAPY_UPIORNE = {
   upiorne: {
+    lina: { mapa: 'nadmorski', x: 24, y: 0 },
     nazwa: 'LEGOWISKO UPIORNEJ ŚWINKI', muzyka: 'droga', niebo: '#a8e8ff',
     nawiedzona: 'pysiek_pokonany', nawiedzenie: { niebo: '#2c2444', mgla: [13, 27], muzyka: 'duch' },
     kafle: [
