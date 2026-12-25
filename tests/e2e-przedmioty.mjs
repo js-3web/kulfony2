@@ -59,6 +59,10 @@ console.log('KULFONY 2 – test LINY I PRZEDMIOTÓW TRZYMANYCH');
 const F = gracz(await kontekst.newPage()); await F.start('franek');
 const zrzut = n => F.strona.screenshot({ path: path.join(ZRZUTY, 'przedmioty-' + n + '.png') });
 const stan = () => F.strona.evaluate(() => { const G = window.KULFONY2.G; return { mapa: G.mapa, x: G.x, y: G.y, kd: G.kd, p: { ...G.plecak }, dr: G.druzyna.map(m => ({ ...m })) }; });
+// Zapamiętuje każdy napis z dymków. Przy wolnym rysowaniu dwa naciśnięcia spacji trafiają do jednej klatki
+// i dymek znika, zanim test go zobaczy – dlatego ważne napisy sprawdzamy w tej historii, a nie na ekranie.
+await F.strona.evaluate(() => { window.napisy = []; new MutationObserver(() => { for (const e of document.querySelectorAll('.dymek-tekst')) if (e.textContent && window.napisy.at(-1) !== e.textContent) window.napisy.push(e.textContent); }).observe(document.getElementById('ui'), { childList: true, subtree: true, characterData: true }); });
+const bylo = async re => { for (let i = 0; i < 60; i++) { if (await F.strona.evaluate(z => window.napisy.some(t => new RegExp(z).test(t)), re.source)) return true; await F.strona.keyboard.press('Space'); await F.czekaj(150); } return false; };
 const widac = re => F.strona.evaluate(z => new RegExp(z).test(document.getElementById('ui').textContent), re.source);
 const spacjaDo = async re => { for (let i = 0; i < 60; i++) { if (await widac(re)) return true; await F.strona.keyboard.press('Space'); await F.czekaj(150); } return false; };
 const start = async co => { await F.klikajA(); await F.strona.keyboard.press('Enter'); await F.czekaj(400); await F.opcja(co); };
@@ -84,7 +88,7 @@ let s = await stan(); ok(s.p.lina === 1 && s.p.opaska === 1 && s.p.termos === 1 
 // --- dawanie: z ekranu KULFONY i z PLECAKA
 const atk0 = s.dr[0].atk;
 await start('KULFONY'); await F.strona.keyboard.press('Space'); await F.czekaj(300); await F.opcja('PRZEDMIOT'); await zrzut('2-wybor-przedmiotu'); await F.opcja('CZERWONA OPASKA');
-ok(await widac(/trzyma teraz: CZERWONA OPASKA/) || await spacjaDo(/trzyma teraz: CZERWONA OPASKA/), 'napis: trzyma teraz CZERWONĄ OPASKĘ');
+ok(await bylo(/trzyma teraz: CZERWONA OPASKA/), 'napis: trzyma teraz CZERWONĄ OPASKĘ');
 await F.czekaj(800); await F.strona.keyboard.press('Space'); await F.czekaj(300); await zrzut('3-druzyna');
 s = await stan(); ok(s.dr[0].przedmiot === 'opaska' && s.p.opaska === 0 && s.dr[0].atk === Math.floor(atk0 * 1.15), 'ATAK ' + atk0 + ' → ' + s.dr[0].atk);
 await F.strona.keyboard.press('Space'); await F.czekaj(300); await F.opcja('INFO'); await zrzut('4-info'); ok(await widac(/Trzyma: CZERWONA OPASKA/), 'INFO pokazuje przedmiot'); await zamknij();
@@ -92,7 +96,7 @@ await start('PLECAK'); await F.opcja('TERMOS'); await F.strona.keyboard.press('S
 s = await stan(); ok(s.dr[0].przedmiot === 'termos' && s.p.opaska === 1 && s.p.termos === 0 && s.dr[0].atk === atk0, 'zamiana z PLECAKA: OPASKA wraca do plecaka');
 
 // --- lina
-await F.klikajA(); await F.teleport('droga', 3, 7); await F.czekaj(500); await start('PLECAK'); await F.opcja('LINA'); ok(await widac(/LINA się nie przyda/) || await spacjaDo(/LINA się nie przyda/), 'na zwykłej drodze lina nie działa'); await zamknij();
+await F.klikajA(); await F.teleport('droga', 3, 7); await F.czekaj(500); await start('PLECAK'); await F.opcja('LINA'); ok(await bylo(/LINA się nie przyda/), 'na zwykłej drodze lina nie działa'); await zamknij();
 ok((await stan()).p.lina === 1, 'i się nie zużywa');
 await F.klikajA(); await F.teleport('kopalnia', 6, 6); await F.czekaj(500); await start('PLECAK'); await F.opcja('LINA'); await zrzut('5-lina-w-kopalni'); await F.opcja('TAK'); await F.klikajA(); await F.czekaj(700);
 s = await stan(); ok(s.mapa === 'skalkowo' && s.x === 9 && s.y === 4 && s.p.lina === 0, 'LINA: z kopalni przed wejście w SKAŁKOWIE'); await zrzut('6-na-dworze');
@@ -101,13 +105,13 @@ s = await stan(); ok(s.mapa === 'skalkowo' && s.x === 9 && s.y === 4 && s.p.lina
 await F.strona.evaluate(() => { const k = window.KULFONY2; k.G.druzyna[0].pz = 20; k.G.plecak.lina = 1; const m = k.MAPY.droga; let pole = null;
   for (let y = 1; y < m.h && !pole; y++) for (let x = 1; x < m.w && !pole; x++) if (m.kafle[y][x] === ',' && m.kafle[y][x - 1] === ',') pole = [x - 1, y];
   k.teleport('droga', ...pole); });
-await F.czekaj(500); await F.strona.evaluate(() => window.KULFONY2.ustawLosowanie(() => 0.01)); await F.strona.keyboard.press('ArrowRight');
+await F.czekaj(500); await F.strona.evaluate(() => window.KULFONY2.ustawLosowanie(() => 0.01)); for (let i = 0; i < 6 && !(await F.K()).zajety; i++) { await F.strona.keyboard.down(i % 2 ? 'ArrowLeft' : 'ArrowRight'); await F.czekaj(250); await F.strona.keyboard.up(i % 2 ? 'ArrowLeft' : 'ArrowRight'); await F.czekaj(500); }   // krok w trawie; przy wolnym rysowaniu krótkie naciśnięcie mogłoby przepaść
 ok(await spacjaDo(/Co zrobi/), 'walka w trawie');
-await kliknij('PLECAK'); await kliknij('LINA'); ok(await widac(/nie ma czasu na wiązanie/) || await spacjaDo(/nie ma czasu na wiązanie/), 'w walce lina nie działa');
+await kliknij('PLECAK'); await kliknij('LINA'); ok(await bylo(/nie ma czasu na wiązanie/), 'w walce lina nie działa');
 await F.czekaj(800); await F.strona.keyboard.press('Space'); await F.czekaj(300); await F.strona.keyboard.press('Escape'); await F.czekaj(300);
 await F.strona.evaluate(() => window.KULFONY2.ustawLosowanie(() => 0.5));
 await kliknij('WALCZ'); await kliknij('TANIEC ZAPAŁU');   // ruch bez obrażeń – dziki nie zemdleje, więc tura dojdzie do końca
-const popija = await spacjaDo(/popija z TERMOSU/); if (popija) await zrzut('7-termos'); ok(popija, 'TERMOS leczy na koniec tury');
+const popija = await bylo(/popija z TERMOSU/); if (popija) await zrzut('7-termos'); ok(popija, 'TERMOS leczy na koniec tury');
 await F.strona.evaluate(() => window.KULFONY2.ustawLosowanie(() => 0.01)); await spacjaDo(/Co zrobi/); if (await widac(/UCIEKAJ/)) await kliknij('UCIEKAJ'); await F.klikajA(); await F.strona.evaluate(() => window.KULFONY2.ustawLosowanie());
 
 // --- zapis i ponowne wejście do gry
