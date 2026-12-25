@@ -126,6 +126,7 @@ export const MAPY_R6 = {
         poWalce: ['MAREK: Mistrz Bogdan mówi, że ogień nie lubi kamienia i wody.'] }]
   },
   kaldera: {
+    lina: { mapa: 'wulkanowo', x: 11, y: 0 },
     nazwa: 'SMOCZA KALDERA', muzyka: 'trener', niebo: '#b08070', obrzeze: 'R', teren: 'popiol', mgla: [10, 28],
     kafle: [
       'RRRRRRRRRRRRRRRRRRRRRR',

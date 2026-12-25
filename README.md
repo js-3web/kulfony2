@@ -237,6 +237,24 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - **Nowy schowek** = jedna linijka w `src/dane/schowki.js` (mapa, współrzędne, przedmiot, ile). Walidator map sprawdza, czy da się przed nim stanąć. Zasady: `src/logika/schowki.js`.
 - `tests/e2e-schowki.mjs` – szafa, drzewo, kamień i skała w przeglądarce, zapis w chmurze, osobne skarby braci.
 
+## Lina awaryjna i przedmioty trzymane
+
+- **LINA AWARYJNA** (300 KD, w sklepach od zbudowania tratwy): START → PLECAK → LINA wyprowadza prosto na dwór z jaskini, laboratorium, latarni, kaldery, legowiska… Działa raz. Gdzie nie ma z czego uciekać (zwykłe drogi, domy, Liga), gra odmawia i lina się nie zużywa. W walce liny użyć się nie da.
+- **Przedmioty trzymane:** jeden Kulfon trzyma jeden przedmiot. START → KULFONY → wybierz Kulfona → PRZEDMIOT (albo START → PLECAK → przedmiot). Przedmiot się nie zużywa, można go zabrać lub zamienić, idzie z Kulfonem do SKRZYNKI i na wymianę.
+
+| Przedmiot | Co daje | Skąd |
+|---|---|---|
+| CZERWONA OPASKA | ATAK +15% | sklep po ODZNACE KŁOSA, 1500 KD |
+| DREWNIANA TARCZA | OBRONA +15% | wujek Jacek (raz), sklep po ODZNACE KAMIENIA, 1500 KD |
+| SZYBKIE TRAMPKI | SZYBKOŚĆ +20% | sklep po ODZNACE FALI, 1500 KD |
+| TERMOS Z ZUPĄ | co turę walki leczy 1/16 PŻ | babcia Danusia (raz, po zbudowaniu tratwy), sklep po ODZNACE WIATRU, 2500 KD |
+| MĄDRA KSIĄŻKA | +50% PD | profesor za 10 złapanych gatunków (raz), sklep po ODZNACE METROPOLII, 4000 KD |
+| CZTEROLISTNA KONICZYNA | raz na walkę ratuje przed zemdleniem (1 PŻ) | profesor za 30 złapanych gatunków |
+
+- Bonusy do statystyk liczy `przelicz()` w `src/logika/kulfon.js`, więc działają tak samo w walce 1 na 1, 2 na 2, w pojedynku i na karcie Kulfona.
+- **Nowy przedmiot** = wpis w `src/dane/przedmioty-trzymane.js`. **Nowa mapa, z której ma wyprowadzać lina** = pole `lina: true` (wnętrze z drzwiami) albo `lina: { mapa, x, y, kier }`; dobre pole wyjścia sprawdza walidator map.
+- Pliki: `src/logika/trzymane.js`, `src/logika/lina.js`. Test: `node tests/e2e-przedmioty.mjs`.
+
 ## Ścieżki i przejścia
 - **Ścieżki** mają ciemny brzeg i kamyki, więc widać je także na piasku, śniegu i popiele; w mieście to asfalt z białymi kreskami. Na każdej mapie droga łączy wszystkie wyjścia i drzwi domów (pilnuje tego test logiki). Przez wysoką trawę w poprzek drogi prowadzi wydeptany pas – dzikie Kulfony dalej tam siedzą.
 - **Wyjście z mapy:** biała strzałka na ziemi, dwa słupki z zielonymi lampami i szyld z nazwą miejsca, gdy gracz jest blisko. **Zamknięte:** czerwony X, szlaban, czerwone lampy i kłódka na szyldzie. Szlaban znika sam, gdy fabuła otworzy drogę.

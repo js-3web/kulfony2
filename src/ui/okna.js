@@ -7,6 +7,7 @@
 import { GATUNKI, RUCHY, PRZEDMIOTY, DEKS, liniaEwolucji } from '../dane/kulfony.js';
 import { TPL } from '../dane/szablony.js';
 import { pdNaPoziom } from '../logika/kulfon.js';
+import { trzyma, doTrzymania, dajPrzedmiot, zabierzPrzedmiot } from '../logika/trzymane.js';
 import { Sterowanie } from './sterowanie.js';
 import { Dzwiek } from '../dzwiek.js';
 
@@ -47,6 +48,8 @@ export function opisFormy(id, lvl = 0) {
     : 'Ewoluuje na poziomie ' + g.ewo[0] + ' w ' + GATUNKI[g.ewo[1]].nazwa;
   return { forma: l.length > 1 ? 'Forma ' + (i + 1) + ' z ' + l.length : 'Jedyna forma (nie ewoluuje)', linia: l.length > 1 ? l.map(x => GATUNKI[x].nazwa).join(' → ') : '', dalej };
 }
+const opisTrzymanego = m => trzyma(m).ikona + ' Trzyma: ' + trzyma(m).nazwa + ' – ' + trzyma(m).opis.replace('Do trzymania. ', '');
+const ikonaTrzymanego = m => trzyma(m) ? ' ' + trzyma(m).ikona : '';
 export function kartaKulfona(k) {
   const m = typeof k === 'string' ? null : k, id = m ? m.id : k, g = GATUNKI[id], f = opisFormy(id, m ? m.lvl : 0);
   const e = el('div', 'karta'), prawa = el('div', 'karta-prawa'), naglowek = el('div', 'karta-naglowek');
@@ -60,6 +63,7 @@ export function kartaKulfona(k) {
     st.append(el('span', '', n), pasek, el('b', '', m ? (pole === 'maxpz' ? m.pz + '/' + m.maxpz : m[pole]) : g.baza[b]));
   }
   prawa.append(naglowek, forma, el('div', 'karta-ewo', f.dalej || '\u00a0'), st);
+  if (m && trzyma(m)) prawa.append(el('div', 'karta-trzyma', opisTrzymanego(m)));
   if (m) prawa.append(el('div', 'karta-ruchy', 'Ruchy: ' + m.ruchy.map(r => RUCHY[r.id].nazwa).join(', ')));
   else prawa.append(el('div', 'karta-ruchy', 'Statystyki bazowe gatunku (im dłuższy pasek, tym silniejszy).'));
   e.append(obrazekKulfona(id, 4), prawa);
@@ -160,7 +164,7 @@ export function druzyna(G, tryb = 'pole', tytulTekst) {
       G.druzyna.forEach((m, i) => {
         const r = el('div', 'druzyna-poz' + (i === wyb ? ' wybrana' : '') + (m.pz <= 0 ? ' zemdlal' : '') + (i === zamiana ? ' zamiana' : ''));
         const opis = el('div', 'druzyna-opis');
-        opis.append(el('b', '', m.nazwa), el('span', 'lvl', ' Lv ' + m.lvl), pasekPZ(m.pz, m.maxpz), el('span', 'pz-liczby', m.pz + '/' + m.maxpz));
+        opis.append(el('b', '', m.nazwa + ikonaTrzymanego(m)), el('span', 'lvl', ' Lv ' + m.lvl), pasekPZ(m.pz, m.maxpz), el('span', 'pz-liczby', m.pz + '/' + m.maxpz));
         r.append(obrazekKulfona(m.id, 3), opis);
         r.addEventListener('pointerdown', ev => { ev.preventDefault(); wyb = i; rysuj(); okno.klawisz('a'); });
         r.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && wyb !== i) { wyb = i; rysuj(); } });   // najechanie = podgląd statystyk
@@ -179,15 +183,33 @@ export function druzyna(G, tryb = 'pole', tytulTekst) {
           Dzwiek.efekt('klik');
           if (tryb !== 'pole') return koniec(wyb);
           if (zamiana >= 0) { const t = G.druzyna[zamiana]; G.druzyna[zamiana] = G.druzyna[wyb]; G.druzyna[wyb] = t; zamiana = -1; rysuj(); return; }
-          const c = await wybierz(['INFO', 'ZAMIEŃ MIEJSCE', 'WRÓĆ'], { klasa: 'male' });
+          const c = await wybierz(['INFO', 'ZAMIEŃ MIEJSCE', 'PRZEDMIOT', 'WRÓĆ'], { klasa: 'male' });
           if (c === 0) await infoKulfona(G.druzyna[wyb]);
           if (c === 1) zamiana = wyb;
+          if (c === 2) await przedmiotKulfona(G, G.druzyna[wyb]);
         } else return;
         rysuj();
       }
     };
     rysuj(); otworz(okno);
   });
+}
+
+// Co Kulfon ma trzymać? Lista z plecaka + zabranie tego, co już trzyma.
+async function przedmiotKulfona(G, m) {
+  const ids = doTrzymania(G).filter(id => id !== m.przedmiot), t = trzyma(m);
+  if (!ids.length && !t) return mow('Nie masz nic do trzymania. Takie przedmioty (np. CZERWONA OPASKA) są w sklepach, gdy zdobędziesz odznaki. Dają je też babcia, wujek Jacek i profesor.');
+  const opcje = [...ids.map(id => PRZEDMIOTY[id].ikona + ' ' + PRZEDMIOTY[id].nazwa + '  ×' + G.plecak[id]), ...(t ? ['ZABIERZ: ' + t.nazwa] : []), 'WRÓĆ'];
+  const c = await wybierz(opcje, { tytul: t ? m.nazwa + ' trzyma: ' + t.nazwa : 'Co ma trzymać ' + m.nazwa + '?', klasa: 'szerokie', info: i => i < ids.length ? PRZEDMIOTY[ids[i]].opis : t && i === ids.length ? 'Przedmiot wróci do plecaka.' : '' });
+  if (c < 0 || opcje[c] === 'WRÓĆ') return;
+  if (c < ids.length) return dajITekst(G, m, ids[c]);
+  zabierzPrzedmiot(G, m); await mow(t.nazwa + ' wraca do plecaka.');
+}
+export async function dajITekst(G, m, id) {
+  const stary = trzyma(m);
+  if (!dajPrzedmiot(G, m, id)) return mow(m.nazwa + ' już to trzyma. Jeden Kulfon może trzymać jeden przedmiot.');
+  Dzwiek.efekt('wyzej');
+  await mow(m.nazwa + ' trzyma teraz: ' + PRZEDMIOTY[id].nazwa + '!' + (stary ? ' ' + stary.nazwa + ' wraca do plecaka.' : ''));
 }
 
 export function infoKulfona(m) {
@@ -199,7 +221,8 @@ export function infoKulfona(m) {
     prawa.append(pasekPZ(m.pz, m.maxpz), el('div', 'pz-liczby', m.pz + ' / ' + m.maxpz + ' PŻ'));
     const st = el('div', 'staty'); for (const [n, v] of [['ATAK', m.atk], ['OBRONA', m.obr], ['SZYBKOŚĆ', m.szyb]]) st.append(el('span', '', n), el('b', '', v));
     prawa.append(st);
-    if (m.lvl < 100) prawa.append(el('div', 'pd', 'Do poziomu ' + (m.lvl + 1) + ': ' + (pdNaPoziom(m.lvl + 1) - m.pd) + ' PD'));
+    if (trzyma(m)) prawa.append(el('div', 'info-trzyma', opisTrzymanego(m)));
+    if (m.lvl < 100) prawa.append(el('div', 'info-pd', 'Do poziomu ' + (m.lvl + 1) + ': ' + (pdNaPoziom(m.lvl + 1) - m.pd) + ' PD'));
     const ruchy = el('div', 'ruchy'); for (const r of m.ruchy) ruchy.append(el('div', 'ruch', RUCHY[r.id].nazwa + '  ·  ' + RUCHY[r.id].typ + '  ·  PP ' + r.pp + '/' + RUCHY[r.id].pp));
     e.append(lewa, prawa, ruchy, el('p', 'opis', g.opis));
     const okno = { el: e, klawisz(k) { if (k === 'a' || k === 'b') { zamknij(okno); res(); } } };
@@ -217,7 +240,9 @@ export async function plecak(G, wWalce) {
     if (c < 0) return null;
     const id = ids[c], p = PRZEDMIOTY[id];
     if (p.lapie) { if (!wWalce) { await mow('KULFOKULĘ rzuca się w walce z dzikim Kulfonem.'); continue; } return { id }; }
-    if (p.leczy || p.ozywia) { const cel = await druzyna(G, 'cel'); if (cel < 0) continue; return { id, cel }; }
+    if (p.ucieczka) { if (wWalce) { await mow('W walce nie ma czasu na wiązanie LINY!'); continue; } return { id }; }
+    if (p.trzymany && wWalce) { await mow('To przedmiot do trzymania. Daj go Kulfonowi przed walką: START → KULFONY → PRZEDMIOT.'); continue; }
+    if (p.leczy || p.ozywia || p.trzymany) { const cel = await druzyna(G, 'cel'); if (cel < 0) continue; return { id, cel }; }
     if (p.przysmak) { if (!wWalce) { await mow(id === 'ryba' ? 'Fuj, surowa ryba! Ale ktoś na pewno by się na nią połakomił… Ktoś, kto ma dziób?' : 'Mniam… ale to nie dla ciebie! Ktoś inny przepada za MARCHEWKĄ. Poczęstuj go – w walce albo gdy zaśnie na drodze.'); continue; } return { id }; }
   }
 }
@@ -230,7 +255,7 @@ export async function sklep(G, lista) {
     const c = await wybierz([...towar.map(id => PRZEDMIOTY[id].nazwa + '  ' + PRZEDMIOTY[id].cena + ' KD'), 'WYJDŹ'], { tytul: 'Masz ' + G.kd + ' KD. Co kupujesz?', info: i => i < towar.length ? PRZEDMIOTY[towar[i]].opis + ' (w plecaku: ' + (G.plecak[towar[i]] || 0) + ')' : '', klasa: 'szerokie' });
     if (c < 0 || c >= towar.length) return;
     const id = towar[c], cena = PRZEDMIOTY[id].cena;
-    const ile = [1, 5, 10][await wybierz(['×1  (' + cena + ' KD)', '×5  (' + cena * 5 + ' KD)', '×10  (' + cena * 10 + ' KD)'], { tytul: 'Ile sztuk?' })];
+    const ile = PRZEDMIOTY[id].trzymany ? 1 : [1, 5, 10][await wybierz(['×1  (' + cena + ' KD)', '×5  (' + cena * 5 + ' KD)', '×10  (' + cena * 10 + ' KD)'], { tytul: 'Ile sztuk?' })];
     if (!ile) continue;
     if (G.kd < cena * ile) { await mow('Masz za mało KD. Wygrywaj walki, żeby zarobić!'); continue; }
     G.kd -= cena * ile; G.plecak[id] = (G.plecak[id] || 0) + ile;
@@ -245,7 +270,7 @@ export async function skrzynka(G) {
     if (c === 0) {
       if (!G.skrzynka.length) { await mow('Skrzynka jest pusta.'); continue; }
       if (G.druzyna.length >= 6) { await mow('W drużynie jest już 6 Kulfonów. Najpierw któregoś odłóż.'); continue; }
-      const i = await wybierz(G.skrzynka.map(m => m.nazwa + '  Lv ' + m.lvl), { tytul: 'Którego wyjąć?', klasa: 'szerokie' });
+      const i = await wybierz(G.skrzynka.map(m => m.nazwa + '  Lv ' + m.lvl + ikonaTrzymanego(m)), { tytul: 'Którego wyjąć?', klasa: 'szerokie' });
       if (i >= 0) { const m = G.skrzynka.splice(i, 1)[0]; G.druzyna.push(m); await mow(m.nazwa + ' dołącza do drużyny!'); }
     } else if (c === 1) {
       const i = await druzyna(G, 'cel', 'Którego odłożyć?'); if (i < 0) continue;

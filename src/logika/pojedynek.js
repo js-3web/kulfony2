@@ -5,7 +5,7 @@
 // Zasady (sparing „na niby”):
 //   • walczą KOPIE drużyn, wyleczone do pełna – po walce każdy ma swoje
 //     Kulfony dokładnie takie, jak przed nią (bez ran, bez zużytych PP),
-//   • nie ma PD, KD ani przedmiotów – wygrywa ten, kto lepiej dobierze
+//   • nie ma PD, KD ani plecaka (działa tylko to, co Kulfony trzymają) – wygrywa ten, kto lepiej dobierze
 //     Kulfony i ruchy; nikt nic nie traci,
 //   • można się poddać (PODDAJ SIĘ).
 // Strony: p = zapraszający (gospodarz, liczy walkę), e = przyjmujący.
@@ -16,6 +16,7 @@ import { RUCHY } from '../dane/kulfony.js';
 import { rnd, wylecz } from './kulfon.js';
 import { atak } from './walka2.js';
 import { opisRuchu, pierwszenstwo } from './walka.js';
+import { koniecTury } from './trzymane.js';
 
 export const STRONY = ['p', 'e'];
 const PRZECIW = { p: 'e', e: 'p' };
@@ -75,6 +76,7 @@ async function petla(W, port) {
       await atak(W, k.s, cel, k.i, port);
       const r = await mdlenia(W, port); if (r) return r;
     }
+    await koniecTury(W, STRONY.map(s => [s, W.sloty[s]]), port);
     W.runda++;
   }
 }
