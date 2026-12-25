@@ -150,7 +150,9 @@ b = await baza(J); ok(b.prezenty.some(g => g.target === 'lok-tymek' && g.kind ==
 const T = gracz(await kontekst.newPage());
 await T.strona.goto(URL_GRY + '?siec=lokalna&konto=tymek'); await T.strona.waitForFunction(() => window.KULFONY2 && window.KULFONY2.okna, null, { timeout: 30000 });
 let przeczytal = false;   // wejście do gry: spacja przez ekran tytułowy i dymki, po drodze szukamy wiadomości od taty
-for (let i = 0; i < 160 && !przeczytal; i++) {
+for (let i = 0; i < 600 && !przeczytal; i++) {
+  // dymek wypisuje się litera po literze – czytamy i klikamy dopiero, gdy jest cały (inaczej spacja przeskakiwała wiadomość)
+  if (await T.strona.evaluate(() => { const d = document.querySelector('.dymek-dalej'); return !!d && d.style.visibility === 'hidden'; })) { await T.czekaj(100); continue; }
   const t = await tekst(T);
   if (/Wiadomość od TATY/i.test(t)) { await T.czekaj(600); await T.strona.keyboard.press('Space'); przeczytal = await czekajNa(T, /PAMIĘTAJ O LEKCJACH/i, 5000); break; }
   const st = await T.K(); if (!st || st.zajety || st.okna) await T.strona.keyboard.press('Space');
