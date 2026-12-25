@@ -12,6 +12,7 @@ import { nowyStan, napraw, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from
 import { trenerWidzi, losujSpotkanie, coPrzedGraczem, moznaWejsc } from '../src/logika/swiat.js';
 import { ZMIANY } from '../src/dane/zmiany.js';
 import { noweZmiany, porownajWersje } from '../src/logika/zmiany.js';
+import { kierunekZaKursorem, kierunekMyszy } from '../src/logika/myszka.js';
 import { SKRYPTY, rozmowa, TRENER_JACEK } from '../src/logika/fabula.js';
 
 afterEach(() => ustawLosowanie());   // po każdym teście wracamy do prawdziwego losowania
@@ -1421,4 +1422,40 @@ test('Tła walk: mieszczą się w budżecie, ruszają się bez błędów i nie z
     assert.ok(klocki < 4500, opis + ': ' + klocki + ' klocków');
     a.gestosc(0.4); a.zwolnij();
   }
+});
+
+test('myszka: kierunek za kursorem', () => {
+  const wolno = () => true, bez = (...z) => k => !z.includes(k);
+  assert.equal(kierunekZaKursorem(0.3, -0.4, null, wolno), null, 'kursor na graczu – stoi');
+  assert.equal(kierunekZaKursorem(4, 1, null, wolno), 'right');
+  assert.equal(kierunekZaKursorem(-4, 1, null, wolno), 'left');
+  assert.equal(kierunekZaKursorem(1, 4, null, wolno), 'down');
+  assert.equal(kierunekZaKursorem(1, -4, null, wolno), 'up');
+  // ruch na ukos: drobne drgnięcie ręki nie zmienia kierunku, wyraźne – zmienia
+  assert.equal(kierunekZaKursorem(3, 3.3, 'right', wolno), 'right');
+  assert.equal(kierunekZaKursorem(3, 5, 'right', wolno), 'down');
+  assert.equal(kierunekZaKursorem(-3, 3.3, 'right', wolno), 'down', 'zawrócenie w poziomie nie trzyma starej osi');
+  // przeszkoda: obejście bokiem tylko wtedy, gdy kursor naprawdę jest w bok
+  assert.equal(kierunekZaKursorem(4, 2, null, bez('right')), 'down');
+  assert.equal(kierunekZaKursorem(4, 0.2, null, bez('right')), 'right', 'na wprost ściany – odwraca się do niej');
+  assert.equal(kierunekZaKursorem(4, 2, null, bez('right', 'down')), 'right');
+});
+
+test('myszka na prawdziwych mapach: obchodzenie przeszkód nie wprowadza w drzwi ani na lód', () => {
+  const G = nowyStan('FRANEK'); let drzwi = 0, lod = 0;
+  const W = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  for (const [id, m] of Object.entries(MAPY)) for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    G.mapa = id; G.x = x; G.y = y; if (!moznaWejsc(id, x, y, G)) continue;
+    for (const [bok, [bx, by]] of Object.entries(W)) for (const [gl, [gx, gy]] of Object.entries(W)) {
+      if (!bx === !gx) continue;   // tylko pary prostopadłe
+      const k = kierunekMyszy(G, gx * 4 + bx * 2, gy * 4 + by * 2, null);
+      assert.ok(k === gl || k === bok);
+      if (k !== bok) continue;
+      if (m.przejscia.some(p => p.x === x && p.y === y && p.kier === bok)) drzwi++;
+      if (m.kafle[y + by][x + bx] === 'i' || m.kafle[y][x] === 'i') lod++;
+    }
+    // przejście wskazane wprost działa
+    for (const p of m.przejscia) if (p.x === x && p.y === y) assert.equal(kierunekMyszy(G, W[p.kier][0] * 3, W[p.kier][1] * 3, null), p.kier);
+  }
+  assert.equal(drzwi, 0); assert.equal(lod, 0);
 });

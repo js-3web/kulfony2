@@ -26,6 +26,7 @@ import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
 import { ZMIANY } from './dane/zmiany.js';
 import { noweZmiany } from './logika/zmiany.js';
 import { przeszukaj } from './logika/schowki.js';
+import { kierunekMyszy } from './logika/myszka.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { arenaDla, sprawdzArene } from './logika/areny.js';
@@ -355,7 +356,7 @@ function aktualizujGre(dt) {
   if (Online.tryb === 'podglad' && Online.sledzony) sledzKamera();
   if (zajety || Okna.otwarte() || R.idzie) return;
   if (zadania.length) return skrypt(async () => { while (zadania.length) await zadania.shift()(); });
-  const kier = Sterowanie.kierunek();
+  const kier = Sterowanie.kierunek() || zMyszki();
   if (Sterowanie.wez('start')) return skrypt(menuStart);
   if (Sterowanie.wez('leczenie') && umiejetnosc(G)) return skrypt(() => uzyjUmiejetnosci(G, port));   // L – MILUCH / CHRUMAS
   if (Sterowanie.wez('emo')) { if (Online.aktywny) Online.emotka('♥'); }
@@ -374,6 +375,13 @@ function aktualizujGre(dt) {
   if (Sterowanie.wez('a')) { Sterowanie.wyczysc(); return interakcja(); }
   Sterowanie.wez('b');
   if (kier) sprobujIsc(kier);
+}
+
+// Trzymany przycisk myszy → kierunek kroku. Klawiatura i pad mają pierwszeństwo.
+let kierMyszy = null;
+function zMyszki() {
+  const m = Sterowanie.mysz, p = m && scena.podKursorem(m.x, m.y);
+  return kierMyszy = p ? kierunekMyszy(G, p.dx, p.dy, kierMyszy) : null;
 }
 
 // regaty: zegar w dymku, meta = pole przy boi (albo na boi)
@@ -424,6 +432,7 @@ async function pomoc() {
   const u = umiejetnosc(G);
   await Okna.plansza(`<h1>POMOC – STEROWANIE</h1><ul class="pomoc">
     <li><b>STRZAŁKI</b> albo <b>W A S D</b> – chodzenie</li>
+    <li><b>MYSZKA</b> – trzymaj lewy przycisk, a postać idzie za kursorem; kółko – przybliżenie</li>
     <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A); przed szafą, kamieniem albo dziwnym drzewem – szukanie</li>
     <li><b>X</b>, <b>ESC</b> albo <b>BACKSPACE</b> – wstecz (przycisk B)</li>
     <li><b>ENTER</b> – menu START</li>
@@ -889,7 +898,7 @@ async function odbierzPrezent(p, od) {
 async function intro() {
   await Okna.mow('Wielka burza przeszła nad krainą. Rano wszystko lśniło od deszczu…');
   await Okna.mow('…a w KULFONOWIE zaczynała się nowa przygoda.');
-  await Okna.mow('Sterowanie: STRZAŁKI – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
+  await Okna.mow('Sterowanie: STRZAŁKI albo trzymana MYSZKA – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
 }
 
 function podajImie() {
@@ -1193,7 +1202,7 @@ function pasekOnline() {
 }
 
 // ---------------------------------------------------------------- start
-Sterowanie.podlacz();
+Sterowanie.podlacz(); Sterowanie.podlaczMysz($('ekran'));
 $('ekran').addEventListener('wheel', e => { e.preventDefault(); scena.przybliz(e.deltaY); }, { passive: false });
 $('wersja').textContent = 'wersja ' + WERSJA;
 requestAnimationFrame(petla);
