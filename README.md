@@ -85,7 +85,7 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 
 ## Etap 12 – nowe Kulfony i efekty walki (2.12)
 - **113 Kulfonów** (było 63): 50 nowych w tej samej strukturze – 5 linii z trzema formami (np. BZYCZEK → TRZMIELOT → ULOWIEC, SMOCZĄTKO → SMOKUN → SMOKOWŁADCA), 13 linii z dwiema formami i 9 Kulfonów bez ewolucji. Każda mapa z wysoką trawą ma 2–6 nowych gatunków, dopasowanych poziomem do krainy (`src/dane/kulfony-nowe.js`).
-- **Ewolucje widać od razu**: forma 2 jest o 20% większa, forma 3 o 40%, legendy o 45%. Formy 2 i 3 dostają ozdobę na głowie (rogi, koronę, płomień, kolce, czułki, liście, płetwę albo czub) – liczoną automatycznie z rysunku formy 1 (`ozdob()` w `src/dane/szablony.js`).
+- **Ewolucje widać od razu**: po ewolucji Kulfon zawsze wyraźnie rośnie (co najmniej o jedną czwartą). Wielkość każdego gatunku, od ŚWIETLIKA (0,5) po TYRANOKULFOSA (2,2), jest w `src/dane/wielkosci.js` i działa w walce, na mapie i na zdjęciach w KULFODEKSIE. Formy 2 i 3 dostają ozdobę na głowie (rogi, koronę, płomień, kolce, czułki, liście, płetwę albo czub) – liczoną automatycznie z rysunku formy 1 (`ozdob()` w `src/dane/szablony.js`).
 - **Efekty walki** (`src/grafika/efekty.js`): od wersji 2.19 każdy ruch ma własną animację (patrz „Animacje ataków”). Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
 - KULFODEKS liczy teraz 113. Kto już dostał ZŁOTE KULE za 63, może je zdobyć **jeszcze raz** za komplet 113 (profesor mówi o nowych Kulfonach).
 

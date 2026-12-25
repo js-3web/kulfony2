@@ -29,8 +29,11 @@ function zdjecie(id) {
   const g = GATUNKI[id], siatka = zbudujSiatke(g.szablon, g.paleta, id), m = new THREE.Mesh(siatka, a.material);
   if (g.duch) jakDuch(m);
   m.rotation.y = -0.38; m.updateMatrixWorld(); a.scena.add(m);
-  // kadr: cały Kulfon mieści się w kwadracie, bez względu na to, jak jest wysoki albo szeroki
-  const p = new THREE.Box3().setFromObject(m, true), s = p.getCenter(new THREE.Vector3()), w = p.getSize(new THREE.Vector3()), bok = Math.max(w.y * 1.04 + w.z * 0.12, w.x) * 1.06;
+  // kadr: cały Kulfon mieści się w kwadracie, bez względu na to, jak jest wysoki albo szeroki. Maluchy zajmują mniejszą część kadru
+  // (najmniejsze około 3/4, olbrzymy cały) i stoją na jego dolnym brzegu, więc w KULFODEKSIE widać, kto jest mały, a kto wielki.
+  const czesc = Math.min(1, 0.78 + 0.18 * Math.max(0, (g.skala || 1) - 0.5));
+  const p = new THREE.Box3().setFromObject(m, true), s = p.getCenter(new THREE.Vector3()), w = p.getSize(new THREE.Vector3()), ciasno = Math.max(w.y * 1.04 + w.z * 0.12, w.x) * 1.06, bok = ciasno / czesc;
+  s.y += (bok - ciasno) / 2;
   const d = bok / 2 / Math.tan(11 * Math.PI / 180) + w.z / 2; a.kamera.position.set(s.x, s.y + d * 0.24, s.z + d * 0.97); a.kamera.lookAt(s);
   a.r.render(a.scena, a.kamera); a.scena.remove(m);
   const c = document.createElement('canvas'); c.width = c.height = BOK; c.getContext('2d').drawImage(a.r.domElement, 0, 0);

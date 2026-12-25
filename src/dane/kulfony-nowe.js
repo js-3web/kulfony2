@@ -75,14 +75,14 @@ export const NOWE_GATUNKI_212 = {
   // Duch – boss, którego nie da się złapać, więc nie liczy się do KULFODEKSU (patrz ZLAPALNE w kulfony.js)
   pysiek: { duch: true, ...G(117, 'PYSIEK', 'MROK', [92, 56, 60, 58], 150, 3, 'swinka', ['#dce8ff', '#ffffff', '#a8c0f0'], [[1, 'pisk'], [1, 'cien'], [1, 'szron'], [1, 'upiorny_pisk']], 'Duch świnki morskiej. Straszył, bo od lat nikt nie przyniósł mu marchewki.') },
   // ---- 2.22: scena na DYMNYCH PUSTKOWIACH (src/logika/fabula-tyranokulfos.js) ----
-  // wielkosc = skala modelu (inne legendy mają 1.45); każda statystyka wyższa niż u wszystkich innych Kulfonów (pilnuje test)
-  tyranokulfos: { wielkosc: 1.85, ...G(118, 'TYRANOKULFOS', 'SMOK', [130, 130, 120, 118], 320, 3, 'tyran', ['#4f8f3c', '#f0e0a0', '#c42038', '#2c5c2a', '#ff8a1c'], [[1, 'ryk_tyrana'], [1, 'lawina'], [1, 'trzesienie'], [1, 'miazdzenie']], 'Król wszystkich Kulfonów. Od jego ryku spadają szyszki w całej krainie. Boi się tylko… porządnej ZABAWY.') },
+  // największy Kulfon w grze (wielkości: wielkosci.js); każda statystyka wyższa niż u wszystkich innych Kulfonów (pilnuje test)
+  tyranokulfos: { ...G(118, 'TYRANOKULFOS', 'SMOK', [130, 130, 120, 118], 320, 3, 'tyran', ['#4f8f3c', '#f0e0a0', '#c42038', '#2c5c2a', '#ff8a1c'], [[1, 'ryk_tyrana'], [1, 'lawina'], [1, 'trzesienie'], [1, 'miazdzenie']], 'Król wszystkich Kulfonów. Od jego ryku spadają szyszki w całej krainie. Boi się tylko… porządnej ZABAWY.') },
   // mamy: true – należy do mamy Ani: nie da się go spotkać ani złapać i nie liczy się do KULFODEKSU
-  logokulfon: { mamy: true, wielkosc: 1.75, ...G(119, 'LOGOKULFON', 'WRÓŻKA', [120, 110, 112, 96], 0, 3, 'malpa', ['#9a5a34', '#f6cfa4', '#ff5a88', '#6a3a20', '#ffd23a'], [[1, 'jezyk'], [1, 'dmuchanie'], [1, 'masowanie'], [1, 'zabawa']], 'Kulfon mamy Ani po MEGA EWOLUCJI. Uczy inne Kulfony kręcić językiem i dmuchać.') },
+  logokulfon: { mamy: true, ...G(119, 'LOGOKULFON', 'WRÓŻKA', [120, 110, 112, 96], 0, 3, 'malpa', ['#9a5a34', '#f6cfa4', '#ff5a88', '#6a3a20', '#ffd23a'], [[1, 'jezyk'], [1, 'dmuchanie'], [1, 'masowanie'], [1, 'zabawa']], 'Kulfon mamy Ani po MEGA EWOLUCJI. Uczy inne Kulfony kręcić językiem i dmuchać.') },
   // ---- 2.23: BABCIA JOLA i NERO na DRODZE ZWYCIĘZCÓW (src/logika/fabula-jola.js) ----
-  labrapiesel: { wielkosc: 1.35, ...G(120, 'LABRAPIESEŁ', 'NORMALNY', [100, 88, 82, 74], 190, 60, 'labrapiesel', ['#ffffff', '#e8e0d0', '#f07088', '#e0c89c'], [[1, 'szczek'], [1, 'ugryzienie'], [30, 'tupniecie'], [40, 'przytulas'], [48, 'hiperszarza']], 'Wielki, biały i puchaty jak chmura. Goni wszystko, co ma cztery łapy, a potem chce się przytulać.') },
+  labrapiesel: { ...G(120, 'LABRAPIESEŁ', 'NORMALNY', [100, 88, 82, 74], 190, 60, 'labrapiesel', ['#ffffff', '#e8e0d0', '#f07088', '#e0c89c'], [[1, 'szczek'], [1, 'ugryzienie'], [30, 'tupniecie'], [40, 'przytulas'], [48, 'hiperszarza']], 'Wielki, biały i puchaty jak chmura. Goni wszystko, co ma cztery łapy, a potem chce się przytulać.') },
   // pies: true – NERO to zwykły piesek babci Joli, a nie Kulfon. Jest w tej tabeli tylko dlatego, że staje na arenie; nie da się go spotkać, złapać ani dostać.
-  nero: { pies: true, wielkosc: 0.7, ...G(121, 'NERO', 'NORMALNY', [30, 12, 20, 95], 0, 3, 'nero', ['#484852', '#a0a0ac', '#e83038'], [[1, 'panika']], 'Mały czarny piesek babci Joli. Boi się wszystkiego, nawet własnego ogona.') }
+  nero: { pies: true, ...G(121, 'NERO', 'NORMALNY', [30, 12, 20, 95], 0, 3, 'nero', ['#484852', '#a0a0ac', '#e83038'], [[1, 'panika']], 'Mały czarny piesek babci Joli. Boi się wszystkiego, nawet własnego ogona.') }
 };
 
 // Ozdoby form 2 i 3 – gdy nie ma wpisu, ozdobę dobiera typ (kulfony.js)

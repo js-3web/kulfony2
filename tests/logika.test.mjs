@@ -775,11 +775,16 @@ test('Nowe Kulfony 2.12 (+ CHRUMAS 2.13, świnki 2.20, TYRANOKULFOS 2.22, LABRAP
   const linie = ids.filter(i => !cel.has(i)).map(dlugosc), ile = n => linie.filter(x => x === n).length;
   assert.deepEqual([ile(1), ile(2), ile(3)], [37, 30, 8]);
   for (const [id, g] of Object.entries(GATUNKI)) {
-    assert.equal(g.skala, g.wielkosc || (g.lap <= 3 ? 1.45 : { 1: 1, 2: 1.2, 3: 1.4 }[g.forma]), id);
+    assert.ok(g.skala >= 0.5 && g.skala <= 2.2, id + ': wielkość w rozsądnych granicach');
+    if (g.ewo) assert.ok(GATUNKI[g.ewo[1]].skala >= g.skala * 1.25, id + ': po ewolucji wyraźnie większy');
     const t = TPL[g.szablon]; assert.ok(t && t.length <= 16 && t.every(r => r.length === 16), id + ': szablon 16 szeroki');
     if (g.forma > 1) assert.notDeepEqual(t, TPL[g.szablonBazowy].map(r => r.padEnd(16, '.')), id + ': forma ' + g.forma + ' ma ozdobę');
     if (g.ewo) assert.ok(GATUNKI[g.ewo[1]].baza.reduce((a, b) => a + b) > g.baza.reduce((a, b) => a + b), id + ': po ewolucji silniejszy');
   }
+  // wielkości (wielkosci.js): każdy gatunek ma własną, bez literówek; legendy są większe od wszystkich innych, a TYRANOKULFOS największy
+  const { WIELKOSCI } = await import('../src/dane/wielkosci.js'); assert.deepEqual(Object.keys(WIELKOSCI).sort(), [...ids].sort());
+  const legendy = ['orros', 'drakokulfon', 'mamutonis', 'wielokulfonos', 'logokulfon', 'tyranokulfos'], zwykle = Math.max(...ids.filter(i => !legendy.includes(i)).map(i => GATUNKI[i].skala));
+  for (const l of legendy) assert.ok(GATUNKI[l].skala >= zwykle, l); assert.ok(ids.every(i => i === 'tyranokulfos' || GATUNKI[i].skala < GATUNKI.tyranokulfos.skala));
   // każda mapa z dzikimi Kulfonami ma nowe gatunki, a nowe są na właściwym poziomie krainy
   for (const [id, m] of Object.entries(MAPY)) if (m.spotkania) assert.ok(m.spotkania.lista.some(([g]) => GATUNKI[g].nr >= 64), id + ': brak nowych Kulfonów');
   for (const l of Object.values(NOWE_SPOTKANIA)) for (const [g, a, b, w] of l) assert.ok(GATUNKI[g] && a <= b && w > 0, g);

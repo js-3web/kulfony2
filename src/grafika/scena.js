@@ -24,6 +24,7 @@ export const JAKOSCI = {
   niska: { pr: 1, cien: 0, typ: THREE.PCFShadowMap, opis: 'NISKA' }
 };
 const KOLEJNOSC = ['wysoka', 'srednia', 'niska'];
+const naMapie = g => 0.72 * Math.min(2, g.skala || 1);   // wielkość Kulfona na mapie w polach (największe lekko przycięte, żeby nie zasłaniały gracza)
 
 export function stworzScene(canvas, { onJakosc } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -108,7 +109,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     for (const n of npcList) {
       const g = n.legenda && GATUNKI[n.legenda[0]];   // legenda: wielki Kulfon na mapie
       const r = n.rozmiar || 0.8;   // np. ogromny śpiący CHRUMAS ma 3.6 (4 razy więcej niż gracz)
-      const p = nowaPostac(g ? { gatunek: n.legenda[0], szablon: g.szablon, paleta: g.paleta, rozmiar: n.rozmiar || 1.6, cien: n.rozmiar ? n.rozmiar * 1.2 : 1 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: r, cien: r > 1 ? r * 1.1 : 1, duch: n.duch } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
+      const p = nowaPostac(g ? { gatunek: n.legenda[0], szablon: g.szablon, paleta: g.paleta, rozmiar: n.rozmiar || 1.2 * naMapie(g), cien: (n.rozmiar || 1.2 * naMapie(g)) * 1.2 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: r, cien: r > 1 ? r * 1.1 : 1, duch: n.duch } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
       if (n.spi) { p.zzz = chmurka('z z Z'); p.zzzY = (n.szablon ? r : 1) * 0.95 + 0.35; p.zzz.scale.multiplyScalar(Math.max(1, r * 0.45)); p.root.add(p.zzz); }   // chmurka „zzz” nad śpiącym
       postacie.set('npc:' + n.id, p);
     }
@@ -131,7 +132,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (id === kulfonId) return;
     const stary = postacie.get('kulfon'); if (stary) swiat.remove(stary.root);
     postacie.delete('kulfon'); kulfonId = id;
-    if (id) { const g = GATUNKI[id]; postacie.set('kulfon', nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: 0.72 * (g.skala || 1), kulfon: true, gatunek: id })); }
+    if (id) { const g = GATUNKI[id]; postacie.set('kulfon', nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: naMapie(g), cien: naMapie(g) * 1.3, kulfon: true, gatunek: id })); }
   }
 
   // Kamera w scence (2.22): patrzy na wskazane pole z podanej odległości; null = wraca do gracza
@@ -194,7 +195,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       if (kid !== w.kId) {
         if (w.k) swiat.remove(w.k.root);
         w.k = null; w.kId = kid;
-        if (kid && GATUNKI[kid]) { const g = GATUNKI[kid]; w.k = nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: 0.72 * (g.skala || 1), kulfon: true, gatunek: kid }); }
+        if (kid && GATUNKI[kid]) { const g = GATUNKI[kid]; w.k = nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: naMapie(g), cien: naMapie(g) * 1.3, kulfon: true, gatunek: kid }); }
       }
       ustawJedna(w.p, o);
       if (w.k) ustawJedna(w.k, o.kulfon);
@@ -264,7 +265,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     m.onBeforeRender = () => {}; kula.add(m);
   }
   kula.visible = false; arena.add(kula);
-  let tryb = 'swiat', W = null;
+  let tryb = 'swiat', W = null, oddalenie = null;
 
   function modelWalczacego(m, strona) {
     const g = GATUNKI[m.id], grp = new THREE.Group(), model = modelKulfona(g.szablon, g.paleta, 1.5 * (g.skala || 1), { gatunek: m.id, dokladnie: true });
@@ -291,7 +292,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const srodek = strona => { const o = walczacy[strona], m = o && o.userData.skala || 1; return (o ? o.position : stanowisko[strona]).clone().setY(0.08 + 0.7 * m); };
 
   async function polecenie(typ, d = {}) {
-    if (typ === 'start') { efekty.wyczysc(); W = d; tryb = 'walka'; ustawTloWalki(W); stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
+    if (typ === 'start') { efekty.wyczysc(); W = d; tryb = 'walka'; oddalenie = null; ustawTloWalki(W); stanowisko = W.dwa ? STAN2 : STAN1; for (const s of STRONY) if (walczacy[s]) { arena.remove(walczacy[s]); walczacy[s] = null; } if (W.dziki) { const e = podmienWalczacego('e'); e.scale.setScalar(1); } return czekaj(0.2); }
     if (typ === 'koniec') { tryb = 'swiat'; W = null; kula.visible = false; efekty.wyczysc(); return; }
     if (typ === 'wykrzyknik') {   // trener zauważył gracza: „!” nad głową
       const p = postacie.get(d.id); if (!p) return;
@@ -351,7 +352,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (typ === 'ewolucja') {
       for (const x of STRONY) if (walczacy[x]) walczacy[x].visible = false; kula.visible = false;
       const stary = podmienWalczacego('p', d.m); stary.position.set(0, 0.08, -0.5); stary.rotation.y = 0.2;
-      const g = GATUNKI[d.doId], nowy = new THREE.Group(); nowy.add(modelKulfona(g.szablon, g.paleta, 1.5, { gatunek: d.doId, dokladnie: true }), cienPod(2.2)); nowy.position.copy(stary.position); nowy.rotation.y = 0.2; nowy.visible = false; arena.add(nowy);
+      const g = GATUNKI[d.doId], nowy = new THREE.Group(); nowy.add(modelKulfona(g.szablon, g.paleta, 1.5 * (g.skala || 1), { gatunek: d.doId, dokladnie: true }), cienPod(2.2 * (g.skala || 1))); nowy.position.copy(stary.position); nowy.rotation.y = 0.2; nowy.visible = false; arena.add(nowy);
       nowy.userData.skala = g.skala || 1;
       // błyski coraz szybsze, stary i nowy na zmianę; dookoła słup światła i krążące iskry
       await efekty.ewolucja(stary.position.clone().setY(0.6), 2.8, k => { const szybko = Math.floor(k * k * 30) % 2 === 0; stary.visible = szybko; nowy.visible = !szybko; stary.rotation.y = nowy.rotation.y = 0.2 + k * k * 12; });
@@ -407,7 +408,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible) { const m = o.children[0], w = m.userData.skala || (m.userData.skala = m.scale.x), f = Math.sin(czas * 3 + STRONY.indexOf(s)); m.scale.set(w * (1 - f * 0.008), w * (1 + f * 0.018), w * (1 - f * 0.008)); } }   // oddech: Kulfon lekko rośnie i maleje, a łapy stoją na ziemi
       pogoda.walka(dt); efekty.klatka(dt); tlo.klatka(czas, dt);   // fale, płomienie, śnieg, ptaki
       const kk = efekty.kam;   // najazd kamery w ruchach popisowych (poza nimi same zera)
-      const wielki = STRONY.reduce((m, s) => walczacy[s] ? Math.max(m, walczacy[s].userData.skala) : m, 1.45) - 1.45;   // olbrzymy (TYRANOKULFOS): kamera staje dalej, żeby zmieściły się w kadrze
+      const prog = W && W.dwa ? 1.2 : 1.45, cofnij = STRONY.reduce((m, s) => walczacy[s] ? Math.max(m, walczacy[s].userData.skala) : m, prog) - prog;   // olbrzymy: kamera staje dalej, żeby zmieściły się w kadrze (2 na 2 wcześniej, bo jest ciaśniej)
+      const wielki = oddalenie = oddalenie === null ? cofnij : oddalenie + (cofnij - oddalenie) * Math.min(1, dt * 5);   // po zamianie Kulfona kamera przesuwa się płynnie
       aKam.position.set(0.2 + kk.x, 4.4 + kk.y + wielki * 2, 8.4 + kk.z + wielki * 6); aKam.lookAt(0.1 + kk.x * 0.8, 0.2 + kk.patrz + wielki * 1.3, -1.0);
       const w = efekty.wstrzas; if (w > 0) { aKam.position.x += Math.sin(czas * 61) * 0.14 * w; aKam.position.y += Math.cos(czas * 47) * 0.08 * w; }
       const n = tlo.nastroj;

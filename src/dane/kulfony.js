@@ -98,6 +98,7 @@ Object.assign(PRZEDMIOTY, LINA_I_TRZYMANE);
 // ---------------------------------------------------------------- nowe Kulfony (2.12)
 import { NOWE_GATUNKI_212, OZDOBY } from './kulfony-nowe.js';
 import { TPL, ozdob } from './szablony.js';
+import { WIELKOSCI } from './wielkosci.js';
 Object.assign(GATUNKI, NOWE_GATUNKI_212);
 
 // Która to forma (1 = podstawowa, 2 = po pierwszej ewolucji, 3 = po drugiej)?
@@ -111,7 +112,7 @@ export const SKALA_FORMY = { 1: 1, 2: 1.2, 3: 1.4 };
 for (const [id, g] of Object.entries(GATUNKI)) {
   let forma = 1, p = id; while (poprzednik[p]) { forma++; p = poprzednik[p]; }
   g.forma = forma;
-  g.skala = g.wielkosc || (g.lap <= 3 ? 1.45 : SKALA_FORMY[forma]);   // legendy (łatwość złapania 3) też są wielkie, a TYRANOKULFOS jeszcze większy
+  g.skala = WIELKOSCI[id] || (g.lap <= 3 ? 1.45 : SKALA_FORMY[forma]);   // własna wielkość każdego gatunku (wielkosci.js), a bez wpisu – według formy
   if (forma > 1) {
     const rodzaj = OZDOBY[id] || OZDOBA_TYPU[g.typ] || 'grzywa', klucz = g.szablon + '~' + rodzaj + forma + (jasnyAkcent(g.paleta[2]) ? 'b' : 'c');
     // kolor ozdoby: akcent palety, chyba że jest prawie biały (wtedy drugi kolor – biel ginie na niebie)
