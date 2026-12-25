@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>KULFONY 2 – Nowa wyprawa</title>
+<!-- Gra dodana do ekranu głównego telefonu otwiera się jak aplikacja: bez pasków przeglądarki, z własną ikoną. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikony/ikona-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KULFONY 2">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f2620">
 <meta name="description" content="KULFONY 2 – gra przygodowa w wokselach dla Franka i Tymka.">
 <link rel="stylesheet" href="styl.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23e03030'/%3E%3Crect x='1' y='8' width='14' height='7' fill='%23f8f8f8'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23282828'/%3E%3C/svg%3E">
@@ -45,12 +53,13 @@
     <div id="ui"></div>
     <div id="komunikat" hidden></div>
     <div id="ladowanie">Ładuję świat…<noscript> Ta gra potrzebuje JavaScriptu.</noscript></div>
-    <div id="dotyk">
-      <div class="krzyzak"><span></span><button data-k="up" aria-label="Góra">▲</button><span></span><button data-k="left" aria-label="Lewo">◀</button><span></span><button data-k="right" aria-label="Prawo">▶</button><span></span><button data-k="down" aria-label="Dół">▼</button><span></span></div>
-      <div class="przyciski"><button data-k="b" class="b" aria-label="B">B</button><button data-k="a" class="a" aria-label="A">A</button></div>
-      <button data-k="start" class="start" aria-label="Menu START">START</button>
-    </div>
   </div>
+  <div id="dotyk">
+    <div id="galka" aria-label="Kierunek"><i class="galka-kulka"></i></div>
+    <div class="przyciski"><button data-k="b" class="b" aria-label="B">B</button><button data-k="a" class="a" aria-label="A">A</button></div>
+    <button data-k="start" class="start" aria-label="Menu START">START</button>
+  </div>
+  <button id="pelny-ekran" type="button" hidden aria-label="Pełny ekran">⛶<span> PEŁNY EKRAN</span></button>
   <p class="pomoc"><kbd>strzałki</kbd> / trzymana <kbd>myszka</kbd> chodzenie · <kbd>spacja</kbd> rozmowa / A · <kbd>X</kbd> wróć / B · <kbd>Enter</kbd> menu START · <kbd>M</kbd> dźwięk · <kbd>F</kbd> licznik klatek · <kbd>Q</kbd> pomachaj (online) · <kbd>L</kbd> MILUCH / CHRUMAS leczy · kółko: przybliżenie</p>
 </div>
 <script>

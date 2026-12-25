@@ -141,18 +141,65 @@ canvas.portret { display: block; flex: none; }
 .plansza h1 { color: var(--akcent); font-size: 2em; margin: 0 0 10px; text-shadow: 3px 3px 0 #a04010; }
 .plansza p { max-width: 46em; margin: 6px 0; }
 
-/* sterowanie dotykowe – tylko na ekranach dotykowych */
+/* TELEFON I TABLET (2.25.0) – tylko ekrany dotykowe. Gra zajmuje cały ekran, bez ramki.
+   Poziomo: obraz na całym ekranie, gałka i przyciski leżą na nim w rogach, a okna mieszczą się między nimi (--lewo, --prawo).
+   Pionowo: jak w Game Boyu – obraz u góry, sterowanie pod spodem.
+   env(safe-area-inset-…) = miejsce zajęte przez wycięcie na kamerę i pasek systemowy telefonu. */
 #dotyk { display: none; }
+#pelny-ekran { position: absolute; z-index: 16; font: 700 14px var(--sans); color: #fff; background: #000a; border: 2px solid #fff8; border-radius: 10px; min-height: 40px; min-width: 40px; padding: 4px 10px; }
+.kroki { text-align: left; margin: 4px auto; padding-left: 1.6em; max-width: 40em; }
+.kroki li { margin: 3px 0; } .kroki b { color: #ffe9a0; }
 @media (pointer: coarse) {
-  #dotyk { display: block; }
-  .krzyzak { position: absolute; left: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); gap: 2px; z-index: 15; opacity: 0.85; }
-  .przyciski { position: absolute; right: 14px; bottom: 20px; display: flex; gap: 12px; z-index: 15; opacity: 0.85; }
-  #dotyk button { background: #0009; color: #fff; border: 2px solid #fff8; border-radius: 12px; font: 700 18px var(--sans); touch-action: none; }
-  .przyciski button { width: 62px; height: 62px; border-radius: 50%; }
-  .przyciski .a { background: #e03838cc; } .przyciski .b { background: #3050a0cc; }
-  #dotyk .start { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 14px; font-size: 13px; z-index: 15; }
-  #dotyk button.wcisniety { background: #fff6; }
-  .pomoc { display: none; }
+  :root { --galka: 136px; --brzeg-l: max(22px, calc(env(safe-area-inset-left, 0px) - 26px)); --brzeg-p: max(18px, calc(env(safe-area-inset-right, 0px) - 26px));
+    --gora: env(safe-area-inset-top, 0px); --dol: env(safe-area-inset-bottom, 0px); --lewo: 0px; --prawo: 0px; }
+  html, body { position: fixed; inset: 0; overscroll-behavior: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  input { user-select: text; -webkit-user-select: text; }
+  #obudowa { display: block; position: absolute; inset: 0; padding: 0; }
+  #okno-gry { position: absolute; inset: 0; width: auto; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
+  #obudowa > .pomoc { display: none; }
+  .menu-lista, .panel, .deks-siatka, .nowosci-lista { touch-action: pan-y; }
+  .menu-poz { padding-top: 9px; padding-bottom: 9px; }   /* łatwiej trafić palcem */
+
+  #dotyk { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+  #galka, #dotyk button { pointer-events: auto; touch-action: none; }
+  #galka { position: absolute; left: var(--brzeg-l); bottom: calc(16px + var(--dol)); width: var(--galka); height: var(--galka); border-radius: 50%; background: #0007; border: 3px solid #fff8; }
+  #galka::before { content: ""; position: absolute; inset: -16px; border-radius: 50%; }   /* dotyk tuż obok kółka też się liczy */
+  .galka-kulka { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; margin: -22% 0 0 -22%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cfd8d4 60%, #98a8a0); box-shadow: 0 3px 8px #0008; pointer-events: none; }
+  #galka.wcisniety { background: #000a; border-color: var(--akcent); }
+  .przyciski { position: absolute; right: var(--brzeg-p); bottom: calc(16px + var(--dol)); width: 134px; height: 122px; }
+  #dotyk button { background: #0009; color: #fff; border: 3px solid #fff8; font: 700 20px var(--sans); }
+  .przyciski button { position: absolute; border-radius: 50%; }
+  #dotyk .a { right: 0; top: 0; width: 74px; height: 74px; background: #e03838cc; }
+  #dotyk .b { left: 0; bottom: 0; width: 62px; height: 62px; background: #3050a0cc; }
+  #dotyk .start { position: absolute; right: calc(var(--brzeg-p) + 12px); bottom: calc(154px + var(--dol)); min-height: 40px; padding: 4px 16px; font-size: 14px; border-radius: 20px; }
+  #dotyk button.wcisniety { background: #fff9; }
+  #pelny-ekran { left: calc(var(--brzeg-l) + 6px); top: calc(10px + var(--gora)); }
+  body:has(#tytul[hidden]) #pelny-ekran span, body:has(#tytul[hidden]) #pelny-ekran.instrukcja { display: none; }   /* w grze mała ikonka; instrukcja dla iPhone'a tylko na ekranie tytułowym i w OPCJACH */
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  :root { --lewo: calc(var(--brzeg-l) + var(--galka) + 6px); --prawo: calc(var(--brzeg-p) + 140px); }
+  #ui, #hud-walki { left: var(--lewo); right: var(--prawo); top: var(--gora); bottom: calc(var(--dol) * 0.5); }
+  #tytul { left: var(--lewo); right: var(--prawo); top: 3%; }
+  #tytul .podtytul { display: none; }
+  .plansza { left: calc(-1 * var(--lewo)); right: calc(-1 * var(--prawo)); top: calc(-1 * var(--gora)); bottom: calc(var(--dol) * -0.5); padding: 8px calc(var(--prawo) + 8px) 8px calc(var(--lewo) + 8px) !important; }   /* tło na cały ekran, treść między gałką a przyciskami */
+  .panel { inset: 2% 0; }
+  .plansza:has(.kroki) { font-size: 13px; line-height: 1.35; } .plansza:has(.kroki) p { margin: 3px 0; } .plansza:has(.kroki) h1 { font-size: 1.5em; margin-bottom: 4px; }
+  #nazwa-mapy { left: var(--lewo); }
+  #online-pasek { left: var(--lewo); bottom: calc(6px + var(--dol) * 0.5); }
+  .menu.start { max-height: 94%; }
+  .menu.w-walce { padding-top: 4px; padding-bottom: 4px; } .menu.w-walce .menu-poz { padding-top: 6px; padding-bottom: 6px; }   /* niski ekran: menu walki nie może wejść na pasek PŻ */
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  :root { --panel: calc(198px + var(--dol)); }
+  #okno-gry { top: var(--gora); bottom: var(--panel); }
+  #obudowa { background: linear-gradient(var(--obudowa), var(--krawedz)); }
+  #galka { bottom: calc(28px + var(--dol)); } .przyciski { bottom: calc(26px + var(--dol)); }
+  #dotyk .start { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--dol)); }
+  #pelny-ekran { left: 50%; top: auto; transform: translateX(-50%); bottom: calc(150px + var(--dol)); white-space: nowrap; }   /* na panelu, żeby nie zasłaniał okien */
+  .menu { max-width: 92%; }
+  .menu.tytulowe, .menu.szerokie, .menu.kulfon-wybor { min-width: 80%; } .menu.w-walce { min-width: 62%; }
+  .panel { inset: 2%; }
+  .plansza { padding: 4%; }
 }
 @media (max-width: 700px) { .druzyna-lista { grid-template-columns: 1fr; } .hud-ramka { width: 44%; } }
 /* lista odznak (menu START → ODZNAKI) */
@@ -171,7 +218,7 @@ canvas.portret { display: block; flex: none; }
 .plansza.mapa h1 { font-size: 1.5em; margin: 0; }
 .plansza.mapa p { margin: 2px 0; }
 .plansza.mapa .gdzie { color: #ffe9a0; }
-.plansza.mapa .legenda { font-size: 0.75em; color: #a9c4b6; white-space: pre; }
+.plansza.mapa .legenda { font-size: 0.75em; color: #a9c4b6; white-space: pre-wrap; }
 .mapa-swiata { width: 100%; flex: 1; min-height: 0; max-height: 78vh; }
 .mapa-swiata .droga { stroke: #f0e6c0; stroke-width: 5; stroke-linecap: round; }
 .mapa-swiata .droga.nieznana { stroke: #6a8278; stroke-dasharray: 6 8; stroke-width: 3; }

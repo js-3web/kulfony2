@@ -28,6 +28,7 @@ import { ZMIANY } from './dane/zmiany.js';
 import { noweZmiany } from './logika/zmiany.js';
 import { przeszukaj } from './logika/schowki.js';
 import { kierunekMyszy, kierunekKliku } from './logika/myszka.js';
+import { krokNaUkos } from './logika/galka.js';
 import { uzyjLiny } from './logika/lina.js';
 import { trzyma } from './logika/trzymane.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
@@ -35,6 +36,7 @@ import { napraw, naprawKulfona } from './logika/stan.js';
 import { arenaDla, sprawdzArene } from './logika/areny.js';
 import { stworzScene, JAKOSCI } from './grafika/scena.js';
 import { Sterowanie } from './ui/sterowanie.js';
+import { PelnyEkran } from './ui/pelny-ekran.js';
 import * as Okna from './ui/okna.js';
 import { Dzwiek } from './dzwiek.js';
 import { miejsceMapy } from './logika/aranz.js';
@@ -93,7 +95,7 @@ function wczytajMape() {
   for (const n of m.npc) delete n.kierTeraz;
   odwiedz(G, G.mapa);   // MAPA ŚWIATA – zapamiętaj nowe miejsce
   scena.ustawMape(G.mapa, m.npc, G.flagi);
-  R.fx = G.x; R.fy = G.y; R.idzie = false;
+  R.fx = G.x; R.fy = G.y; R.idzie = false; R.ukos = null;
   const k = prowadzacy(G);
   R.kulfon = k ? { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false } : null;
   scena.ustawKulfona(kulfonZaGraczem(G)); scena.skokKamery(G.x, G.y);
@@ -273,7 +275,7 @@ function skrypt(fn) {
 
 // ---------------------------------------------------------------- chodzenie
 function sprobujIsc(kier) {
-  G.kier = kier;
+  G.kier = kier; R.ukos = null;
   const p = przejscie(G.mapa, G.x, G.y, kier);
   if (p) {
     if (p.wymaga && !G.flagi[p.wymaga] && !Online.bog) { skrypt(async () => { if (p.skrypt) await SKRYPTY[p.skrypt](G, port); else for (const t of p.bez) await Okna.mow(t); }); return; }
@@ -284,9 +286,20 @@ function sprobujIsc(kier) {
   const [dx, dy] = KIER[kier], nx = G.x + dx, ny = G.y + dy;
   const m = MAPY[G.mapa], wMapie = nx >= 0 && ny >= 0 && nx < m.w && ny < m.h;
   if (!(Online.bog ? wMapie : moznaWejsc(G.mapa, nx, ny, G))) { if (!R.bum) { Dzwiek.efekt('bum'); R.bum = 0.25; } return; }
+  zrobKrok(nx, ny);
+}
+function zrobKrok(nx, ny) {
   if (R.kulfon) { R.kulfon.kier = kierunekDo(R.kulfon.x, R.kulfon.y, G.x, G.y) || R.kulfon.kier; R.kulfon.x = G.x; R.kulfon.y = G.y; R.kulfon.idzie = true; }
   G.x = nx; G.y = ny; R.idzie = true;
   Online.krok(nx, ny);
+}
+// Gałka na telefonie wychylona na ukos: krok po przekątnej, a gdy się nie da – wzdłuż przeszkody.
+function sprobujUkos(kier, ukos) {
+  if (Online.bog) return sprobujIsc(kier);   // tata chodzi przez ściany – tam wystarczą cztery kierunki
+  const k = krokNaUkos(G, kier, ukos);
+  if (!k.ukos) return sprobujIsc(k.kier);
+  G.kier = kier; R.ukos = ukos;
+  zrobKrok(G.x + KIER[kier][0] + KIER[ukos][0], G.y + KIER[kier][1] + KIER[ukos][1]);
 }
 const kierunekDo = (x, y, tx, ty) => tx > x ? 'right' : tx < x ? 'left' : ty > y ? 'down' : ty < y ? 'up' : null;
 
@@ -365,7 +378,7 @@ function aktualizujGre(dt) {
   if (R.idzie) {
     const k = R.kulfon; if (k) k.idzie = !przesun(k, k.x, k.y, dt) && k.idzie;
     if (przesun(R, G.x, G.y, dt)) {
-      R.idzie = false; if (k) { k.fx = k.x; k.fy = k.y; k.idzie = false; }
+      R.idzie = false; R.ukos = null; if (k) { k.fx = k.x; k.fy = k.y; k.idzie = false; }
       if (!Online.bog && slizgaSie(G)) sprobujIsc(G.kier);   // lód: jedziemy dalej bez zatrzymania
       else poKroku();
     }
@@ -376,7 +389,8 @@ function aktualizujGre(dt) {
   if (zajety || Okna.otwarte() || R.idzie) return;
   if (zadania.length) return skrypt(async () => { while (zadania.length) await zadania.shift()(); });
   if (klikObok()) return interakcja();
-  const kier = Sterowanie.kierunek() || zMyszki();
+  const kier = Sterowanie.kierunek() || zMyszki(), ukos = Sterowanie.ukos(kier);
+  Sterowanie.wezKierunki();   // w świecie liczy się to, co trzymamy; stare wciśnięcia nie mogą potem przesunąć wyboru w menu
   if (Sterowanie.wez('start')) return skrypt(menuStart);
   if (Sterowanie.wez('leczenie') && umiejetnosc(G)) return skrypt(() => uzyjUmiejetnosci(G, port));   // L – MILUCH / CHRUMAS
   if (Sterowanie.wez('emo')) { if (Online.aktywny) Online.emotka('♥'); }
@@ -394,7 +408,7 @@ function aktualizujGre(dt) {
   }
   if (Sterowanie.wez('a')) { Sterowanie.wyczysc(); return interakcja(); }
   Sterowanie.wez('b');
-  if (kier) sprobujIsc(kier);
+  if (ukos) sprobujUkos(kier, ukos); else if (kier) sprobujIsc(kier);
 }
 
 // Trzymany przycisk myszy → kierunek kroku. Klawiatura i pad mają pierwszeństwo.
@@ -431,7 +445,7 @@ function pilnujWyscigu() {
 
 function stanDoRysowania() {
   const podglad = Online.tryb === 'podglad';
-  const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: nosiPeleryne(G) } };
+  const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, ukos: R.ukos, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: nosiPeleryne(G) } };
   if (R.kulfon && !podglad && !MAPY[G.mapa].morze) s.kulfon = { fx: R.kulfon.fx, fy: R.kulfon.fy, kier: R.kulfon.kier, idzie: R.kulfon.idzie, widoczny: !(R.kulfon.x === G.x && R.kulfon.y === G.y && !R.idzie) };
   for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y + (n.dy || 0), kier: n.kierTeraz || n.kier, ...(n.skrypt === 'sobowtor' ? { paleta: paletaGracza() } : {}), widoczny: npcWidoczny(n, G) };
   for (const [id, a] of Object.entries(R.aktorzy || {})) s['aktor:' + id] = a;
@@ -518,11 +532,12 @@ const POGODA_OPIS = () => 'POGODA I PORY DNIA: ' + (pogodaWlaczona ? 'WŁ.' : 'W
 async function opcje_() {
   for (;;) {
     const kol = ['wysoka', 'srednia', 'niska'];
-    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, 'CO NOWEGO?', POGODA_OPIS(), ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
-    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Lista zmian z ostatnich aktualizacji gry.', 'Deszcz, śnieg, zachód słońca i noc. Wyłączone = zawsze słoneczny dzień.', !konto ? '' : 'Wyloguj z gry online na tym komputerze.', ''][i] || '' });
+    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, 'CO NOWEGO?', POGODA_OPIS(), ...(PelnyEkran.potrzebny() ? ['PEŁNY EKRAN'] : []), ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
+    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => o[i] === 'PEŁNY EKRAN' ? 'Gra na całym ekranie, bez pasków przeglądarki.' : o[i] === 'WYLOGUJ' ? 'Wyloguj z gry online na tym urządzeniu.' : ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Lista zmian z ostatnich aktualizacji gry.', 'Deszcz, śnieg, zachód słońca i noc. Wyłączone = zawsze słoneczny dzień.'][i] || '' });
     if (c < 0 || o[c] === 'WRÓĆ') return;
     if (c === 5) { G.stroj = (G.stroj + 1) % STROJE.length; zapiszGre(true); Online.zmienionoWyglad(); continue; }
     if (o[c] === POGODA_OPIS()) { pogodaWlaczona = !pogodaWlaczona; mag.setItem('kulfony2_pogoda', pogodaWlaczona ? '1' : '0'); scena.pogoda.ustaw({ wlaczona: pogodaWlaczona }); continue; }
+    if (o[c] === 'PEŁNY EKRAN') { await pelnyEkran(); continue; }
     if (o[c] === 'CO NOWEGO?') { await Okna.coNowego(ZMIANY.slice(0, 3)); continue; }
     if (o[c] === 'WYLOGUJ') { zapiszGre(true); await new Promise(r => setTimeout(r, 1700)); await konto.wyloguj(); location.reload(); return; }
     if (c === 0) { const j = kol[(kol.indexOf(scena.jakosc) + 1) % 3]; scena.ustawJakosc(j, true); mag.setItem('kulfony2_jakosc', j); pokazFps(); }
@@ -531,6 +546,14 @@ async function opcje_() {
     if (c === 3) { pobierz(G.imie.toLowerCase() + '-kulfony2-zapis.json', doPliku(G)); await Okna.mow('Plik z zapisem jest w folderze Pobrane.'); }
     if (c === 4) { zapiszGre(true); await new Promise(r => setTimeout(r, konto ? 1700 : 0)); location.reload(); return; }
   }
+}
+// Android i iPad włączają pełny ekran od razu. Safari na iPhonie tego nie potrafi, więc pokazujemy, jak dodać grę do ekranu głównego.
+async function pelnyEkran() {
+  if (PelnyEkran.mozna() && await PelnyEkran.przelacz()) return;
+  await Okna.plansza(`<h1>GRA NA CAŁYM EKRANIE</h1><p>iPhone ukrywa paski przeglądarki tylko w grach dodanych do ekranu głównego. Poproś tatę albo mamę, to minuta:</p>
+    <ol class="kroki"><li>W Safari stuknij <b>Udostępnij</b> (kwadrat ze strzałką w górę). Nie widać go? Jest w menu strony <b>•••</b>.</li>
+    <li>Przewiń w dół i stuknij <b>Do ekranu głównego</b>.</li><li>Włącz <b>Otwórz jako aplikację www</b> i stuknij <b>Dodaj</b>.</li><li>Uruchamiaj grę nową ikoną.</li></ol>
+    <p>Za pierwszym razem trzeba się tam zalogować. Zapis GRY BEZ INTERNETU zostaje w Safari i nie przejdzie do ikony.</p><p class="mrug">naciśnij A</p>`);
 }
 function pobierz(nazwa, tekst) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([tekst], { type: 'application/json' })); a.download = nazwa; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
@@ -931,7 +954,8 @@ async function odbierzPrezent(p, od) {
 async function intro() {
   await Okna.mow('Wielka burza przeszła nad krainą. Rano wszystko lśniło od deszczu…');
   await Okna.mow('…a w KULFONOWIE zaczynała się nowa przygoda.');
-  await Okna.mow('Sterowanie: STRZAŁKI albo trzymana MYSZKA – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
+  if (matchMedia('(pointer: coarse)').matches) await Okna.mow('Sterowanie: KÓŁKO – chodzenie we wszystkie strony, A – rozmowa, B – wstecz, START – menu.');
+  else await Okna.mow('Sterowanie: STRZAŁKI albo trzymana MYSZKA – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
 }
 
 function podajImie() {
@@ -1235,7 +1259,9 @@ function pasekOnline() {
 }
 
 // ---------------------------------------------------------------- start
-Sterowanie.podlacz(); Sterowanie.podlaczMysz($('ekran'));
+let planszaEkranu = false;   // instrukcja dla iPhone'a jest już na ekranie
+Sterowanie.podlacz(); Sterowanie.podlaczMysz($('ekran')); Sterowanie.podlaczGalke($('galka'));
+PelnyEkran.podlacz($('pelny-ekran'), () => { if (!planszaEkranu) { planszaEkranu = true; pelnyEkran().finally(() => { planszaEkranu = false; }); } });
 $('ekran').addEventListener('wheel', e => { e.preventDefault(); scena.przybliz(e.deltaY); }, { passive: false });
 $('wersja').textContent = 'wersja ' + WERSJA;
 requestAnimationFrame(petla);
