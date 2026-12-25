@@ -44,6 +44,8 @@ function gracz(strona) {
       for (let i = 0; i < 12; i++) { const t = await strona.evaluate(() => (document.querySelector('.menu-poz.wybrana') || {}).textContent || ''); if (t.includes(tekst)) break; await strona.keyboard.press('ArrowDown'); await czekaj(120); }
       await strona.keyboard.press('Space'); await czekaj(500);
     },
+    // czeka na konkretne zdarzenie zamiast sztywnych kilku chwil – na wolnym komputerze test nie gubi kroków
+    async az(warunek, ms = 20000) { await strona.bringToFront(); for (let t = 0; t < ms; t += 200) { if (await strona.evaluate(warunek)) return true; await czekaj(200); } return false; },
     teleport: (m, x, y) => strona.evaluate(([m, x, y]) => window.KULFONY2.teleport(m, x, y), [m, x, y]),
     inni: async () => (await strona.bringToFront(), await strona.waitForTimeout(1200), strona.evaluate(() => window.KULFONY2.Online.lista().map(o => ({ id: o.id, imie: o.imie, rola: o.rola, mapa: o.mapa, x: o.x, y: o.y })))),
     async start(konto, ktora = 0) {
@@ -59,7 +61,7 @@ function gracz(strona) {
 
 console.log('KULFONY 2 – test gry online (3 karty)');
 const F = gracz(await kontekst.newPage()), T = gracz(await kontekst.newPage()), J = gracz(await kontekst.newPage());
-for (const g of [F, T, J]) await g.strona.addInitScript(() => { window.__testy = true; });
+for (const g of [F, T, J]) await g.strona.addInitScript(() => { window.__testy = true; localStorage.setItem('kulfony2_jakosc', 'niska'); });
 
 await F.start('franek');
 let s = await F.K(); ok(s && s.imie === 'FRANEK' && s.mapa === 'dom_gracza', 'FRANEK zaczyna nową grę online w domu');
@@ -135,7 +137,8 @@ await F.teleport('droga', 4, 7); await T.teleport('droga', 5, 7); await F.czekaj
 await F.strona.evaluate(() => { window.KULFONY2.G.kier = 'right'; });
 await F.strona.bringToFront(); await F.strona.keyboard.press('Space'); await F.czekaj(500);
 await F.opcja('ZAPROŚ'); await F.czekaj(1000);
-await T.strona.bringToFront(); await T.czekaj(800);
+await T.az(() => /zaprasza cię do drużyny/.test([...document.querySelectorAll('.dymek-tekst')].map(e => e.textContent).join(' ')));
+await T.az(() => !!document.querySelector('.menu-poz')); await T.czekaj(200);
 const pyt = await T.strona.evaluate(() => [...document.querySelectorAll('.dymek-tekst')].map(e => e.textContent).join(' '));
 ok(/zaprasza cię do drużyny/.test(pyt), 'TYMEK dostaje zaproszenie do drużyny');
 await T.strona.keyboard.press('Space'); await T.czekaj(1500);   // TAK
@@ -149,7 +152,7 @@ for (let proba = 0; proba < 3 && !(await F.strona.evaluate(() => window.KULFONY2
   await F.krok('right', 1); await F.czekaj(1500);
   for (let i = 0; i < 15 && !(await F.strona.evaluate(() => window.KULFONY2.scena === 'walka')); i++) { await F.strona.keyboard.press('Space'); await F.czekaj(400); }
 }
-await F.czekaj(2500); await T.strona.bringToFront(); await T.czekaj(1500);
+await F.czekaj(2500); await T.az(() => window.KULFONY2.scena === 'walka');
 const w2 = await F.strona.evaluate(() => window.KULFONY2.scena);
 const w2T = await T.strona.evaluate(() => window.KULFONY2.scena);
 ok(w2 === 'walka' && w2T === 'walka', 'walka 2 na 2: obaj bracia są na arenie (' + w2 + ', ' + w2T + ')');
@@ -170,15 +173,23 @@ ok(pdPo[0] > pdPrzed, 'Kulfon TYMKA dostał PD (' + pdPrzed + ' → ' + pdPo[0] 
 ok(await T.strona.evaluate(() => window.KULFONY2.scena === 'swiat') && await F.strona.evaluate(() => window.KULFONY2.scena === 'swiat'), 'po walce obaj wracają do świata');
 
 // ---- wymiana Kulfonów: FRANEK daje KICAJKA, TYMEK daje ZARUSIA ----
+await F.klikajA(); await T.klikajA();   // domknij rozmowy po walce
 await T.teleport('droga', 6, 7); await F.teleport('droga', 5, 7); await F.czekaj(2500);
+await F.az(() => window.KULFONY2.Online.lista().some(o => o.mapa === 'droga' && o.x === 6 && o.y === 7));   // FRANEK widzi już brata na nowym miejscu
 await F.strona.evaluate(() => { window.KULFONY2.G.kier = 'right'; });
-await F.strona.bringToFront(); await F.strona.keyboard.press('Space'); await F.czekaj(500);
+await F.strona.keyboard.press('Space'); await F.az(() => !!document.querySelector('.menu-poz'), 5000);
+await F.strona.screenshot({ path: path.join(ZRZUTY, '26-przed-wymiana.png') });
 await F.opcja('WYMIANA');
-await F.strona.keyboard.press('ArrowDown'); await F.czekaj(150); await F.strona.keyboard.press('Space'); await F.czekaj(1500);   // drugi Kulfon (KICAJEK)
-await T.strona.bringToFront(); await T.czekaj(800);
-await T.strona.keyboard.press('Space'); await T.czekaj(500);   // WYBIERZ, KOGO DASZ
+await F.az(() => /Którego Kulfona dajesz/.test(document.body.innerText)); await F.czekaj(300);   // bez tego strzałka ginęła i obaj dawali ŻARUSIA
+await F.strona.keyboard.press('ArrowDown'); await F.az(() => /KICAJEK/.test((document.querySelector('.wybrana, .wybrany') || {}).textContent || ''), 1500); await F.strona.keyboard.press('Space'); await F.czekaj(1500);   // drugi Kulfon (KICAJEK)
+await T.az(() => !!document.querySelector('.menu-poz')); await T.czekaj(300);
+const propozycja = await T.strona.evaluate(() => (document.body.innerText.match(/proponuje wymianę: [^?]*\?/) || ['BRAK'])[0]);
+await T.strona.screenshot({ path: path.join(ZRZUTY, '27-wymiana-tymek.png') });
+ok(/KICAJEK/.test(propozycja), 'TYMEK widzi propozycję: ' + propozycja);
+await T.strona.keyboard.press('Space'); await T.az(() => /Kogo dajesz za/.test(document.body.innerText)); await T.czekaj(300);   // WYBIERZ, KOGO DASZ
 await T.strona.keyboard.press('Space'); await T.czekaj(1500);  // pierwszy (ZARUŚ)
-await F.klikajA(); await T.klikajA();
+// wynik czytamy od razu: dalsze klikanie spacji otwierało menu brata drugi raz i odwracało wymianę
+await F.az(() => window.KULFONY2.G.druzyna.every(m => m.id === 'zarus')); await T.az(() => window.KULFONY2.G.druzyna.every(m => m.id === 'kicajek'));
 const dF = await F.strona.evaluate(() => window.KULFONY2.G.druzyna.map(m => m.id)), dT = await T.strona.evaluate(() => window.KULFONY2.G.druzyna.map(m => m.id));
 ok(dF.filter(x => x === 'zarus').length === 2 && !dF.includes('kicajek'), 'FRANEK po wymianie: ' + dF.join(', '));
 ok(dT.filter(x => x === 'kicajek').length === 2 && !dT.includes('zarus'), 'TYMEK po wymianie: ' + dT.join(', '));
