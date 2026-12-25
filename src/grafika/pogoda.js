@@ -108,7 +108,7 @@ export function stworzPogode(scena, { hemi, slonce }) {
     if (!dwor) {   // wnętrza i nawiedzone legowisko mają stałe światło
       hemi.color.set(upior ? '#a898e0' : '#fff6ea'); hemi.groundColor.set(upior ? '#4a4468' : '#9a8468'); hemi.intensity = upior ? 1.5 : 1.75;
       slonce.color.set(upior ? '#90a0f0' : '#ffe9c8'); slonce.intensity = upior ? 1.1 : 2.1; slonce.userData.kierunek = [-0.45, 0.95, 0.6];
-      bazaNieba.set(upior ? upior.niebo : mapa && mapa.wnetrze ? '#1a1410' : '#9fd8f0'); MATERIAL.szyba.emissiveIntensity = upior ? 0.8 : 0; n.promienie.value = 0; n.noc.value = upior ? 0.6 : 0.3;
+      bazaNieba.set(upior ? upior.niebo : mapa && mapa.wnetrze ? (mapa.niebo || '#1a1410') : '#9fd8f0'); MATERIAL.szyba.emissiveIntensity = upior ? 0.8 : 0; n.promienie.value = 0; n.noc.value = upior ? 0.6 : 0.3;
     } else {
       slonce.color.setRGB(...S.slonce, THREE.SRGBColorSpace); slonce.intensity = S.silaSlonca * (1 - 0.72 * sz); slonce.userData.kierunek = S.kierunek;
       hemi.color.setRGB(...S.niebo, THREE.SRGBColorSpace).lerp(kol.set('#c4d0da'), sz * 0.5 * (1 - S.noc)); hemi.groundColor.setRGB(...S.ziemia, THREE.SRGBColorSpace); hemi.intensity = S.silaNieba * (1 + 0.22 * sz * (1 - S.noc)) + blysk * 1.6;

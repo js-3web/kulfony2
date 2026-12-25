@@ -18,6 +18,7 @@ import { SKRYPTY_MILUCH } from './fabula-miluch.js';
 import { SKRYPTY_CHRUMASY } from './fabula-chrumasy.js';
 import { SKRYPTY_UPIORNE } from './fabula-upiorne.js';
 import { SKRYPTY_TYRAN } from './fabula-tyranokulfos.js';
+import { SKRYPTY_MIEJSC, dajNagrode } from './fabula-miejsca.js';
 import { SKRYPTY_JOLA } from './fabula-jola.js';
 import { GATUNKI, PRZEDMIOTY, ZLAPALNE } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
@@ -74,7 +75,9 @@ export async function walkaZTrenerem(G, n, port) {
 
 export async function otworzSkrzynie(G, s, port) {
   if (G.flagi[s.flaga]) return port.mow('Skrzynia jest pusta.');
+  if (s.wymaga && !G.flagi[s.wymaga]) return mowWszystko(port, s.bez);
   G.flagi[s.flaga] = 1;
+  if (s.nagroda) return dajNagrode(G, port, s.nagroda);   // ZŁOTA SKRZYNIA: KD i kilka przedmiotów naraz
   if (s.tekst) { await mowWszystko(port, s.tekst); port.zapisz(); return; }   // skrzynia z rzeczą do fabuły (np. miotła)
   dodaj(G, s.przedmiot, s.ile);
   await port.mow(G.imie + ' znajduje: ' + PRZEDMIOTY[s.przedmiot].nazwa + (s.ile > 1 ? ' ×' + s.ile : '') + '!');
@@ -251,5 +254,5 @@ export const TRENER_JACEK = {
   wygrana: ['WUJEK JACEK: Dobra walka! Wróć, jak twoje Kulfony urosną.']
 };
 
-Object.assign(SKRYPTY, SKRYPTY_ZARZECZA, SKRYPTY_CHRUMASY, SKRYPTY_MILUCH, SKRYPTY_UPIORNE, SKRYPTY_TYRAN, SKRYPTY_JOLA);
+Object.assign(SKRYPTY, SKRYPTY_ZARZECZA, SKRYPTY_CHRUMASY, SKRYPTY_MILUCH, SKRYPTY_UPIORNE, SKRYPTY_TYRAN, SKRYPTY_JOLA, SKRYPTY_MIEJSC);
 export { npcWidoczny };

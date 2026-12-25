@@ -145,8 +145,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     for (const [id, s] of Object.entries(stan)) {
       const p = postacie.get(id); if (!p) continue;
       ustawJedna(p, s);
-      if (id === 'gracz' && s.paleta && p.paletaKlucz !== s.paleta.join()) {   // wygląd gracza (kolor stroju, tata)
-        swiat.remove(p.root); const n = nowaPostac({ paleta: s.paleta }); n.paletaKlucz = s.paleta.join(); lodka(n); postacie.set('gracz', n); ustawJedna(n, s);
+      if (s.paleta && p.paletaKlucz !== s.paleta.join()) {   // wygląd gracza (kolor stroju, tata); tak samo ubiera się jego SOBOWTÓR
+        swiat.remove(p.root); const n = nowaPostac({ paleta: s.paleta }); n.paletaKlucz = s.paleta.join(); if (id === 'gracz') lodka(n); postacie.set(id, n); ustawJedna(n, s);
       }
       if (id === 'gracz') { const q = postacie.get('gracz'); if (s.peleryna && !q.pel) { peleryna(q); ustawJedna(q, s); } else if (!s.peleryna && q.pel) bezPeleryny(q); }
     }

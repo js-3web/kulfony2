@@ -5,6 +5,7 @@
 // Czysta logika – testowana w Node (tests/logika.test.mjs).
 // =====================================================================
 import { ODZNAKI, ileOdznak } from './fabula-zarzecze.js';
+import { MIEJSCA } from '../dane/mapy-miejsca.js';
 
 // [warunek spełniony?, podpowiedź gdy NIE, znaczniki do „naprawy” przez tatę] – w kolejności fabuły.
 // Naprawa (panel taty → NAPRAW POSTĘP): tata może oznaczyć bieżący krok jako zrobiony, gdy syn
@@ -59,6 +60,14 @@ const oTyranie = G => G.flagi.tyrano_spotkany && G.flagi.pokonany_klonowski && !
 
 // 2.23: przegrana walka o NERA – babcia Jola dalej czeka na pomoc
 const oNerze = G => G.flagi.jola_spotkana && !G.flagi.jola_nagroda ? ' BABCIA JOLA i NERO czekają na pomoc na początku DROGI ZWYCIĘZCÓW.' : '';
+
+// Miejsca z nagrodami (mapy-miejsca.js): najdalsze, obok którego gracz już przechodził, na które jest dość silny
+// i w którym nie otworzył jeszcze ZŁOTEJ SKRZYNI. Zwraca zdanie do CO DALEJ? albo null.
+export function skarbPoDrodze(G) {
+  const sila = Math.max(0, ...G.druzyna.map(m => m.lvl));
+  const m = MIEJSCA.filter(m => (G.odwiedzone || {})[m.przy] && !G.flagi[m.skarb] && sila >= m.poz - 2).pop();
+  return m ? 'A po drodze czeka SKARB! ' + m.gdzie + '. Dla Kulfonów od poziomu ' + m.poz + '.' : null;
+}
 
 export function coDalej(G) {
   const b = biezacyKrok(G); if (b) return b.tekst + oNerze(G) + oTyranie(G) + (G.flagi.kamilek && !G.flagi.pysiek_pokonany ? ' Możesz też sprawdzić, co straszy w legowisku przy SZLAKU NADMORSKIM.' : '');

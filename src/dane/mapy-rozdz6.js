@@ -20,9 +20,9 @@ export const MAPY_R6 = {
       'R........=.....,,,.R',
       'R..RR....=.........R',
       'R..RR....=====.....R',
-      'R............=..RR.R',
-      'R.LLLL.......=..RR.R',
-      'R.LLLL..,,,,.=.....R',
+      'R............=.BBB.R',
+      'R.LLLL.......=.BDB.R',
+      'R.LLLL..,,,,.====..R',
       'R.......,,,,.=.....R',
       'R.......,,,,.=..LL.R',
       'R..S....,,,,.=..LL.R',
@@ -38,6 +38,7 @@ export const MAPY_R6 = {
       'R.,,,,...=....LLL..R',
       'R........=....LLL..R',
       'RRRRRRRRR=RRRRRRRRRR'],
+    budynki: [{ x: 15, y: 8, w: 3, h: 2, dach: '#7a5448', rodzaj: 'jaskinia', ozdoba: '#f07820', drzwi: [16, 9], do: 'ognista1' }],   // miejsce z nagrodą (mapy-miejsca.js)
     przejscia: [
       { x: 9, y: 25, kier: 'down', do: 'srodmiescie', tx: 8, ty: 0 },
       { x: 9, y: 0, kier: 'up', do: 'wulkanowo', tx: 11, ty: 17 }],

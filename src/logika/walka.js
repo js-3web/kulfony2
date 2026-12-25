@@ -19,11 +19,14 @@ export const ozyw = (m, czesc) => { m.pz = Math.max(1, Math.floor(m.maxpz * czes
 const mnoznik = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);   // stopnie wzmocnienia −6…+6
 const NAZWA_STAT = { atk: 'ATAK', obr: 'OBRONA' };
 
+// Skąd wyskakuje dziki Kulfon. Strażnicy skarbów mają własny tekst (opt.skad).
+const skadWyskoczyl = m => m && m.morze ? ' wyskoczył z fal!' : m && m.wnetrze ? ' wyskoczył z ukrycia!' : ' wyskoczył z trawy!';
+
 export async function walka(G, opt, port) {
   if (!G.druzyna.some(m => m.pz > 0)) { await port.mow('Nie masz sprawnych Kulfonów – walka się nie zaczyna.'); return 'brak'; }
   const wrog = opt.dziki ? [opt.dziki] : opt.trener.druzyna.map(([id, l]) => stworzKulfona(id, l));
   const pi = G.druzyna.findIndex(m => m.pz > 0);
-  const W = { dziki: !!opt.dziki, legenda: !!opt.legenda, duch: !!opt.duch, nawiedzone: !!opt.dziki && !opt.duch && !!GATUNKI[opt.dziki.id].przysmak && nawiedzona(G.mapa, G.flagi || {}), trener: opt.trener || null, wrog, wi: 0, E: wrog[0], pi, P: G.druzyna[pi],
+  const W = { dziki: !!opt.dziki, skad: opt.skad, legenda: !!opt.legenda, duch: !!opt.duch, nawiedzone: !!opt.dziki && !opt.duch && !!GATUNKI[opt.dziki.id].przysmak && nawiedzona(G.mapa, G.flagi || {}), trener: opt.trener || null, wrog, wi: 0, E: wrog[0], pi, P: G.druzyna[pi],
     st: { p: { atk: 0, obr: 0 }, e: { atk: 0, obr: 0 } }, runda: 0, uczestnicy: new Set([pi]) };
   G.widziane[W.E.id] = 1;
   await port.anim('start', W);
@@ -45,7 +48,7 @@ async function petla(G, W, port, opt = {}) {
   else if (W.duch) await port.mow('UUUIIIIK! Duch ' + W.E.nazwa + ' leci prosto na ciebie!');
   else if (W.nawiedzone) await port.mow('Zaczarowany ' + W.E.nazwa + ' wypada z mgły i atakuje! Oczy świecą mu na fioletowo!');
   else if (W.legenda) await port.mow('Legendarny ' + W.E.nazwa + ' staje do walki!');
-  else if (W.dziki) await port.mow('Dziki ' + W.E.nazwa + (MAPY[G.mapa] && MAPY[G.mapa].morze ? ' wyskoczył z fal!' : ' wyskoczył z trawy!'));
+  else if (W.dziki) await port.mow('Dziki ' + W.E.nazwa + (W.skad || skadWyskoczyl(MAPY[G.mapa])));
   else {
     await port.mow(W.trener.imie + ' chce walczyć!');
     await port.anim('wyslij', { strona: 'e' });

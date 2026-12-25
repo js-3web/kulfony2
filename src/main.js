@@ -12,7 +12,7 @@ import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomp
 import { pojedynek, menuPojedynku, kopiaDruzyny } from './logika/pojedynek.js';
 import { RUCHY, czyPopisowy } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
-import { nawiedzona, ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
+import { nawiedzona, ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne, drugieLustro } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { kamilekWybiega } from './logika/fabula-upiorne.js';
 import { tyranWychodzi } from './logika/fabula-tyranokulfos.js';
@@ -22,7 +22,7 @@ import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
 import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzienTygodnia, walkaTaty, poziomGracza, TRUDNOSCI, opisZapisu } from './logika/rodzina.js';
 import { ustawWydarzenia, aktywne } from './logika/wydarzenia.js';
-import { coDalej, biezacyKrok } from './logika/podpowiedzi.js';
+import { coDalej, skarbPoDrodze, biezacyKrok } from './logika/podpowiedzi.js';
 import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
 import { ZMIANY } from './dane/zmiany.js';
 import { noweZmiany } from './logika/zmiany.js';
@@ -245,6 +245,7 @@ const port = {
     if (wynik === 'wygrana' && opt.flagi) for (const f of opt.flagi) G.flagi[f] = 1;
     return wynik;
   },
+  przenies: (mapa, x, y) => { Dzwiek.efekt('drzwi'); return przenies(mapa, x, y); },   // np. lustra w DOMU LUSTER
   wyglad() { Online.zmienionoWyglad(); },   // np. MILUCH na ramionach – inni gracze też go widzą
   async leczenie() { Dzwiek.graj('leczenie'); $('blysk').classList.add('leczenie'); await new Promise(r => setTimeout(r, 1500)); $('blysk').classList.remove('leczenie'); Dzwiek.graj(muzykaMapy()); },
   przenies: (mapa, x, y, kier) => przenies(mapa, x, y, kier),
@@ -316,6 +317,8 @@ function przesunAktorow(dt) {
 function poKroku() {
   if (Online.bog || zajety) return;   // tata w trybie boga: bez walk
   if (wiatrPorwie(G)) return skrypt(() => SKRYPTY.wiatrMilucha(G, port));   // 2.14: wiatr porywa MILUCHA Franka
+  const lustro = drugieLustro(G.mapa, G.x, G.y);
+  if (lustro) return skrypt(() => SKRYPTY.lustro(G, port, lustro));   // DOM LUSTER
   const t = trenerWidzi(G);
   if (t) {
     const n = t.npc;
@@ -342,10 +345,12 @@ function interakcja() {
   if (co.typ === 'tabliczka') return skrypt(() => tabliczka(G, co.tekst, port));
   if (co.typ === 'schowek') return skrypt(() => przeszukaj(G, co.schowek, co.kafel, port));
   if (co.kafel === 'v') return skrypt(() => SKRYPTY.dzwignia(G, port, co.x, co.y));
+  if (co.kafel === 'x') return skrypt(() => SKRYPTY.kopiec(G, port, co.x, co.y));
   if (co.kafel === 'j') return skrypt(() => SKRYPTY.pochodnia(G, port, co.x, co.y));
   const opisy = { C: 'Pęknięta skała. Gdyby tak mieć KILOF…', Y: 'Zboże jest wyższe od ciebie! Bez ODZNAKI KŁOSA nie przejdziesz.', Z: G.mapa === 'lab1' ? 'Laserowa bariera! Brzęczy groźnie. Może te przyciski pod ścianami coś zmienią?' : 'Zawał! Gruz zasypał korytarz. Może te dźwignie coś pomogą?',
     i: 'Gładki jak szkło LÓD. Kto na niego wejdzie, ten jedzie, aż się w coś nie stuknie!',
     L: 'LAWA! Bulgocze i syczy. Lepiej nie podchodzić bliżej.',
+    Q: 'Kryształ świeci od środka i cichutko dzwoni.', U: 'Schody prowadzą w górę.',
     o: 'Szklana kapsuła. W środku śpi sklonowany Kulfon… Brrr.', R: 'Lita skała.', b: 'Czerwona boja.', '~': 'Woda jest czyściutka. Coś w niej pluska...', r: 'Półka pełna książek o Kulfonach.', s: 'Szafa. Same ubrania.', l: 'Łóżko. Ale jeszcze nie pora spać!',
     q: G.mapa === 'dom_babci' ? 'Garnek pełen pierogów. Pachnie jagodami!' : 'Kuchenka. Ktoś tu gotował zupę.', w: 'Stół z narzędziami. Młotki, śrubki, gwoździe…', h: 'Maszyna lecząca. Tylko pielęgniarka umie ją obsługiwać.',
     B: 'Ściana domu. Drzwi są obok.', F: 'Płot.', K: 'Wielki kamień. Nic pod nim nie ma.', P: 'Kwiat w doniczce. Pod doniczką nic nie ma.', g: 'Grządki babci. Rośnie marchewka i koperek.' };
@@ -426,7 +431,7 @@ function stanDoRysowania() {
   const podglad = Online.tryb === 'podglad';
   const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: nosiPeleryne(G) } };
   if (R.kulfon && !podglad && !MAPY[G.mapa].morze) s.kulfon = { fx: R.kulfon.fx, fy: R.kulfon.fy, kier: R.kulfon.kier, idzie: R.kulfon.idzie, widoczny: !(R.kulfon.x === G.x && R.kulfon.y === G.y && !R.idzie) };
-  for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y + (n.dy || 0), kier: n.kierTeraz || n.kier, widoczny: npcWidoczny(n, G) };
+  for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y + (n.dy || 0), kier: n.kierTeraz || n.kier, ...(n.skrypt === 'sobowtor' ? { paleta: paletaGracza() } : {}), widoczny: npcWidoczny(n, G) };
   for (const [id, a] of Object.entries(R.aktorzy || {})) s['aktor:' + id] = a;
   return s;
 }
@@ -497,7 +502,7 @@ async function menuStart() {
       ? `<li class="ma">★ ${o.nazwa} <small>${o.lider}, ${o.miasto}</small></li>` : `<li>☆ ??? <small>${o.miasto}</small></li>`).join('')}</ul><p class="mrug">naciśnij A</p>`);
     if (co === 'GRACZE') await listaGraczy();
     if (co === 'OBOWIĄZKI') await ekranObowiazkow();
-    if (co === 'CO DALEJ?') await Okna.mow(coDalej(G));
+    if (co === 'CO DALEJ?') { await Okna.mow(coDalej(G)); const skarb = skarbPoDrodze(G); if (skarb) await Okna.mow(skarb); }
     if (co === 'SALA SŁAWY') await salaSlawy();
     if (co === 'POMOC') await pomoc();
     if (co === 'CZAT') await ekranCzatu();

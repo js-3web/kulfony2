@@ -33,6 +33,10 @@ const KLOCEK = (() => {   // 8 narożników × 3 ściany = 24 wierzchołki; ści
   for (let os = 0; os < 3; os++) {
     const [p, q] = [0, 1, 2].filter(o => o !== os), bit = o => 1 << o;
     for (const s of [0, bit(os)]) { const r = [0, bit(p), bit(p) | bit(q), bit(q)].map(k => id(k | s, os)); dodaj(r[0], r[1], r[2]); dodaj(r[0], r[2], r[3]); }   // ściana
+  }
+  // Najpierw wszystkie 6 ścian (36 numerów), dopiero potem krawędzie: prosty klocek bierze tylko te pierwsze 36
+  for (let os = 0; os < 3; os++) {
+    const [p, q] = [0, 1, 2].filter(o => o !== os), bit = o => 1 << o;
     for (const s of [0, bit(p), bit(q), bit(p) | bit(q)]) {   // krawędź wzdłuż osi os
       const a = id(s, p), b = id(s | bit(os), p), c = id(s | bit(os), q), d = id(s, q); dodaj(a, b, c); dodaj(a, c, d);
     }

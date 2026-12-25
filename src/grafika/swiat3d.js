@@ -31,7 +31,7 @@ export function zbudujMape(m, flagi = {}, { oszczednie = false } = {}) {
   TER = nawiedzona(m.id, flagi) ? 'upiorny' : m.teren; WESOLO = !!m.nawiedzona && TER !== 'upiorny';
   const g = new THREE.Group(), B = bryly(), D = bryly(), W = bryly(); let teren = null;
   LW = bryly(); SZ = bryly(); LAMPY = []; OSZCZEDNIE = oszczednie;
-  if (m.wnetrze) wnetrze(m, B, D);
+  if (m.wnetrze) wnetrze(m, B, D, W);
   else {
     teren = zbudujTeren(m, (x, y) => kafelZ(m, x, y), { teren: TER || 'trawa', miasto: miasto(m), sciezkaWTrawie: (x, y) => przezTrawe(m, x, y) });
     Y0 = teren.wysokosc; g.add(teren.ziemia); if (teren.tafla) g.add(teren.tafla);
@@ -112,13 +112,64 @@ function kwiat(D, W, x, y, i) {
   for (let q = 0; q < 5; q++) { const t = q * 1.2566 + i; D.kula(a + Math.cos(t) * 0.052, h, b + Math.sin(t) * 0.052 + 0.02, 0.042, 0.022, 0.042, k, { detal: 0, wiatr: w, cien: 0.1 }); }
   D.kula(a, h + 0.018, b + 0.02, 0.032, 0.026, 0.032, k === '#ffd83c' ? '#e08020' : '#ffc830', { detal: 0, wiatr: w });
 }
-function kepka(W, x, y, ile, wys, rozrzut, dol, gora, ziarno = 0) {
+function kepka(W, x, y, ile, wys, rozrzut, dol, gora, ziarno = 0) {   // 17.3: bez tego na polach z x = y źdźbła stałyby w jednej linii
   for (let i = 0; i < ile; i++) {
-    const a = x + (losowo(x + ziarno, y, i) - 0.5) * rozrzut, b = y + (losowo(y, x + ziarno, i) - 0.5) * rozrzut, q = losowo(x, y, i + 3);
+    const a = x + (losowo(x + ziarno, y, i) - 0.5) * rozrzut, b = y + (losowo(y + 17.3, x + ziarno, i) - 0.5) * rozrzut, q = losowo(x, y, i + 3);
     W.zdzblo(a, Y0(a, b) - 0.02, b, wys * (0.65 + q * 0.6), 0.05 + q * 0.035, q * 6.3, 0.06 + q * 0.14, dol, gora);
   }
 }
 const deski = (B, x, y, wzdluzX, kolor) => { for (let i = 0; i < 4; i++) { const p = -0.375 + i * 0.25, q = szum(x * 4 + i, y); if (wzdluzX) B.add(x + p, 0.0 + q * 0.015, y, 0.23, 0.1, 1.04, odcien(kolor, q, 0.14), { r: 0.03 }); else B.add(x, 0.0 + q * 0.015, y + p, 1.04, 0.1, 0.23, odcien(kolor, q, 0.14), { r: 0.03 }); } };
+
+// ---------------------------------------------------------------- MIEJSCA Z NAGRODAMI (mapy-miejsca.js)
+// Jaśniej lub ciemniej przez mnożenie: odcien() dodaje i odejmuje, więc z ciemnych kolorów robi czerń
+const jasnosc = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+function palma(B, D, x, y, daleko) {   // wygięty pień z pierścieni, liście z trzech zwisających kawałków, orzechy kokosowe
+  const r = szum(x, y), r2 = szum(y + 7, x + 3), k = (r - 0.5) * 0.36, h0 = Y0(x, y);
+  for (let i = 0; i < 5; i++) B.walec(x + k * i * i * 0.1, h0 + i * 0.34, y, 0.37, 0.13 - i * 0.008, 0.105 - i * 0.008, i % 2 ? '#8e6638' : '#a67c48', { boki: daleko ? 6 : 10, denko: false });
+  const tx = x + k * 1.9, ty = h0 + 1.72;
+  for (let i = 0; i < 7; i++) {
+    const t = i * 0.8976 + r * 6, c = Math.cos(t), s = Math.sin(t), z = odcien('#2f9440', losowo(x, y, i), 0.12);
+    for (const [d, h, a, b] of daleko ? [[0.42, 0, 0.36, 0.14]] : [[0.2, 0.06, 0.2, 0.1], [0.46, 0.02, 0.2, 0.12], [0.7, -0.14, 0.17, 0.09]]) B.kula(tx + c * d, ty + h, y + s * d, a * Math.abs(c) + b * Math.abs(s), 0.055, a * Math.abs(s) + b * Math.abs(c), z, { gora: '#8ad450', detal: 1, wiatr: 0.7 });
+  }
+  if (!daleko && r2 > 0.35) for (const [a, b] of [[0.11, 0.1], [-0.1, 0.12], [0.01, 0.16]]) B.kula(tx + a, ty - 0.08, y + b, 0.085, 0.09, 0.085, '#6a4426', { gora: '#96683c', detal: 1 });
+}
+function kopiec(B, D, x, y, pusty) {   // usypany piasek z czerwonym krzyżykiem; rozkopany = dołek
+  if (pusty) {
+    D.kula(x, 0.0, y, 0.34, 0.05, 0.28, '#7a5a30', { detal: 1 }); for (const [a, b, q] of [[-0.36, 0, 0.17], [0.36, 0.05, 0.16], [0, -0.3, 0.18], [0.1, 0.33, 0.14]]) B.kula(x + a, 0.04, y + b, q, 0.12, q * 0.85, '#d8b870', { gora: '#f4e0a0', detal: 1, guzy: 0.08, f: a * 9 });
+    return;
+  }
+  B.kula(x, 0.02, y, 0.48, 0.3, 0.44, '#cfa85c', { gora: '#f2dc9c', guzy: 0.05, f: x });
+  for (const s of [-1, 1]) D.add(x, 0.33, y + 0.02, 0.56, 0.05, 0.12, '#e02c2c', { ry: s * 0.75, r: 0.02 });
+}
+function krysztal(B, x, y, r, kolor) {
+  B.kula(x, 0.08, y, 0.46, 0.18, 0.4, '#5a5668', { gora: '#807c94', guzy: 0.1, f: r * 9, detal: 1 });
+  for (const [a, b, w, h] of [[0, 0, 0.16, 0.95 + r * 0.3], [-0.24, 0.08, 0.11, 0.6], [0.24, 0.12, 0.11, 0.5 + r * 0.2], [0.1, -0.2, 0.1, 0.7]]) {   // sześciokątne słupki ze szpicem
+    LW.walec(x + a, 0.1, y + b, h, w, w * 0.85, jasnosc(kolor, 0.55), { boki: 6, gora: kolor, denko: false }); LW.walec(x + a, 0.1 + h, y + b, w * 1.3, w * 0.85, 0, kolor, { boki: 6, gora: '#ffffff', denko: false });
+  }
+}
+// Lustro stoi przy ścianie: w górnym rzędzie pokoju z tyłu pola, w dolnym z boku (żeby nie zasłaniało gracza).
+// Oba lustra jednej pary mają ten sam kolor, więc można się nauczyć drogi.
+const KOLORY_LUSTER = ['#58c8f0', '#f078b8', '#78e078', '#f0d048', '#b088f0', '#f09048', '#50e0c8', '#f06868', '#88a8f8', '#c8e858'];
+function krysztalik(x, y, z, kolor) { for (const [a, h] of [[0, 0.2], [0.09, 0.13], [-0.08, 0.12]]) LW.walec(x + a, y, z, h, 0.045, 0, kolor, { boki: 6, gora: '#ffffff', denko: false }); }
+function lustro(m, B, D, x, y) {
+  const i = m.lustra.findIndex(l => l.includes(x + ',' + y)), zepsute = m.lustra[i][0] === m.lustra[i][1], kolor = zepsute ? '#9098a0' : KOLORY_LUSTER[i % KOLORY_LUSTER.length];
+  D.add(x, 0.012, y, 0.82, 0.03, 0.82, kolor, { r: 0.01 });   // dywanik w kolorze lustra
+  const tyl = m.kafle[y - 1][x] === '#', s = m.kafle[y][x - 1] === '#' ? -1 : 1;
+  // P: a = wzdłuż ściany, g = odległość od ściany; ten sam opis dla lustra z tyłu i z boku
+  const P = (S, a, h, g, w, wys, gl, k, o) => tyl ? S.add(x + a, h, y - 0.42 + g, w, wys, gl, k, o) : S.add(x + s * (0.42 - g), h, y + a, gl, wys, w, k, o);
+  P(B, 0, 0.75, 0, 0.92, 1.5, 0.12, '#d8a830', { r: 0.05, gora: '#ffe080' }); P(LW, 0, 0.75, 0.05, 0.72, 1.26, 0.05, jasnosc(kolor, 0.8), { r: 0.02, gora: kolor });
+  P(LW, -0.14, 0.95, 0.085, 0.07, 0.5, 0.01, '#ffffff', { r: 0.004 }); P(LW, 0.0, 1.05, 0.085, 0.04, 0.3, 0.01, '#ffffff', { r: 0.004 });
+  if (tyl) B.kula(x, 1.55, y - 0.42, 0.12, 0.1, 0.08, '#e8b838', { gora: '#fff0a0', detal: 1 });
+}
+// ZŁOTA SKRZYNIA świeci, dopóki jest pełna; zwykła jest drewniana. Otwarta ma odchylone wieko i ciemny środek.
+function skrzyniaWnetrza(m, B, D, x, y) {
+  const s = m.skrzynie[x + ',' + y] || {}, pusta = !!F[s.flaga], zl = !!s.zlota, w = zl ? 0.84 : 0.72, [skrz, wieko, jasne, okucie] = zl ? ['#d89c20', '#f0bc38', '#fff0a0', '#fff4c0'] : ['#b0702e', '#8a5424', '#b87c3c', '#e0b040'];
+  B.add(x, 0.23, y, w, 0.46, 0.54, skrz, { r: 0.05 });
+  if (pusta) { B.add(x, 0.68, y - 0.3, w + 0.04, 0.44, 0.14, wieko, { r: 0.06, gora: jasne, rx: -0.2 }); D.add(x, 0.465, y, w - 0.14, 0.03, 0.4, '#30200c'); }
+  else { B.add(x, 0.52, y, w + 0.05, 0.22, 0.6, wieko, { r: 0.1, gora: jasne }); D.add(x, 0.4, y + 0.3, 0.16, 0.2, 0.06, okucie, { r: 0.03 }); }
+  for (const a of [-0.29, 0.29]) B.add(x + a, pusta ? 0.24 : 0.33, y, 0.09, pusta ? 0.49 : 0.62, pusta ? 0.57 : 0.63, okucie, { r: 0.03 });
+  if (zl && !pusta) for (const [a, h, b] of [[-0.45, 0.8, 0.2], [0.42, 0.95, 0.1], [0, 1.1, 0], [-0.2, 0.95, -0.2]]) { LW.add(x + a, h, y + b, 0.16, 0.035, 0.03, '#ffe860'); LW.add(x + a, h, y + b, 0.035, 0.16, 0.03, '#fff4b0'); }   // iskierki
+}
 
 // ---------------------------------------------------------------- świat na dworze, pole po polu
 function dwor(m, B, D, W) {
@@ -175,7 +226,9 @@ function dwor(m, B, D, W) {
     if (upior) upiorneOzdoby(ch, x, y, r, r2, daleko ? D : B, D, daleko);
     if ((ch === 'f' && !upior) || (WESOLO && ch === '.' && r2 > 0.55)) for (let i = 0; i < 6; i++) kwiat(D, W, x, y, i);
     if (ch === 'T' && upior) continue;   // narysowane w upiorneOzdoby
+    if (ch === 'x') kopiec(B, D, x, y, F['kopiec_' + x + '_' + y]);
     if (ch === 'T' && schowek) dziwneDrzewo(schowek, B, D, x, y);
+    else if (ch === 'T' && m.drzewa === 'palmy' && !DROGA.has(kafelZ(m, x, y - 1))) palma(daleko ? D : B, D, x, y, daleko);
     else if (ch === 'T' && DROGA.has(kafelZ(m, x, y - 1))) krzak(B, x, y);   // drzewo tuż pod drogą zasłaniałoby gracza – rośnie tam krzak
     else if (ch === 'T') drzewo(daleko ? D : B, x, y, daleko);
     if (ch === 'j') {   // kamienna pochodnia; po zapaleniu – płomień
@@ -224,6 +277,8 @@ function budynek(b, B, D) {
     nowokulf: '#58606c', liga: '#f0e8f8', kuznia: '#5a4c44', lodowisko: '#d8e8f4', arena: '#b8a890', galeria: '#f0e0e8', wiezowiec: '#c8d0d8', fabryka: '#a06850', magazyn: '#8a9098' }[b.rodzaj] || '#f0e8d0';
   if (MIASTO.includes(b.rodzaj)) return miejski(b, B, D, cx, cz, fz, sciana);
   if (b.rodzaj === 'jaskinia') return jaskinia(b, B, D, cx, cz, fz);
+  if (b.rodzaj === 'wieza') return wieza(b, B, D, cx, cz, fz);
+  if (b.rodzaj === 'lustra') return domLuster(b, B, D, cx, cz, fz);
   const okno = (x, z, bok) => {   // rama, szyba (wieczorem świeci), szprosy i parapet z kwiatami
     const P = (a, y, g, w, h, d, k, B2 = D) => bok ? B2.add(x + bok * g, y, z - a * bok, d, h, w, k, { r: 0.025 }) : B2.add(x + a, y, z + g, w, h, d, k, { r: 0.025 });
     P(0, 0.92, 0.02, 0.62, 0.58, 0.07, '#fbf6ea'); P(0, 0.92, 0.055, 0.48, 0.44, 0.03, '#78b4dc', SZ); P(0, 0.92, 0.075, 0.035, 0.46, 0.02, '#fbf6ea'); P(0, 0.94, 0.075, 0.5, 0.035, 0.02, '#fbf6ea');
@@ -305,9 +360,40 @@ function miejski(b, B, D, cx, cz, fz, sciana) {
   if (b.rodzaj === 'wiezowiec') B.add(cx, H + 0.4, cz, 1.0, 0.6, 1.0, '#909aa4');   // maszynownia windy
 }
 
-function jaskinia(b, B, D, cx, cz, fz) {   // skalny pagórek z czarnym otworem i czapą śniegu (bez ścian domu)
-  B.kula(cx, 0.6, cz - 0.1, b.w * 0.56, 2.1, b.h * 0.56, '#7e7e8a', { gora: '#f4f8fc', guzy: 0.09, f: cx, detal: 3 }); for (const s of [-1, 1]) B.kula(cx + s * b.w * 0.42, 0.35, fz - 0.1, 0.6, 0.65, 0.5, '#8a8a94', { gora: '#c8d0dc', guzy: 0.12, f: s });
+function jaskinia(b, B, D, cx, cz, fz) {   // skalny pagórek z czarnym otworem (bez ścian domu)
+  // b.ozdoba (miejsca z nagrodami): kolor skały z b.dach i świecące kryształy przy wejściu zamiast czapy śniegu
+  const [skalny, szczyt, bok] = b.ozdoba ? [b.dach, jasnosc(b.dach, 1.7), jasnosc(b.dach, 1.35)] : ['#7e7e8a', '#f4f8fc', '#c8d0dc'];
+  B.kula(cx, 0.6, cz - 0.1, b.w * 0.56, 2.1, b.h * 0.56, skalny, { gora: szczyt, guzy: 0.09, f: cx, detal: 3 }); for (const s of [-1, 1]) B.kula(cx + s * b.w * 0.42, 0.35, fz - 0.1, 0.6, 0.65, 0.5, b.ozdoba ? skalny : '#8a8a94', { gora: bok, guzy: 0.12, f: s });
   const dx = b.drzwi[0]; D.add(dx, 0.5, fz + 0.1, 0.9, 1.05, 0.12, '#101418', { r: 0.05 }); B.add(dx, 1.08, fz + 0.14, 1.2, 0.2, 0.2, '#9a9aa6'); for (const s of [-1, 1]) B.add(dx + s * 0.54, 0.5, fz + 0.12, 0.2, 1.1, 0.2, '#9a9aa6');
+  if (b.ozdoba) { for (const [a, h, w] of [[-0.8, 0.75, 0.11], [0.8, 0.6, 0.11], [-1.0, 0.42, 0.09], [0.98, 0.85, 0.09]]) { LW.walec(dx + a, 0, fz + 0.3, h, w, w * 0.8, jasnosc(b.ozdoba, 0.6), { boki: 6, gora: b.ozdoba, denko: false }); LW.walec(dx + a, h, fz + 0.3, w * 1.3, w * 0.8, 0, b.ozdoba, { boki: 6, gora: '#ffffff', denko: false }); } LAMPY.push({ x: dx, y: 0.7, z: fz + 0.35, mala: true, kolor: b.ozdoba }); }
+}
+
+function wieza(b, B, D, cx, cz, fz) {   // WIEŻA WICHRÓW: okrągła, zwężana, z oknami, blankami i niebieskim proporcem
+  const H = 4.6, R = 1.12, k = '#aeb9cd', w = 24;
+  B.add(cx, 0.22, cz, b.w - 0.1, 0.5, b.h, '#8a94a8', { r: 0.12, gora: '#a4aec0' });
+  for (let i = 0; i < 6; i++) { const r = R - i * 0.055; B.walec(cx, 0.3 + i * 0.72, cz, 0.74, r, r - 0.05, odcien(k, i / 6, 0.05), { boki: w, denko: false }); B.walec(cx, 0.98 + i * 0.72, cz, 0.08, r - 0.01, r - 0.01, '#8f9bb2', { boki: w }); }
+  B.walec(cx, H - 0.02, cz, 0.28, 0.92, 1.12, '#8f9bb2', { boki: w }); B.walec(cx, H + 0.2, cz, 0.06, 1.12, 1.12, '#a4aec0', { boki: w });
+  for (let i = 0; i < 10; i++) { const t = i * Math.PI / 5; B.add(cx + Math.cos(t) * 0.98, H + 0.42, cz + Math.sin(t) * 0.98, 0.3, 0.4, 0.22, '#9aa6bd', { r: 0.06, ry: -t + Math.PI / 2 }); }
+  B.walec(cx, H + 0.2, cz, 2.0, 0.05, 0.035, '#5a4a3a', { boki: 8 }); LW.kula(cx, H + 2.24, cz, 0.08, 0.08, 0.08, '#ffe060', { detal: 1 });
+  for (let i = 0; i < 4; i++) B.add(cx + 0.18 + i * 0.27, H + 1.9 + Math.sin(i * 1.4) * 0.05, cz + Math.sin(i * 1.7) * 0.06, 0.3, 0.52 - i * 0.1, 0.05, odcien(b.dach, i % 2, 0.12), { r: 0.02, wiatr: 0.3 + i * 0.3 });
+  for (const [a, h] of [[-0.42, 1.9], [0.42, 2.65], [-0.3, 3.45]]) { const z = cz + Math.sqrt(0.92 * 0.92 - a * a); D.add(cx + a, h, z, 0.36, 0.52, 0.16, '#5c6880', { r: 0.05, ry: a * 0.9 }); SZ.add(cx + a, h, z + 0.07, 0.22, 0.38, 0.06, '#ffe08a', { r: 0.03, ry: a * 0.9 }); LAMPY.push({ x: cx + a, y: h, z: z + 0.1, mala: true }); }
+  const dx = b.drzwi[0]; B.add(dx, 0.62, fz - 0.12, 0.92, 1.24, 0.36, '#8a94a8', { r: 0.1, gora: '#c4ccdc' }); D.add(dx, 0.5, fz + 0.06, 0.6, 1.0, 0.06, '#6a4226', { r: 0.03 }); for (const a of [-0.14, 0.14]) D.add(dx + a, 0.5, fz + 0.095, 0.02, 0.9, 0.01, '#4a2c16'); D.kula(dx + 0.2, 0.48, fz + 0.1, 0.04, 0.04, 0.04, '#f8d040', { detal: 1 });
+}
+
+function domLuster(b, B, D, cx, cz, fz) {   // DOM LUSTER: namiot z wesołego miasteczka w kolorowe pasy, z lustrami przy wejściu
+  const H = 1.6;
+  for (let i = 0; i < b.w * 2; i++) B.add(b.x - 0.25 + i * 0.5, H / 2, cz, 0.52, H, b.h - 0.1, i % 2 ? '#f8f0f8' : b.dach, { r: 0.05 });
+  const N = 12, P = (i, r, h) => { const t = i / N * Math.PI * 2 + Math.PI / N; return [cx + Math.cos(t) * r * (b.w / 2 + 0.35), h, cz + Math.sin(t) * r * (b.h / 2 + 0.35)]; };   // dach: stożek z kolorowych klinów
+  for (let i = 0; i < N; i++) {
+    const K = kolorRGB(i % 2 ? '#f8dc50' : '#7048c0'), t = (i + 0.5) / N * Math.PI * 2 + Math.PI / N, n = [Math.cos(t) * 0.6, 0.8, Math.sin(t) * 0.6];
+    const p = [P(i, 1.12, H - 0.08), P(i + 1, 1.12, H - 0.08), P(i, 0.5, H + 0.75), P(i + 1, 0.5, H + 0.75), [cx, H + 1.75, cz]].map(q => [...q, ...n, ...K]);
+    B.siatka(cx, cz, p, [0, 2, 1, 1, 2, 3, 2, 4, 3]);
+    const a = P(i, 1.12, H - 0.1); LW.kula(a[0], a[1], a[2], 0.08, 0.08, 0.08, ['#ffe060', '#60e0ff', '#ff80c0'][i % 3], { detal: 1 });   // lampki
+  }
+  B.walec(cx, H + 1.6, cz, 0.8, 0.04, 0.03, '#d8b040', { boki: 8 }); B.add(cx + 0.24, H + 2.24, cz, 0.44, 0.26, 0.04, '#40c0e0', { r: 0.02, wiatr: 0.6 });
+  const dx = b.drzwi[0]; B.add(dx, 0.62, fz, 0.86, 1.24, 0.16, '#f0c848', { r: 0.06, gora: '#fff0a0' }); D.add(dx, 0.52, fz + 0.07, 0.62, 1.04, 0.06, '#301848', { r: 0.03 });
+  for (const a of [-1.2, 0.9]) { B.add(dx + a, 0.72, fz + 0.01, 0.58, 1.14, 0.14, '#d8a830', { r: 0.05, gora: '#ffe080' }); LW.add(dx + a, 0.72, fz + 0.06, 0.42, 0.94, 0.05, '#70c8f0', { r: 0.02, gora: '#d0f4ff' }); LW.add(dx + a - 0.08, 0.86, fz + 0.09, 0.05, 0.4, 0.01, '#ffffff'); }
+  LAMPY.push({ x: dx, y: 1.4, z: fz + 0.2 });
 }
 
 function wiatrak(b, B, D, cx, cz) {   // okrągła wieża z czterema skrzydłami (bez drzwi)
@@ -319,14 +405,16 @@ function wiatrak(b, B, D, cx, cz) {   // okrągła wieża z czterema skrzydłami
 }
 
 const DZWIGNIA_FLAGA = { stacja: 'stacja_wylaczona', lab1: 'lab_drzwi' };   // które zadanie przełącza dźwignię na danej mapie
-function wnetrze(m, B, D) {
+function wnetrze(m, B, D, W) {
+  const naDachu = !!m.niebo;   // dach WIEŻY: zamiast ścian blanki, dookoła niebo
   const sc = m.sciany || '#e8d8b8', pd = m.podloga || '#c89868';
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
-    const ch = m.kafle[y][x], r = szum(x, y), dol = y === m.h - 1;
+    const ch = m.kafle[y][x], r = szum(x, y), r2 = szum(y + 7, x + 3), dol = y === m.h - 1;
     if (ch === '#') {
-      const h = dol ? 0.25 : 2.0;   // przednia ściana niska, żeby kamera widziała środek pokoju
+      const wSrodku = m.niskie && x > 0 && y > 0 && x < m.w - 1 && !dol;
+      const h = naDachu ? (dol ? 0.2 : (x + y) % 2 ? 0.45 : 0.85) : dol ? 0.25 : wSrodku ? 0.6 : 2.0;   // przednia ściana niska, żeby kamera widziała środek pokoju
       B.add(x, h / 2 - 0.02, y, 1.02, h, 1.02, sc, { r: 0.015, gora: odcien(sc, 0.9, 0.1) });   // ściany z sąsiednich pól łączą się w jedną
-      if (!dol && y === 0) {
+      if (!dol && y === 0 && !naDachu && !m.mech) {
         D.add(x, 0.12, y + 0.52, 1.02, 0.24, 0.05, odcien(sc, 0, 0.3), { r: 0.015 });   // listwa przy podłodze
         const pod = (m.kafle[1] || '')[x], obok = '_PtE'.includes(pod) && /^(dom|kulfocentrum|centrum|sklep|warsztat|lab$)/.test(m.id) && x % 2 === 1;
         if (obok) { D.add(x, 1.25, y + 0.51, 0.74, 0.8, 0.06, '#fbf6ea'); SZ.add(x, 1.25, y + 0.54, 0.58, 0.64, 0.04, '#a8d8f4'); D.add(x, 1.25, y + 0.565, 0.04, 0.66, 0.02, '#fbf6ea'); D.add(x, 1.25, y + 0.565, 0.6, 0.04, 0.02, '#fbf6ea'); D.add(x, 0.83, y + 0.56, 0.82, 0.07, 0.14, '#fbf6ea'); }   // okno
@@ -339,8 +427,12 @@ function wnetrze(m, B, D) {
       for (const a of [-0.47, 0.47]) B.add(x + a, 0.3, y, 0.06, 0.6, 1, '#505860');
       continue;
     }
+    if (ch === '~') {   // podziemne jeziorko, świeci od dna
+      B.add(x, -0.8, y, 1, 0.4, 1, '#2a4858'); LW.add(x, -0.24, y, 1.02, 0.3, 1.02, '#2a9cb8', { r: 0.005 }); if (r > 0.5) LW.kula(x + (r2 - 0.5) * 0.7, -0.08, y + (r - 0.75), 0.13, 0.015, 0.05, '#8af0f0', { detal: 1 });
+      continue;
+    }
     if (ch !== 'i' && ch !== 'L') {
-      const c = kolorRGB(pd), drewno = c[0] > c[2] * 2.2;   // ciepły brąz = deski, inne kolory = płytki
+      const c = kolorRGB(pd), drewno = c[0] > c[2] * 2.2 && !m.mech;   // ciepły brąz = deski, inne kolory = płytki
       if (drewno) for (let i = 0; i < 3; i++) B.add(x, -0.5, y - 0.333 + i * 0.333, 1.0, 1, 0.333, odcien(pd, szum(x + i * 5, y * 3 + i), 0.14), { r: 0.012 });
       else B.add(x, -0.5, y, 1, 1, 1, odcien(pd, r, 0.07), { r: 0.022 });
     }
@@ -355,6 +447,12 @@ function wnetrze(m, B, D) {
       h: () => { B.add(x, 0.5, y, 0.8, 1.0, 0.7, '#f0f0f0'); D.add(x, 1.05, y, 0.6, 0.1, 0.5, '#e03040'); for (let j = 0; j < 3; j++) D.add(x - 0.2 + j * 0.2, 1.15, y, 0.14, 0.14, 0.14, '#ffffff'); },
       w: () => { B.add(x, 0.45, y, 0.98, 0.9, 0.8, '#9a7048'); B.add(x, 0.93, y, 1, 0.06, 0.82, '#6a4a30'); D.add(x - 0.2, 1.0, y, 0.3, 0.08, 0.1, '#c0c0c0'); D.add(x + 0.25, 1.0, y + 0.1, 0.1, 0.1, 0.25, '#e03030'); },
       R: () => { if (m.teren === 'lod') { B.kula(x, 0.25, y, 0.56, 0.45, 0.54, odcien('#90a8bc', r, 0.12), { gora: '#f8fcff', guzy: 0.12, f: r * 9 }); return; }   // na lodzie: niski, ośnieżony głaz (nie zasłania)
+        if (m.mech) {   // jaskinie z nagrodami: kolor skał z mapy; skała tuż pod ścieżką jest niska, żeby nie zasłaniała gracza
+          const hh = '#R'.includes(m.kafle[y - 1][x]) ? 1.25 + r * 0.6 : 0.42 + r * 0.12, k = jasnosc(sc, 0.85 + r * 0.25);
+          B.add(x, hh * 0.3, y, 1.0, hh * 0.6, 0.96, jasnosc(sc, 0.7), { r: 0.2 }); B.kula(x + (r2 - 0.5) * 0.14, hh * 0.5, y, 0.66, hh * 0.56, 0.62, k, { gora: jasnosc(sc, 1.5 + r2 * 0.4), guzy: 0.13, f: r * 9 });
+          if (r2 > 0.82) krysztalik(x + (r - 0.5) * 0.6, hh * 0.35, y + 0.6, m.mech);
+          return;
+        }
         const h = 1.4 + r * 0.6; B.kula(x, h * 0.42, y, 0.72, h * 0.62, 0.7, odcien('#6a5a4a', r, 0.15), { gora: '#94806a', guzy: 0.13, f: r * 9 }); B.add(x, h * 0.25, y, 1, h * 0.5, 0.9, '#54463a', { r: 0.2 }); if (r > 0.6) for (const a of [-0.1, 0.06]) D.kula(x + a, h * 0.55 + a, y + 0.6, 0.09, 0.08, 0.05, '#f0d040', { gora: '#fff0a0', detal: 1 }); },
       Z: () => { const war = (m.warunki || {}).Z;
         if (war) {   // laserowa bariera (laboratorium): po wyłączeniu zostają tylko słupki
@@ -367,6 +465,19 @@ function wnetrze(m, B, D) {
       i: () => { B.add(x, -0.5, y, 1.01, 1.02, 1.01, '#b8e0f4', { r: 0.005 }); if (r > 0.6) D.add(x, 0.02, y, 0.7, 0.01, 0.04, '#f4fcff'); },
       L: () => { B.add(x, -0.6, y, 1, 0.2, 1, '#2a2020'); LW.add(x, -0.22, y, 1.02, 0.3, 1.02, odcien('#f06018', r, 0.1), { r: 0.01 }); if (r > 0.6) LW.kula(x + r - 0.8, -0.07, y, 0.16, 0.05, 0.14, '#ffc040', { detal: 1 }); },
       o: () => { B.add(x, 0.1, y, 0.8, 0.2, 0.8, '#606870'); B.walec(x, 0.2, y, 1.1, 0.3, 0.3, '#a0e0f0', { boki: 18, gora: '#d0f4ff' }); B.add(x, 1.35, y, 0.8, 0.15, 0.8, '#606870'); D.add(x, 0.75, y, 0.3, 0.3, 0.3, ['#c080ff', '#80e080', '#f0a040'][(x + y) % 3]); },
+      ',': () => {   // świecący mech (na lawowej skale: suche krzaki)
+        B.add(x, 0.02, y, 1.0, 0.06, 1.0, jasnosc(m.mech || '#4a9a5a', 0.55 + r * 0.1), { r: 0.012 });
+        const k = m.mech || '#4a9a5a'; for (let i = 0; i < 26; i++) { const a = x + (losowo(x, y, i) - 0.5), b = y + (losowo(y + 17.3, x, i) - 0.5), q = losowo(x, y, i + 3); W.zdzblo(a, 0.03, b, 0.22 + q * 0.24, 0.06 + q * 0.03, q * 6.3, 0.05 + q * 0.12, jasnosc(k, 0.5), jasnosc(k, 1.35)); }
+        for (let i = 0; i < 2; i++) LW.kula(x + (losowo(x, y, i + 31) - 0.5) * 0.8, 0.42 + losowo(y, x, i) * 0.12, y + (losowo(y, x, i + 31) - 0.5) * 0.8, 0.045, 0.045, 0.045, jasnosc(k, 1.5), { detal: 1 });
+      },
+      c: () => skrzyniaWnetrza(m, B, D, x, y),
+      O: () => lustro(m, B, D, x, y),
+      Q: () => krysztal(B, x, y, r, m.mech || '#80e0f0'),
+      S: () => { B.walec(x, 0, y, 0.72, 0.07, 0.055, '#7a5230', { boki: 8 }); B.add(x, 0.72, y + 0.02, 0.76, 0.46, 0.1, '#c08a50', { r: 0.05, gora: '#dcae70' }); for (const [a, b, q] of [[0, 0.8, 0.5], [-0.06, 0.7, 0.4], [0.02, 0.6, 0.46]]) D.add(x + a, b, y + 0.075, q, 0.035, 0.02, '#7a4a2a'); },
+      U: () => {   // schody w górę: niskie stopnie i ciemny otwór w ścianie za nimi
+        D.add(x, 0.7, y - 0.49, 0.9, 1.4, 0.04, '#181420'); for (let i = 0; i < 4; i++) B.add(x, 0.05 + i * 0.1, y + 0.05 - i * 0.16, 0.86, 0.12, 0.2, odcien('#b0b0b8', i / 4, 0.2), { r: 0.03 });
+        for (const a of [-0.47, 0.47]) B.add(x + a, 0.75, y - 0.42, 0.14, 1.5, 0.2, '#70707c', { r: 0.05 }); B.add(x, 1.52, y - 0.42, 1.1, 0.2, 0.22, '#80808c', { r: 0.07 });
+      },
       P: () => { B.walec(x, 0, y, 0.36, 0.16, 0.23, '#c06030', { boki: 16, gora: '#d87848' }); for (const [a, h, b, q] of [[0, 0.62, 0, 0.29], [-0.18, 0.52, 0.08, 0.2], [0.18, 0.54, 0.06, 0.2], [0.02, 0.92, 0, 0.21]]) B.kula(x + a, h, y + b, q, q, q, '#2f8a3a', { gora: '#7ccc54', guzy: 0.08, f: a * 9 + x, detal: 2 }); }
     }[ch];
     if (mebel) mebel();
