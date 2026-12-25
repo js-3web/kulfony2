@@ -67,7 +67,7 @@ const opcja = tekst => strona.locator('.menu-poz', { hasText: tekst }).last();
 async function doKonca() {
   for (let i = 0; i < 500; i++) {
     const st = await K(); if (!st.zajety && !st.okna && !st.idzie) return true;
-    if (await opcja('WALCZ').isVisible().catch(() => false)) { await opcja('WALCZ').dispatchEvent('pointerdown'); await czekaj(200); }
+    if (await opcja('WALCZ').isVisible().catch(() => false)) { await opcja('WALCZ').dispatchEvent('pointerdown', {}, { timeout: 600 }).catch(() => {}); await czekaj(200); }   // menu mogło się właśnie zamknąć
     await strona.keyboard.press('Space'); await czekaj(80);
   }
   return false;
