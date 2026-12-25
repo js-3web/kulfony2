@@ -13,12 +13,13 @@
 import { MAPY, SOLIDNE, START, DOM } from '../src/dane/mapy.js';
 import { GATUNKI, RUCHY, PRZEDMIOTY, ZLAPALNE } from '../src/dane/kulfony.js';
 import { SCHOWKI, GDZIE, PUSTE } from '../src/dane/schowki.js';
+import { drugieLustro } from '../src/logika/swiat.js';
 import { DROGA } from '../src/logika/drogi.js';
 import { TPL } from '../src/dane/szablony.js';
 import { STARTERY, PREZENTY_FABULY, JESZCZE_NIEDOSTEPNE } from '../src/logika/fabula-dane.js';
 
 const bledy = [], ok = (w, opis) => { if (!w) bledy.push(opis); };
-const ZNANE = new Set('.,=f~mTSBDFKXcg_#Eklstqrhw PpRdbYCZvaouLji'.split('').filter(c => c !== ' '));
+const ZNANE = new Set('.,=f~mTSBDFKXcg_#Eklstqrhw PpRdbYCZvaouLjiUOQx'.split('').filter(c => c !== ' '));
 const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const kafel = (m, x, y) => (y >= 0 && y < m.h && x >= 0 && x < m.w) ? m.kafle[y][x] : null;
@@ -66,6 +67,11 @@ for (const [id, m] of Object.entries(MAPY)) {
     if (n.trener) for (const [g, l] of n.trener.druzyna) ok(GATUNKI[g] && l >= 1 && l <= 100, `${id}: trener ${n.id} ma złego Kulfona ${g}/${l}`);
     ok(!m.przejscia.some(p => p.tx === n.x && p.ty === n.y), `${id}: ${n.id} stoi na polu lądowania`);
   }
+  // skrzynie z kilkoma nagrodami, lustra w parach, kopce ze skarbem
+  for (const [k, s] of Object.entries(m.skrzynie)) if (s.nagroda) ok(s.nagroda.kd > 0 && Object.entries(s.nagroda.przedmioty).every(([p, ile]) => PRZEDMIOTY[p] && ile > 0), `${id}: skrzynia ${k} ma złą nagrodę`);
+  m.kafle.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'O') ok(drugieLustro(id, x, y), `${id}: lustro (${x},${y}) bez pary`); }));
+  for (const l of m.lustra || []) for (const k of l) { const [x, y] = k.split(',').map(Number); ok(kafel(m, x, y) === 'O', `${id}: w ${k} powinno stać lustro`); }
+  if (m.skarb) { const [x, y] = m.skarb.split(',').map(Number); ok(kafel(m, x, y) === 'x', `${id}: skarb nie leży pod kopcem`); }
   for (const k of Object.keys(m.skrzynie)) { const [x, y] = k.split(',').map(Number); ok(kafel(m, x, y) === 'c', `${id}: skrzynia bez kafla c na ${k}`); }
   m.kafle.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'c') ok(m.skrzynie[x + ',' + y], `${id}: kafel skrzyni bez zawartości (${x},${y})`); if (c === 'S') ok(m.tabliczki[x + ',' + y], `${id}: tabliczka bez napisu (${x},${y})`); }));
   if (m.spotkania) for (const [g, a, b] of m.spotkania.lista) { ok(GATUNKI[g] && a <= b, `${id}: złe spotkanie ${g}`); ok(m.kafle.some(r => r.includes(m.spotkania.woda ? '~' : ',')), `${id}: spotkania bez wysokiej trawy`); }
@@ -75,7 +81,8 @@ for (const [id, m] of Object.entries(MAPY)) {
 const odw = new Set([START.mapa + ':' + START.x + ',' + START.y]), kol = [[START.mapa, START.x, START.y]];
 while (kol.length) {
   const [id, x, y] = kol.pop(), m = MAPY[id];
-  for (const [k, [dx, dy]] of Object.entries(DIR)) {
+  const zLustra = drugieLustro(id, x, y);   // DOM LUSTER: wejście w lustro przenosi do jego pary
+  for (const [k, [dx, dy]] of [...Object.entries(DIR), ...(zLustra ? [['lustro', [zLustra[0] - x, zLustra[1] - y]]] : [])]) {
     const p = m.przejscia.find(q => q.x === x && q.y === y && q.kier === k);
     const [nid, nx, ny] = p ? [p.do, p.tx, p.ty] : [id, x + dx, y + dy];
     const key = nid + ':' + nx + ',' + ny;

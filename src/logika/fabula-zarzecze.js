@@ -6,6 +6,7 @@
 //   port.innyGraczPrzy(x, y)  – imię innego gracza online stojącego obok pola (x, y) albo null
 //   port.koniecEtapu(html)    – plansza końca rozdziału
 // =====================================================================
+import { SKRYPTY_MIEJSC } from './fabula-miejsca.js';
 import { GATUNKI, PRZEDMIOTY } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
 import { stworzKulfona } from './kulfon.js';
@@ -461,6 +462,7 @@ export const SKRYPTY_ZARZECZA = {
     port.zapisz();
   },
   async legenda(G, port, n) {
+    if (n.straznik) return SKRYPTY_MIEJSC.straznik(G, port, n);   // strażnik skarbu (fabula-miejsca.js)
     // ta sama zasada dla Kulfonów uwolnionych z kapsuł (n.uwolniony): jedna sztuka, po nieudanej walce wraca po leczeniu
     const [id, lvl] = n.legenda, g = GATUNKI[id], leg = !n.uwolniony;
     await mowWszystko(port, n.powitanie || (leg ? [g.nazwa + ' patrzy na ciebie wielkimi, mądrymi oczami.', 'To LEGENDARNY KULFON. Z tej walki nie da się uciec!']

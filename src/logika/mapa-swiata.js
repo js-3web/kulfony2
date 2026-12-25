@@ -29,6 +29,7 @@ export const UKLAD = {
   legowisko:          { k: 5, w: 6,   n: 'LEGOWISKO' },
   portowo:            { k: 6, w: 8,   n: 'PORTOWO' },
   rejs:               { k: 7, w: 8,   n: 'REJS', morze: true },
+  wyspa_skarbow:      { k: 7, w: 7,   n: 'WYSPA SKARBÓW' },
   wyspa:              { k: 8, w: 8,   n: 'WYSPA MGIEŁ' },
   szosa:              { k: 6, w: 6.5, n: 'SZOSA' },
   srodmiescie:        { k: 6, w: 5,   n: 'HRUBIESZAWA' },

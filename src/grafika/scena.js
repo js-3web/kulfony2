@@ -109,7 +109,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     flagiMapy = flagi || {}; ustawPrzejscia();
     const upior = nawiedzona(id, flagi) && mapa.nawiedzenie, mgla = upior ? upior.mgla : mapa.mgla;   // nawiedzone legowisko: ciemno i fioletowo
     hemi.color.set(upior ? '#a898e0' : '#ffffff'); slonce.color.set(upior ? '#90a0f0' : '#fff4dd'); slonce.intensity = upior ? 1.1 : 2.4;
-    const niebo = upior ? upior.niebo : mapa.wnetrze ? '#1a1410' : (mapa.niebo || '#9fd8f0');
+    const niebo = upior ? upior.niebo : mapa.wnetrze ? (mapa.niebo || '#1a1410') : (mapa.niebo || '#9fd8f0');
     swiat.background = new THREE.Color(niebo); swiat.fog.color.set(niebo);
     swiat.fog.near = mapa.wnetrze ? 30 : mgla ? mgla[0] : 24; swiat.fog.far = mapa.wnetrze ? 60 : mgla ? mgla[1] : 52;   // Wyspa Mgieł: gęsta mgła
     hemi.intensity = mapa.wnetrze ? 2.2 : upior ? 1.5 : 1.9;
@@ -154,8 +154,8 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     for (const [id, s] of Object.entries(stan)) {
       const p = postacie.get(id); if (!p) continue;
       ustawJedna(p, s);
-      if (id === 'gracz' && s.paleta && p.paletaKlucz !== s.paleta.join()) {   // wygląd gracza (kolor stroju, tata)
-        swiat.remove(p.root); const n = nowaPostac({ paleta: s.paleta }); n.paletaKlucz = s.paleta.join(); lodka(n); postacie.set('gracz', n); ustawJedna(n, s);
+      if (s.paleta && p.paletaKlucz !== s.paleta.join()) {   // wygląd gracza (kolor stroju, tata); tak samo ubiera się jego SOBOWTÓR
+        swiat.remove(p.root); const n = nowaPostac({ paleta: s.paleta }); n.paletaKlucz = s.paleta.join(); if (id === 'gracz') lodka(n); postacie.set(id, n); ustawJedna(n, s);
       }
       if (id === 'gracz') { const q = postacie.get('gracz'); if (s.peleryna && !q.pel) { peleryna(q); ustawJedna(q, s); } else if (!s.peleryna && q.pel) bezPeleryny(q); }
     }

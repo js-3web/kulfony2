@@ -30,13 +30,14 @@ export const MAPY_R8 = {
       'R.,,,,..=..,,,,,...R',
       'R.,,,,..=..,,,,,...R',
       'R.......=..........R',
-      'R..RR...=.....RR...R',
-      'R..RR...=.....RR...R',
-      'R.......=..........R',
-      'R.,,,,..=====......R',
+      'R..RR...=.....BBB..R',
+      'R..RR...=.....BDB..R',
+      'R.......=......=...R',
+      'R.,,,,..========...R',
       'R.,,,,......=......R',
       'R...........=..ff..R',
       'RRRRRRRRRRRR=RRRRRRR'],
+    budynki: [{ x: 14, y: 18, w: 3, h: 2, dach: '#8a8ab0', rodzaj: 'jaskinia', ozdoba: '#b080f8', drzwi: [15, 19], do: 'krysztalowa' }],   // miejsce z nagrodą (mapy-miejsca.js)
     przejscia: [
       { x: 12, y: 24, kier: 'down', do: 'mroznica', tx: 11, ty: 0 },
       { x: 10, y: 0, kier: 'up', do: 'gniazdowo', tx: 12, ty: 15 }],

@@ -1422,3 +1422,91 @@ test('Tła walk: mieszczą się w budżecie, ruszają się bez błędów i nie z
     a.gestosc(0.4); a.zwolnij();
   }
 });
+
+// ---------------- miejsca z nagrodami (src/dane/mapy-miejsca.js) ----------------
+import { MIEJSCA, MAPY_MIEJSC } from '../src/dane/mapy-miejsca.js';
+import { skarbPoDrodze } from '../src/logika/podpowiedzi.js';
+import { drugieLustro } from '../src/logika/swiat.js';
+import { druzynaSobowtora } from '../src/logika/fabula-miejsca.js';
+
+test('Miejsca z nagrodami: każde ma jeden skarb (KD i przedmioty), a otwarta skrzynia jest pusta', async () => {
+  assert.equal(MIEJSCA.length, 6);
+  const zlote = Object.entries(MAPY_MIEJSC).flatMap(([id, m]) => Object.entries(m.skrzynie || {}).filter(([, s]) => s.zlota).map(([k, s]) => ({ id, k, ...s })));
+  assert.deepEqual([...zlote.map(s => s.flaga), 'skarb_wyspa'].sort(), MIEJSCA.map(m => m.skarb).sort());   // skarb na wyspie leży pod kopcem
+  for (const s of zlote) {
+    const G = nowyStan('TEST'); G.mapa = s.id; G.kd = 0; G.plecak = {}; const p = port(); p.G = G;
+    if (s.wymaga) { await otworzSkrzynie(G, s, p); assert.ok(!G.flagi[s.flaga], s.id + ': najpierw trzeba wygrać'); G.flagi[s.wymaga] = 1; }
+    await otworzSkrzynie(G, s, p);
+    assert.equal(G.kd, s.nagroda.kd); assert.deepEqual(G.plecak, s.nagroda.przedmioty); assert.ok(G.flagi[s.flaga]);
+    await otworzSkrzynie(G, s, p); assert.equal(G.kd, s.nagroda.kd, 'drugi raz nic nie daje');
+  }
+});
+
+test('Miejsca z nagrodami: strażnik znika dopiero pokonany albo złapany, po ucieczce i przegranej zostaje', async () => {
+  for (const [id, m] of Object.entries(MAPY_MIEJSC)) for (const n of (m.npc || []).filter(n => n.straznik)) for (const w of ['ucieczka', 'przegrana', 'brak', 'wygrana', 'zlapany']) {
+    const G = nowyStan('TEST'); G.mapa = id; G.druzyna.push(stworzKulfona('zarus', 50)); const p = port(); p.G = G; let kto; p.walka = async o => { kto = o.dziki; return w; };
+    await rozmowa(G, n, p);
+    assert.deepEqual([kto.id, kto.lvl], n.legenda);
+    assert.equal(npcWidoczny(n, G), !['wygrana', 'zlapany'].includes(w), n.id + ' po: ' + w);
+  }
+});
+
+test('DOM LUSTER: lustra działają w obie strony, a do skarbu prowadzi tylko lustro z górnego pokoju', () => {
+  for (const [a, b] of MAPY.dom_luster.lustra) { const [x, y] = a.split(',').map(Number); assert.equal(drugieLustro('dom_luster', x, y).join(), b); const [c, d] = b.split(',').map(Number); assert.equal(drugieLustro('dom_luster', c, d).join(), a); }
+  assert.equal(drugieLustro('dom_luster', 7, 10), null); assert.equal(drugieLustro('kulfonowo', 5, 5), null);
+  // pokój = [kolumna, wiersz]; najkrótsza droga z wejścia do środka: co najmniej 3 lustra
+  const pokoj = k => { const [x, y] = k.split(',').map(Number); return Math.floor((x - 1) / 5) + ',' + Math.floor((y - 1) / 4); };
+  const odl = { '1,2': 0 }, kolejka = ['1,2'];
+  while (kolejka.length) { const p = kolejka.shift(); for (const l of MAPY.dom_luster.lustra) for (const [a, b] of [l, [...l].reverse()]) if (pokoj(a) === p && !(pokoj(b) in odl)) { odl[pokoj(b)] = odl[p] + 1; kolejka.push(pokoj(b)); } }
+  assert.equal(Object.keys(odl).length, 9, 'da się wejść do każdego pokoju'); assert.ok(odl['1,1'] >= 3, 'do skarbu: ' + odl['1,1'] + ' luster');
+});
+
+test('SOBOWTÓR: ma trzy najsilniejsze Kulfony gracza, poziom niżej; przegrana nic nie zabiera, rewanż raz dziennie', async () => {
+  const G = nowyStan('TEST'); G.mapa = 'dom_luster'; G.kd = 100; for (const [id, l] of [['pelzak', 3], ['zarus', 30], ['wydrus', 20], ['mchus', 25]]) G.druzyna.push(stworzKulfona(id, l));
+  assert.deepEqual(druzynaSobowtora(G), [['wydrus', 19], ['mchus', 24], ['zarus', 29]]);
+  const n = MAPY.dom_luster.npc.find(n => n.id === 'sobowtor'); let wynik = 'przegrana', walk = 0;
+  const p = port(); p.G = G; p.walka = async o => { walk++; assert.ok(o.trener.przyjazny); return wynik; };
+  await rozmowa(G, n, p); assert.ok(!G.flagi.pokonany_sobowtor);
+  wynik = 'wygrana'; await rozmowa(G, n, p); assert.ok(G.flagi.pokonany_sobowtor);
+  await rozmowa(G, n, p); assert.equal(walk, 2, 'tego samego dnia nie ma rewanżu');
+  G.flagi.rewanz_sobowtor = '2000-01-01'; await rozmowa(G, n, p); assert.equal(walk, 3);
+});
+
+test('WYSPA SKARBÓW: do wszystkich trzech wskazówek pasuje dokładnie jeden kopiec – ten ze skarbem', async () => {
+  const m = MAPY.wyspa_skarbow, obok = (x, y, z) => [-1, 0, 1].some(a => [-1, 0, 1].some(b => m.kafle[y + b][x + a] === z)), kopce = [];
+  m.kafle.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'x') kopce.push([x, y]); }));
+  assert.equal(kopce.length, 6);
+  assert.deepEqual(kopce.filter(([x, y]) => x > m.w / 2 && !obok(x, y, 'f') && obok(x, y, 'K')).map(k => k.join()), [m.skarb]);
+  assert.ok(kopce.filter(([x, y]) => x > m.w / 2 && !obok(x, y, 'f')).length > 1, 'trzecia wskazówka jest potrzebna');
+  const G = nowyStan('TEST'); G.mapa = 'wyspa_skarbow'; G.kd = 0; G.plecak = {}; G.druzyna.push(stworzKulfona('zarus', 40)); let wynik = 'ucieczka', kto = [];
+  const p = port(); p.G = G; p.walka = async o => { kto.push(o.dziki.id); return wynik; };
+  const [sx, sy] = m.skarb.split(',').map(Number);
+  await SKRYPTY.kopiec(G, p, sx, sy); assert.ok(!G.flagi.skarb_wyspa, 'ucieczka: skarb dalej leży');
+  await SKRYPTY.kopiec(G, p, 6, 2); await SKRYPTY.kopiec(G, p, 6, 2); assert.deepEqual(kto, ['skorupiak', 'krabek'], 'zły kopiec: KRABEK tylko raz');
+  wynik = 'wygrana'; await SKRYPTY.kopiec(G, p, sx, sy); assert.ok(G.flagi.skarb_wyspa); assert.equal(G.kd, 2000); assert.equal(G.plecak.kula, 10);
+  await SKRYPTY.kopiec(G, p, sx, sy); assert.equal(G.kd, 2000);
+});
+
+test('KRYSZTAŁOWA GROTA: z każdego miejsca na lodzie da się dojechać do skarbu i wrócić (nie można utknąć)', () => {
+  const m = MAPY.krysztalowa, k = (x, y) => (m.kafle[y] || [])[x], wolne = (x, y) => '_,i'.includes(k(x, y) || '#') ;
+  const KIER = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  const jedz = (x, y, [a, b]) => { if (!wolne(x + a, y + b)) return null; do { x += a; y += b; } while (k(x, y) === 'i' && wolne(x + a, y + b)); return [x, y]; };
+  const skad = start => { const od = new Set([start.join()]), q = [start]; while (q.length) { const [x, y] = q.shift(); for (const d of KIER) { const n = jedz(x, y, d); if (n && !od.has(n.join())) { od.add(n.join()); q.push(n); } } } return od; };
+  const zWejscia = skad([7, 12]); assert.ok(zWejscia.has('7,3') || zWejscia.has('7,2'), 'da się dojechać do strażnika');
+  for (const p of zWejscia) { const od = skad(p.split(',').map(Number)); assert.ok(od.has('7,12'), 'z ' + p + ' da się wrócić'); assert.ok(od.has('7,3') || od.has('7,2'), 'z ' + p + ' da się dojechać do skarbu'); }
+});
+
+test('CO DALEJ? podpowiada skarb tylko w odwiedzonej okolicy, dla dość silnej drużyny i dopóki nie jest zabrany', () => {
+  const G = nowyStan('TEST'); G.odwiedzone = { kulfonowo: 1 }; G.druzyna.push(stworzKulfona('zarus', 6)); assert.equal(skarbPoDrodze(G), null);
+  G.odwiedzone.droga = 1; assert.match(skarbPoDrodze(G), /ŚWIETLISTA GROTA/);
+  G.odwiedzone.wawoz = 1; assert.match(skarbPoDrodze(G), /ŚWIETLISTA GROTA/, 'na wieżę drużyna jest za słaba');
+  G.druzyna[0].lvl = 15; assert.match(skarbPoDrodze(G), /WIEŻA WICHRÓW/);
+  G.flagi.skarb_wieza = 1; G.flagi.skarb_grota = 1; assert.equal(skarbPoDrodze(G), null);
+});
+
+test('Dziki w jaskini nie wyskakuje „z trawy”, a strażnik skarbu ma własny tekst', async () => {
+  for (const [mapa, skad, wzor] of [['droga', undefined, /wyskoczył z trawy!/], ['grota', undefined, /wyskoczył z ukrycia!/], ['rejs', undefined, /wyskoczył z fal!/], ['grota', ' rusza do walki!', /KRYSZTAŁEK rusza do walki!/]]) {
+    const G = nowyStan('TEST'); G.mapa = mapa; G.druzyna.push(stworzKulfona('wydrus', 40)); const p = port(); p.G = G;
+    await walka(G, { dziki: stworzKulfona('krysztalek', 5), skad }, p); assert.match(p.teksty[0], wzor);
+  }
+});

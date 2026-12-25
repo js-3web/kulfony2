@@ -16,8 +16,9 @@
 
 //   część 2 (Zarzecze, src/dane/mapy-zarzecze.js):  p piasek   R skała   d pomost   b boja
 //   Y zboże (z ODZNAKĄ KŁOSA)   C pęknięta skała (z KILOFEM)   Z zawał w kopalni   v dźwignia
+//   miejsca z nagrodami (src/dane/mapy-miejsca.js):  U schody w górę   O lustro   Q kryształ   x kopiec
 //   rozdział 5:  a chodnik   o kapsuła (we wnętrzu)   u schody (we wnętrzu)
-export const SOLIDNE = new Set(['T', '~', 'S', 'B', 'D', 'F', 'K', 'X', 'c', '#', 'k', 't', 'l', 's', 'q', 'r', 'h', 'w', 'P', 'R', 'v', 'o', 'L', 'j']);
+export const SOLIDNE = new Set(['T', '~', 'S', 'B', 'D', 'F', 'K', 'X', 'c', '#', 'k', 't', 'l', 's', 'q', 'r', 'h', 'w', 'P', 'R', 'v', 'o', 'L', 'j', 'Q', 'x']);
 // kafle, które przestają blokować po zdobyciu flagi
 export const WARUNKOWE = { Y: 'odznaka_klosa', C: 'kilof', Z: 'zawal_usuniety' };
 import { MAPY_ZARZECZA } from './mapy-zarzecze.js';
@@ -29,6 +30,7 @@ import { MAPY_R9 } from './mapy-rozdz9.js';
 import { MAPY_CHRUMASY } from './mapy-chrumasy.js';
 import { MAPY_UPIORNE } from './mapy-upiorne.js';
 import { MAPY_TYRAN } from './mapy-tyran.js';
+import { MAPY_MIEJSC } from './mapy-miejsca.js';
 export const PRZEZ_LADE = new Set(['k', 't']);   // przez ladę i stół da się rozmawiać
 
 // Wygląd postaci: [skóra, koszulka, czapka/włosy, spodnie, buty/włosy z boku]
@@ -117,13 +119,13 @@ export const MAPY = {
   droga: {
     nazwa: 'DROGA DO RADZYNIOWA', muzyka: 'droga', niebo: '#a8dcf0',
     kafle: [
-      'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
-      'T,,,,,,...TTTT...~~..TTTT...,,,,TTTT',
-      'T,,,,,,....TT....~~...TT...,,,,,,,cT',
-      'T,,,,,,..........~~.........,,,,,,,T',
-      'TT............f..~~..ff....,,,,,,,,T',
-      'TT.......F.......~~.......,,,,,,,..T',
-      'TT.......F.......mm.....,,,,,,,,,..T',
+      'TTTTTTTTTTTTTTTTTTTTTBBBBTTTTTTTTTTT',
+      'T,,,,,,...TTTT...~~..BDBB...,,,,TTTT',
+      'T,,,,,,....TT....~~...=....,,,,,,,cT',
+      'T,,,,,,..........~~...=.....,,,,,,,T',
+      'TT............f..~~..f=....,,,,,,,,T',
+      'TT.......F.......~~...=...,,,,,,,..T',
+      'TT.......F.......mm...=.,,,,,,,,,..T',
       '=================mm=====,,,,,,,,,===',
       'TT...S...F.......mm.....,,,,,,,,,..T',
       'TT.......F.......~~.......,,,,,,...T',
@@ -132,6 +134,7 @@ export const MAPY = {
       'T~~~~~~...,,,,,..~~....TTT.....,,,,T',
       'T~~~~~~...,,,,,..~~...TTTTT....,,,,T',
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT'],
+    budynki: [{ x: 21, y: 0, w: 4, h: 2, dach: '#7a7488', rodzaj: 'jaskinia', ozdoba: '#58e0b0', drzwi: [22, 1], do: 'grota' }],   // miejsce z nagrodą (mapy-miejsca.js)
     przejscia: [
       { x: 0, y: 7, kier: 'left', do: 'kulfonowo', tx: 19, ty: 7 },
       { x: 35, y: 7, kier: 'right', do: 'radzyniowo', tx: 0, ty: 8 }],
@@ -277,7 +280,7 @@ export const MAPY = {
 };
 
 // --- automatyczne przejścia przez drzwi --------------------------------
-Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5, MAPY_R6, MAPY_R7, MAPY_R8, MAPY_R9, MAPY_CHRUMASY, MAPY_UPIORNE, MAPY_TYRAN);
+Object.assign(MAPY, MAPY_ZARZECZA, MAPY_R5, MAPY_R6, MAPY_R7, MAPY_R8, MAPY_R9, MAPY_CHRUMASY, MAPY_UPIORNE, MAPY_TYRAN, MAPY_MIEJSC);
 for (const [id, m] of Object.entries(MAPY)) {
   m.id = id; m.h = m.kafle.length; m.w = m.kafle[0].length;
   m.przejscia = m.przejscia || []; m.npc = m.npc || []; m.tabliczki = m.tabliczki || {}; m.skrzynie = m.skrzynie || {};

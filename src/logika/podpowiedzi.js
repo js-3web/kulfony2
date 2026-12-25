@@ -5,6 +5,7 @@
 // Czysta logika – testowana w Node (tests/logika.test.mjs).
 // =====================================================================
 import { ODZNAKI, ileOdznak } from './fabula-zarzecze.js';
+import { MIEJSCA } from '../dane/mapy-miejsca.js';
 
 // [warunek spełniony?, podpowiedź gdy NIE, znaczniki do „naprawy” przez tatę] – w kolejności fabuły.
 // Naprawa (panel taty → NAPRAW POSTĘP): tata może oznaczyć bieżący krok jako zrobiony, gdy syn
@@ -56,6 +57,14 @@ export function naprawPostep(G, krok) {
 
 // 2.22: TYRANOKULFOS czeka w dolinie przy DRODZE ZWYCIĘZCÓW – przypominamy, gdy gracz może już tam dojść
 const oTyranie = G => G.flagi.tyrano_spotkany && G.flagi.pokonany_klonowski && !G.flagi.zlapany_tyranokulfos ? ' TYRANOKULFOS czeka w DOLINIE na wschód od DROGI ZWYCIĘZCÓW, tuż przed PAŁACEM LIGI.' : '';
+
+// Miejsca z nagrodami (mapy-miejsca.js): najdalsze, obok którego gracz już przechodził, na które jest dość silny
+// i w którym nie otworzył jeszcze ZŁOTEJ SKRZYNI. Zwraca zdanie do CO DALEJ? albo null.
+export function skarbPoDrodze(G) {
+  const sila = Math.max(0, ...G.druzyna.map(m => m.lvl));
+  const m = MIEJSCA.filter(m => (G.odwiedzone || {})[m.przy] && !G.flagi[m.skarb] && sila >= m.poz - 2).pop();
+  return m ? 'A po drodze czeka SKARB! ' + m.gdzie + '. Dla Kulfonów od poziomu ' + m.poz + '.' : null;
+}
 
 export function coDalej(G) {
   const b = biezacyKrok(G); if (b) return b.tekst + oTyranie(G) + (G.flagi.kamilek && !G.flagi.pysiek_pokonany ? ' Możesz też sprawdzić, co straszy w legowisku przy SZLAKU NADMORSKIM.' : '');
