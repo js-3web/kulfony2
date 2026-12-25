@@ -48,7 +48,7 @@ export function kanalSupabase(sb, temat, klucz) {
   };
 }
 
-// Kanał lokalny: obecność = co sekundę „bicie serca”; kto milczy 3,5 s, ten odszedł.
+// Kanał lokalny: obecność = co sekundę „bicie serca”; kto milczy 15 s, ten odszedł (krócej się nie da: przy wolnym rysowaniu karta testowa potrafi zamilknąć na kilka sekund).
 export function kanalLokalny(nazwa, klucz) {
   const bc = new BroadcastChannel(nazwa);
   const znani = new Map();   // klucz → { info, czas }
@@ -70,7 +70,7 @@ export function kanalLokalny(nazwa, klucz) {
       };
       zegar = setInterval(() => {
         serce();
-        for (const [k, s] of znani) if (Date.now() - s.czas > 3500) { znani.delete(k); h.odszedl(k); }
+        for (const [k, s] of znani) if (Date.now() - s.czas > 15000) { znani.delete(k); h.odszedl(k); }
       }, 1000);
       return true;
     },
