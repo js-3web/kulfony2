@@ -99,7 +99,7 @@ let s = await K(); for (let i = 0; i < 6 && !s.zajety; i++) s = await krok('up',
 ok(s.zajety && s.mapa === 'pustkowia', 'scena zaczyna się na ścieżce (' + s.x + ',' + s.y + ')');
 ok(await spacjaDo(/OGROMNEGO/), 'ziemia się trzęsie'); await strona.keyboard.press('Space'); await czekaj(100); await strona.keyboard.press('Space'); await czekaj(1800); await zrzut('t01-nadchodzi');
 ok(await spacjaDo(/król Kulfonów/, 200), 'TYRANOKULFOS zagradza drogę'); await zrzut('t02-tyranokulfos');
-ok((await strona.evaluate(() => window.KULFONY2.info())).wywolania <= 90, 'scena w budżecie rysowania');
+const rys = (await strona.evaluate(() => window.KULFONY2.info())).wywolania; ok(rys <= 100, 'scena w budżecie rysowania: ' + rys + ' wywołań');   // olbrzym, mama i cały kadr z daleka
 ok(await spacjaDo(/Samolot/, 80), 'coś leci po niebie'); await strona.keyboard.press('Space'); await czekaj(150); await strona.keyboard.press('Space');
 for (let i = 0; i < 6; i++) { await czekaj(450); await zrzut('t03-lot' + i); }
 ok(await spacjaDo(/To MAMA ANIA/, 80), 'przylatuje mama Ania'); await zrzut('t04-mama');

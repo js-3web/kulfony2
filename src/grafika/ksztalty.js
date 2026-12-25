@@ -42,7 +42,9 @@ const KLOCEK = (() => {   // 8 narożników × 3 ściany = 24 wierzchołki; ści
     }
   }
   for (let i = 0; i < 8; i++) dodaj(id(i, 0), id(i, 1), id(i, 2));
-  return { w, t };
+  // same ściany (bez zaokrągleń): trójkąty, których wszystkie trzy rogi patrzą w tę samą stronę
+  const sciany = []; for (let i = 0; i < t.length; i += 3) if (w[t[i]][3] === w[t[i + 1]][3] && w[t[i]][3] === w[t[i + 2]][3]) sciany.push(t[i], t[i + 1], t[i + 2]);
+  return { w, t, sciany };
 })();
 
 // Niska jakość grafiki: mniej trójkątów w tych samych bryłach (kule z grubszych płatów, małe klocki bez zaokrągleń)
@@ -90,7 +92,7 @@ export function bryly({ calosc = false } = {}) {   // calosc: jedna siatka bez d
         }
         c.p.push(x + px, y + py, z + pz); c.n.push(nx, ny, nz); const q = G && sy > 0 ? G : K; c.k.push(q[0], q[1], q[2]); c.w.push(o.wiatr || 0);
       }
-      for (let i = 0, n = proste ? 36 : KLOCEK.t.length; i < n; i++) c.t.push(b + KLOCEK.t[i]);   // pierwsze 36 numerów to same ściany, dalej krawędzie i rogi
+      for (const i of proste ? KLOCEK.sciany : KLOCEK.t) c.t.push(b + i);
     },
     // Kula / jajko / kamień: guzy – jak bardzo nierówna, gora – kolor na szczycie, wiatr – jak mocno się buja
     kula(x, y, z, rx, ry, rz, kolor, { gora, detal = 2, guzy = 0, f = 0, wiatr = 0, cien = 0.35 } = {}) {
