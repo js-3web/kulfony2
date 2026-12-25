@@ -147,7 +147,6 @@ Object.assign(TPL, {
   labrapiesel: sym(['........', '....bbbb', '...baaaa', '.ddaaaaa', 'dddaaaaa', 'dddakkaa', 'dddakwaa', 'dddaaaab', '.ddaaabb', '..baabkk',
     '..baaabb', '.baaaaak', 'baaaaacc', 'baaaaacc', 'baaabaaa', 'bbbb.bbb'])
 });
-
 export function ozdob(wzor, rodzaj, forma, kolor = 'c') {
   const R = wzor.map(r => [...r.padEnd(16, '.').slice(0, 16)]), W = 16, c = kolor;
   while (R.length < 16) R.unshift(Array(W).fill('.'));   // krótsze szablony z części 1 – stawiamy na ziemi
