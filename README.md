@@ -1,6 +1,6 @@
 # KULFONY 2 – Nowa wyprawa
 
-Druga część gry KULFONY dla Franka i Tymka – tym razem w **wokselach** (świat z klocków w 3D), w przeglądarce.
+Druga część gry KULFONY dla Franka i Tymka – tym razem w **3D** (gładki, plastelinowy świat ze słońcem i pogodą), w przeglądarce.
 Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.com/js-3web/kulfony). Gra online używa **tych samych kont** (franek, tymek, tata) i tego samego projektu Supabase, ale **własnych tabel** (`k2_*`) i własnego kanału. Z części 1 korzysta tylko z listy obowiązków i ich zgłoszeń (chłopiec zgłasza obowiązek raz, dla obu gier) oraz z czatu rodziny – niczego w nich nie zmienia.
 
 **Zagraj:** https://js-3web.github.io/kulfony2/ (po włączeniu GitHub Pages – patrz niżej)
@@ -181,7 +181,7 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/main.js` | „klej”: pętla gry, chodzenie, menu START, ekran tytułowy |
 | `src/dane/` | **same dane**: Kulfony i ruchy (`kulfony.js`, Zarzecze: `kulfony-kraina.js`), mapy i postacie (`mapy.js`, Zarzecze: `mapy-zarzecze.js`, Hrubieszawa: `mapy-rozdz5.js`, Wulkanowo: `mapy-rozdz6.js`, Mroźnica: `mapy-rozdz7.js`, Orle Szczyty: `mapy-rozdz8.js`, Liga: `mapy-rozdz9.js`), obrazki pikseli (`szablony.js`) |
 | `src/logika/` | **zasady gry bez rysowania**: walka, statystyki, zapis, świat (kolizje, trenerzy, trawa), fabuła |
-| `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
+| `src/grafika/` | **rysowanie 3D** (Three.js): gładkie bryły, mapa, pogoda, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
 | `src/grafika/rzezba.js`, `src/grafika/kulfony3d.js`, `src/grafika/modele-*.js` | gładkie modele Kulfonów: silnik „plasteliny”, wybór modelu i ozdoby ewolucji, przepisy na każdy gatunek |
 | `src/grafika/portrety.js` | zdjęcia modeli 3D do menu, Kulfodeksu i kart |
@@ -310,6 +310,27 @@ Scena na początku DROGI ZWYCIĘZCÓW (trzy kroki za wejściem z Gniazdowa, nie 
 - **Nagroda:** 5000 KD i **STAROŻYTNA KULFOKULA**. Łapie każdego dzikiego Kulfona na 100%, nie da się jej kupić ani dostać w prezencie, w plecaku może być najwyżej jedna (pole `jedyna: true`), a gra pyta przed rzutem.
 
 Pliki: `src/logika/fabula-jola.js` (scena), opcje `wstep` i `bezUcieczki` w `src/logika/walka.js`. Test: `node tests/e2e-jola.mjs`.
+
+## Gładki świat, słońce i pogoda
+Świat nie składa się już z kostek. Każde drzewo, dom i postać to **siatka trójkątów** o zaokrąglonych krawędziach. Gładkość bierze się głównie z **cieniowania**: każdy róg trójkąta pamięta, w którą stronę „patrzy” powierzchnia (to tzw. *normalna*), a karta graficzna płynnie miesza światło między rogami. Dlatego kula z 180 trójkątów wygląda na okrągłą.
+
+- **Ziemia i woda** (`teren.js`): mapa pól (trawa, ścieżka, woda…) zamienia się w malutki, rozmyty obrazek. Program na karcie graficznej (*shader*) miesza według niego kolory, stąd miękkie brzegi ścieżek i plaż. Zasady chodzenia się nie zmieniły, dalej liczą się pola.
+- **Pory dnia** (`src/logika/pogoda.js`): doba w grze trwa 24 minuty, w tym 15 minut dnia i 3 minuty nocy.
+- **Pogoda**: słońce, wiatr z liśćmi, chmury, deszcz (kałuże, kręgi na wodzie, potem tęcza), burza, mgła, śnieg, zamieć, a na wulkanie popiół. Zmienia się co 4 minuty. Od grudnia do lutego zamiast deszczu pada śnieg. Pogoda to tylko wygląd, nie wpływa na walki.
+- **Online obaj bracia widzą to samo**, choć gra niczego o pogodzie nie wysyła. Wynika ona z zegara: ta sama chwila daje ten sam wynik.
+- **Wyłącznik**: START → OPCJE → POGODA I PORY DNIA. Wyłączone = zawsze słoneczny dzień.
+- **Stała pogoda na mapie**: pole `pogoda` w danych mapy, np. `pogoda: 'mgla'`. Rodzaje są w `OPISY` w `src/logika/pogoda.js`.
+- **Niska jakość** rysuje mniej trójkątów i nie liczy cieni. Zadziała w pełni po wejściu na następną mapę.
+
+| Plik | Co robi |
+|---|---|
+| `src/grafika/ksztalty.js` | zaokrąglony klocek, kula, walec, źdźbło; `POKRETLA` = wspólne ustawienia (wiatr, śnieg, mokro) dla całego świata |
+| `src/grafika/teren.js` | ziemia, woda, lawa, kałuże |
+| `src/grafika/swiat3d.js` | co stoi na polu mapy: drzewa, domy, wnętrza |
+| `src/grafika/ludzie3d.js` | ludzie; nowa postać dostaje dodatki (czapka, okulary, broda…) w `CECHY` |
+| `src/logika/pogoda.js`, `src/grafika/pogoda.js` | kiedy jaka pogoda i jak ją narysować |
+
+Test: `node tests/e2e-pogoda.mjs`. W konsoli przeglądarki (F12) można obejrzeć dowolną pogodę: `KULFONY2.scena3d.pogoda.wymus({ rodzaj: 'burza', godzina: 20 })`, a `wymus(null)` wraca do normalnej.
 
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:

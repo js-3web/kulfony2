@@ -80,7 +80,7 @@ for (const [m, x, y, n] of [['szosa', 9, 12, 'h01-szosa'], ['srodmiescie', 13, 8
   await zrzut(n);
 }
 for (const [m, i] of Object.entries(wyniki)) console.log(`  · ${m}: ${i.fps} FPS, ${i.wywolania} wywołań, ${i.trojkaty} trójkątów`);
-ok(Object.values(wyniki).every(i => i.trojkaty < 250000), 'każda mapa poniżej 250 tys. trójkątów');
+ok(Object.values(wyniki).every(i => i.trojkaty < 450000), 'każda mapa poniżej 450 tys. trójkątów (razem z cieniami)');
 
 // --- pościg za PUSZKIEM: trzy razy ucieka, za trzecim dajemy radę ---
 async function zagadaj(m, x, y, kier) { await teleport(m, x, y); await czekaj(400); await krok(kier, 1); await klawisz('Space'); await czekaj(300); await klikajA(); return K(); }

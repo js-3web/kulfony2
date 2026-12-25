@@ -88,7 +88,7 @@ for (const [m, x, y, n] of [['orle_szczyty', 8, 14, 's01-orle-szczyty'], ['gniaz
   await zrzut(n);
 }
 for (const [m, i] of Object.entries(wyniki)) console.log(`  · ${m}: ${i.fps} FPS, ${i.wywolania} wywołań, ${i.trojkaty} trójkątów`);
-ok(Object.values(wyniki).every(i => i.trojkaty < 250000), 'każda mapa poniżej 250 tys. trójkątów');
+ok(Object.values(wyniki).every(i => i.trojkaty < 450000), 'każda mapa poniżej 450 tys. trójkątów (razem z cieniami)');
 
 // --- Zenon i finał ---
 await strona.evaluate(() => { window.KULFONY2.ustawLosowanie(() => 0.5); Object.assign(window.KULFONY2.G.flagi, { pokonany_taternik: 1, pokonany_przewodniczka: 1 }); });
