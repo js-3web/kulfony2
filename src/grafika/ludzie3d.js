@@ -15,7 +15,7 @@ const CECHY = {
   gracz: 'czapka', mama: 'dlugie suknia', tata: 'czapka broda', prof: 'okulary fartuch wasy', pielegniarka: 'czepek dlugie fartuch', sprzedawca: 'czapka', babcia: 'kok okulary suknia',
   jacek: 'czapka wasy', chlopiec: 'czapka', dziewczynka: 'kucyki suknia', kamilek: '', rybak: 'kapelusz broda', dziadek: 'wasy okulary', bartus: 'czapka', agent: 'czapka okulary', halina: 'dlugie kapelusz',
   gornik: 'kask', bosman: 'czapka broda', wanda: 'dlugie fartuch', mlody_jarek: '', policjant: 'czapka', klonowski: 'okulary fartuch', asystentka: 'kok fartuch okulary', bogdan: 'broda', ola: 'czepek dlugie',
-  zenon: 'kapelusz wasy', wiktoria: 'dlugie suknia', lilianna: 'dlugie suknia'
+  babcia_jola: 'kok suknia', zenon: 'kapelusz wasy', wiktoria: 'dlugie suknia', lilianna: 'dlugie suknia'
 };
 const klucz = p => p.join();
 const cechyPalety = new Map(Object.entries(WYGLAD).map(([n, p]) => [klucz(p), (CECHY[n] || '').split(' ')]));
