@@ -106,7 +106,9 @@ export function zbudujTeren(m, kafel, opis) {
     const mat = lawa ? matLawy(wspolne) : matWody(wspolne, opis.teren);
     tafla = new THREE.Mesh(geo(wp, wt), mat); tafla.position.y = lawa ? -0.2 : POZIOM_WODY; tafla.receiveShadow = !lawa; tafla.renderOrder = 1;
   }
-  return { ziemia, tafla, lawa, wysokosc, zwolnij() { mA.dispose(); mB.dispose(); for (const o of [ziemia, tafla]) if (o) { o.geometry.dispose(); o.material.dispose(); } } };
+  // Materiałów celowo NIE zwalniamy: razem z ostatnim materiałem znika jego program (shader) i przy każdej zmianie mapy
+  // karta graficzna musiałaby układać go od nowa – a to widać jako przycięcie. Pamięć zajmują bryły i tekstury, i te zwalniamy.
+  return { ziemia, tafla, lawa, wysokosc, zwolnij() { mA.dispose(); mB.dispose(); for (const o of [ziemia, tafla]) if (o) o.geometry.dispose(); } };
 }
 
 // Rozchodzące się kręgi po kroplach deszczu: przestrzeń dzielimy na kratki, w każdej co chwilę spada jedna kropla

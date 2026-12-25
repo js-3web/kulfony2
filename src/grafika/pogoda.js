@@ -128,7 +128,7 @@ export function stworzPogode(scena, { hemi, slonce }) {
     // nowa mapa: od razu właściwa pogoda (bez powolnego przechodzenia)
     ustawMape(m, nawiedzenie, grupa) {
       mapa = m; upior = nawiedzenie; const c = cel(); rodzaj = c.rodzaj; godz = c.godzina; zmierzaj(c, 1);
-      for (const o of [lampy, kominy]) if (o) { scena.remove(o); o.geometry.dispose(); o.material.dispose(); if (o.dispose) o.dispose(); }
+      for (const o of [lampy, kominy]) if (o) { scena.remove(o); o.geometry.dispose(); if (o.dispose) o.dispose(); }
       lampy = poswiata(grupa.userData.lampy || []); kominy = dym(grupa.userData.lampy || []); for (const o of [lampy, kominy]) if (o) scena.add(o);
       ustawSwiatlo();
     },
