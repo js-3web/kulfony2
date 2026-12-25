@@ -33,7 +33,7 @@ export function zbudujTeren(m, kafel, opis) {
   const jest = {
     sciezka: (k, x, y) => DROGI.includes(k) && !opis.miasto || (k === ',' && opis.sciezkaWTrawie(x, y)),
     piasek: k => k === 'p', woda: k => WODA.includes(k) || k === 'L',
-    cien: (k, x, y) => k === 'T' ? 0.8 : k === 'R' || k === 'B' || k === 'K' || k === 'D' ? 0.75 : k === ',' && !opis.sciezkaWTrawie(x, y) ? 0.35 : k === 'Y' ? 0.4 : 0,
+    cien: (k, x, y) => k === 'T' ? 0.8 : k === 'R' || k === 'B' || k === 'K' || k === 'D' ? 0.75 : k === ',' && !opis.sciezkaWTrawie(x, y) ? 0.62 : k === 'Y' ? 0.4 : 0,
     chodnik: k => k === 'a', ziemia: k => k === 'g', lod: k => k === 'i', asfalt: k => DROGI.includes(k) && opis.miasto
   };
   const kern = [0.06, 0.12, 0.2, 0.24, 0.2, 0.12, 0.06];   // rozmycie szerokości ok. jednego pola

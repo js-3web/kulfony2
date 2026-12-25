@@ -64,6 +64,7 @@ addEventListener('unhandledrejection', e => zglosBlad(e.reason));
 
 // ---------------------------------------------------------------- scena
 const scena = stworzScene($('ekran'), { onJakosc: (j, auto) => { pokazFps(); if (auto) dymekSystemowy('Gra działała wolno – jakość grafiki: ' + JAKOSCI[j].opis + '. Zmienisz w START → OPCJE.'); } });
+let pogodaWlaczona = mag.getItem('kulfony2_pogoda') !== '0'; scena.pogoda.ustaw({ wlaczona: pogodaWlaczona, naGrzmot: () => { if (scena.tryb !== 'walka') setTimeout(() => Dzwiek.efekt('grzmot'), 700); } });   // grzmot słychać chwilę po błysku, jak w naturze
 try { const j = mag.getItem('kulfony2_jakosc'); if (JAKOSCI[j]) scena.ustawJakosc(j, true); } catch (e) {}
 let fpsWidoczny = mag.getItem('kulfony2_fps') !== '0';
 
@@ -474,13 +475,15 @@ async function menuStart() {
   }
 }
 
+const POGODA_OPIS = () => 'POGODA I PORY DNIA: ' + (pogodaWlaczona ? 'WŁ.' : 'WYŁ.');
 async function opcje_() {
   for (;;) {
     const kol = ['wysoka', 'srednia', 'niska'];
-    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, 'CO NOWEGO?', ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
-    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Lista zmian z ostatnich aktualizacji gry.', !konto ? '' : 'Wyloguj z gry online na tym komputerze.', ''][i] || '' });
+    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, 'CO NOWEGO?', POGODA_OPIS(), ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
+    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Lista zmian z ostatnich aktualizacji gry.', 'Deszcz, śnieg, zachód słońca i noc. Wyłączone = zawsze słoneczny dzień.', !konto ? '' : 'Wyloguj z gry online na tym komputerze.', ''][i] || '' });
     if (c < 0 || o[c] === 'WRÓĆ') return;
     if (c === 5) { G.stroj = (G.stroj + 1) % STROJE.length; zapiszGre(true); Online.zmienionoWyglad(); continue; }
+    if (o[c] === POGODA_OPIS()) { pogodaWlaczona = !pogodaWlaczona; mag.setItem('kulfony2_pogoda', pogodaWlaczona ? '1' : '0'); scena.pogoda.ustaw({ wlaczona: pogodaWlaczona }); continue; }
     if (o[c] === 'CO NOWEGO?') { await Okna.coNowego(ZMIANY.slice(0, 3)); continue; }
     if (o[c] === 'WYLOGUJ') { zapiszGre(true); await new Promise(r => setTimeout(r, 1700)); await konto.wyloguj(); location.reload(); return; }
     if (c === 0) { const j = kol[(kol.indexOf(scena.jakosc) + 1) % 3]; scena.ustawJakosc(j, true); mag.setItem('kulfony2_jakosc', j); pokazFps(); }
@@ -922,7 +925,7 @@ function petla(teraz) {
       scena.ustawPostacie(stanDoRysowania()); if (Online.aktywny) scena.ustawInnych(Online.doRysowania(G));
     }
     else scena.ustawPostacie({ gracz: { fx: 9, fy: 9, kier: 'down', widoczny: false } });
-    scena.klatka(dt);
+    scena.klatka(dt); Dzwiek.deszcz(tryb === 'gra' && scena.tryb !== 'walka' ? scena.pogoda.stan().deszcz : 0);
     if ((licznikFps += dt) > 1) { licznikFps = 0; pokazFps(); pasekOnline(); }
   } catch (e) { zglosBlad(e); }
   requestAnimationFrame(petla);

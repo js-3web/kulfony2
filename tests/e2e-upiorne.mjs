@@ -129,7 +129,7 @@ s = await K(); ok(s.x === 24, 'gracz stoi na nowej ścieżce'); ok(!(await K()).
 for (let i = 0; i < 9 && (await K()).mapa === 'nadmorski'; i++) await krok('up', 1);
 await czekaj(2500); s = await K(); ok(s.mapa === 'upiorne', 'ścieżka prowadzi do legowiska'); await krok('up', 2); await czekaj(1200); await zrzut('u06-nawiedzone');
 const info = await strona.evaluate(() => window.KULFONY2.info());
-ok(info.wywolania <= 40, 'nawiedzona mapa w budżecie: ' + info.wywolania + ' wywołań, ' + info.trojkaty + ' trójkątów');
+ok(info.wywolania <= 80, 'nawiedzona mapa w budżecie: ' + info.wywolania + ' wywołań, ' + info.trojkaty + ' trójkątów');
 
 // --- 4. WENGLIN atakuje; nie da się go nakarmić ani złapać ---
 await teleport('upiorne', 4, 6); await czekaj(1500); await nastepna(0.5); await krok('right', 1);

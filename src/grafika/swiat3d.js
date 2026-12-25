@@ -59,9 +59,11 @@ function dziwneDrzewo(s, B, D, x, y) {   // krzywy pień z dziuplą i fioletowe 
 }
 
 // NAWIEDZONE legowisko (2.20): łyse, powykręcane drzewa z fioletowymi oczami w dziuplach, blade grzybki zamiast kwiatów, błędne ogniki
-function upiorneOzdoby(ch, x, y, r, r2, B, D) {
+function upiorneOzdoby(ch, x, y, r, r2, B, D, daleko) {
   if (ch === 'T') {   // powykręcany pień z gołymi konarami
-    const h = Y0(x, y), k = odcien('#3a3040', r, 0.1), s = r2 > 0.5 ? 1 : -1; B.walec(x, h, y, 0.8, 0.19, 0.13, k, { boki: 9 }); B.walec(x + s * 0.03, h + 0.75, y, 0.75, 0.13, 0.05, '#443850', { boki: 8 }); B.kula(x, h + 0.78, y, 0.14, 0.12, 0.14, k, { detal: 1 });
+    const h = Y0(x, y), k = odcien('#3a3040', r, 0.1), s = r2 > 0.5 ? 1 : -1;
+    if (daleko) { if ((x + y) % 2 === 0) { B.walec(x, h, y, 1.7, 0.2, 0.06, k, { boki: 6, denko: false }); for (const q of [-1, 1]) B.add(x + q * 0.25, h + 1.3, y, 0.07, 0.65, 0.07, '#4a3e58', { rz: -q * 0.9, r: 0.03 }); } return; }
+    B.walec(x, h, y, 0.8, 0.19, 0.13, k, { boki: 9 }); B.walec(x + s * 0.03, h + 0.75, y, 0.75, 0.13, 0.05, '#443850', { boki: 8 }); B.kula(x, h + 0.78, y, 0.14, 0.12, 0.14, k, { detal: 1 });
     for (const [a, w, d, q] of [[s * 0.24, 1.15, 0.62, -s * 1.0], [-s * 0.22, 1.35, 0.55, s * 0.85], [s * 0.42, 1.52, 0.34, -s * 0.3], [-s * 0.42, 1.66, 0.3, s * 0.25]]) B.add(x + a, h + w, y, 0.075, d, 0.075, '#4a3e58', { rz: q, r: 0.03 });
     if (r > 0.6) for (const a of [-0.06, 0.06]) LW.kula(x + a, h + 0.82, y + 0.13, 0.035, 0.05, 0.02, '#d060ff', { detal: 1 });
   }
@@ -169,8 +171,8 @@ function dwor(m, B, D, W) {
       if (ch === '.' && !popiol && !snieg && r2 > 0.88) kwiat(D, W, x, y, 0);
       if (ch === '.' && r2 < 0.05) glaz(D, x + r * 0.6 - 0.3, y + 0.2, 0.1, 0.07, 0.09, '#8a8078', snieg ? '#ffffff' : '#c0b8a8', r * 9, 1);
     }
-    if (ch === ',') { kepka(W, x, y, OSZCZEDNIE ? 16 : 34, 0.46, 1.02, t1, t2); if (r > 0.75 && !upior && !popiol) kwiat(D, W, x, y, 1); }   // wysoka trawa
-    if (upior) upiorneOzdoby(ch, x, y, r, r2, B, D);
+    if (ch === ',') { kepka(W, x, y, OSZCZEDNIE ? 24 : 52, 0.52, 1.04, upior || popiol || snieg ? t1 : '#1f7a34', upior || popiol || snieg ? t2 : '#7cc83c'); if (r > 0.75 && !upior && !popiol) kwiat(D, W, x, y, 1); }   // wysoka trawa
+    if (upior) upiorneOzdoby(ch, x, y, r, r2, daleko ? D : B, D, daleko);
     if ((ch === 'f' && !upior) || (WESOLO && ch === '.' && r2 > 0.55)) for (let i = 0; i < 6; i++) kwiat(D, W, x, y, i);
     if (ch === 'T' && upior) continue;   // narysowane w upiorneOzdoby
     if (ch === 'T' && schowek) dziwneDrzewo(schowek, B, D, x, y);
@@ -304,14 +306,12 @@ function miejski(b, B, D, cx, cz, fz, sciana) {
 }
 
 function jaskinia(b, B, D, cx, cz, fz) {   // skalny pagórek z czarnym otworem i czapą śniegu (bez ścian domu)
-  for (let i = 0; i < 4; i++) { const s = 1 - i * 0.2; B.add(cx, 0.4 + i * 0.6, cz - i * 0.15, b.w * s, 0.7, b.h * s, odcien('#8a8a94', i / 4, 0.15)); }
-  B.add(cx, 2.55, cz - 0.5, b.w * 0.35, 0.25, b.h * 0.35, '#f4f8fc');
-  const dx = b.drzwi[0]; D.add(dx, 0.5, fz + 0.03, 0.9, 1.0, 0.04, '#101418'); D.add(dx, 1.05, fz + 0.04, 1.1, 0.12, 0.04, '#c8e8ff');
+  B.kula(cx, 0.6, cz - 0.1, b.w * 0.56, 2.1, b.h * 0.56, '#7e7e8a', { gora: '#f4f8fc', guzy: 0.09, f: cx, detal: 3 }); for (const s of [-1, 1]) B.kula(cx + s * b.w * 0.42, 0.35, fz - 0.1, 0.6, 0.65, 0.5, '#8a8a94', { gora: '#c8d0dc', guzy: 0.12, f: s });
+  const dx = b.drzwi[0]; D.add(dx, 0.5, fz + 0.1, 0.9, 1.05, 0.12, '#101418', { r: 0.05 }); B.add(dx, 1.08, fz + 0.14, 1.2, 0.2, 0.2, '#9a9aa6'); for (const s of [-1, 1]) B.add(dx + s * 0.54, 0.5, fz + 0.12, 0.2, 1.1, 0.2, '#9a9aa6');
 }
 
 function wiatrak(b, B, D, cx, cz) {   // okrągła wieża z czterema skrzydłami (bez drzwi)
-  for (let i = 0; i < 5; i++) { const s = 2.4 - i * 0.3; B.add(cx, 0.4 + i * 0.6, cz, s, 0.6, s, i % 2 ? '#e8dcc0' : '#f0e8d0'); }
-  B.add(cx, 3.3, cz, 1.0, 0.5, 1.0, '#8a6a4a');
+  B.walec(cx, 0, cz, 3.0, 1.3, 0.78, '#e4d8bc', { gora: '#fbf4e2', boki: 22 }); B.walec(cx, 0, cz, 0.35, 1.38, 1.32, '#a89c88', { boki: 22 }); B.walec(cx, 3.0, cz, 0.75, 0.95, 0.05, '#9a5a3a', { gora: '#c07a50', boki: 22 }); for (const [a, h] of [[-0.35, 1.1], [0.4, 1.9]]) SZ.add(cx + a, h, cz + 1.12 - h * 0.17, 0.32, 0.4, 0.08, '#78b4dc');
   const z = cz + 0.75;
   B.add(cx, 3.0, z, 0.3, 0.3, 0.3, '#5a3a20');
   B.add(cx, 3.0, z + 0.15, 0.25, 3.6, 0.06, '#c8b090'); B.add(cx, 3.0, z + 0.15, 3.6, 0.25, 0.06, '#c8b090');
@@ -325,8 +325,12 @@ function wnetrze(m, B, D) {
     const ch = m.kafle[y][x], r = szum(x, y), dol = y === m.h - 1;
     if (ch === '#') {
       const h = dol ? 0.25 : 2.0;   // przednia ściana niska, żeby kamera widziała środek pokoju
-      B.add(x, h / 2 - 0.02, y, 1, h, 1, odcien(sc, r, 0.04));
-      if (!dol && y === 0) D.add(x, 1.1, y + 0.51, 1, 0.08, 0.02, odcien(sc, 0.1, 0.3));
+      B.add(x, h / 2 - 0.02, y, 1.02, h, 1.02, sc, { r: 0.015, gora: odcien(sc, 0.9, 0.1) });   // ściany z sąsiednich pól łączą się w jedną
+      if (!dol && y === 0) {
+        D.add(x, 0.12, y + 0.52, 1.02, 0.24, 0.05, odcien(sc, 0, 0.3), { r: 0.015 });   // listwa przy podłodze
+        const pod = (m.kafle[1] || '')[x], obok = '_PtE'.includes(pod) && /^(dom|kulfocentrum|centrum|sklep|warsztat|lab$)/.test(m.id) && x % 2 === 1;
+        if (obok) { D.add(x, 1.25, y + 0.51, 0.74, 0.8, 0.06, '#fbf6ea'); SZ.add(x, 1.25, y + 0.54, 0.58, 0.64, 0.04, '#a8d8f4'); D.add(x, 1.25, y + 0.565, 0.04, 0.66, 0.02, '#fbf6ea'); D.add(x, 1.25, y + 0.565, 0.6, 0.04, 0.02, '#fbf6ea'); D.add(x, 0.83, y + 0.56, 0.82, 0.07, 0.14, '#fbf6ea'); }   // okno
+      }
       continue;
     }
     if (ch === 'u') {   // schody w dół: zamiast podłogi stopnie schodzące w ciemność
@@ -335,7 +339,11 @@ function wnetrze(m, B, D) {
       for (const a of [-0.47, 0.47]) B.add(x + a, 0.3, y, 0.06, 0.6, 1, '#505860');
       continue;
     }
-    if (ch !== 'i') B.add(x, -0.5, y, 1, 1, 1, x % 2 ? odcien(pd, r, 0.06) : odcien(pd, 0.3 + r * 0.3, 0.1));
+    if (ch !== 'i' && ch !== 'L') {
+      const c = kolorRGB(pd), drewno = c[0] > c[2] * 2.2;   // ciepły brąz = deski, inne kolory = płytki
+      if (drewno) for (let i = 0; i < 3; i++) B.add(x, -0.5, y - 0.333 + i * 0.333, 1.0, 1, 0.333, odcien(pd, szum(x + i * 5, y * 3 + i), 0.14), { r: 0.012 });
+      else B.add(x, -0.5, y, 1, 1, 1, odcien(pd, r, 0.07), { r: 0.022 });
+    }
     if (ch === 'E') { D.add(x, 0.02, y - 0.2, 0.8, 0.04, 0.5, '#c03030'); continue; }
     const mebel = {
       k: () => { B.add(x, 0.45, y, 1, 0.9, 0.8, '#c88850'); B.add(x, 0.92, y, 1.02, 0.06, 0.86, '#f0e0c0'); },
@@ -346,8 +354,8 @@ function wnetrze(m, B, D) {
       r: () => { B.add(x, 0.9, y, 0.95, 1.8, 0.5, '#8a5a30'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) D.add(x - 0.33 + j * 0.22, 0.3 + i * 0.42, y + 0.2, 0.14, 0.3, 0.12, ['#d04040', '#4060c0', '#40a060', '#e0b040'][(i + j + x) % 4]); },
       h: () => { B.add(x, 0.5, y, 0.8, 1.0, 0.7, '#f0f0f0'); D.add(x, 1.05, y, 0.6, 0.1, 0.5, '#e03040'); for (let j = 0; j < 3; j++) D.add(x - 0.2 + j * 0.2, 1.15, y, 0.14, 0.14, 0.14, '#ffffff'); },
       w: () => { B.add(x, 0.45, y, 0.98, 0.9, 0.8, '#9a7048'); B.add(x, 0.93, y, 1, 0.06, 0.82, '#6a4a30'); D.add(x - 0.2, 1.0, y, 0.3, 0.08, 0.1, '#c0c0c0'); D.add(x + 0.25, 1.0, y + 0.1, 0.1, 0.1, 0.25, '#e03030'); },
-      R: () => { if (m.teren === 'lod') { B.add(x, 0.3, y, 0.9, 0.6, 0.9, odcien('#90a8bc', r, 0.12)); B.add(x, 0.65, y, 0.7, 0.12, 0.7, '#f4f8fc'); return; }   // na lodzie: niski, ośnieżony głaz (nie zasłania)
-        const h = 1.4 + r * 0.6; B.add(x, h / 2 - 0.02, y, 1, h, 1, odcien('#6a5a4a', r, 0.15)); if (r > 0.6) D.add(x, h * 0.6, y + 0.51, 0.2, 0.15, 0.02, '#f0d040'); },
+      R: () => { if (m.teren === 'lod') { B.kula(x, 0.25, y, 0.56, 0.45, 0.54, odcien('#90a8bc', r, 0.12), { gora: '#f8fcff', guzy: 0.12, f: r * 9 }); return; }   // na lodzie: niski, ośnieżony głaz (nie zasłania)
+        const h = 1.4 + r * 0.6; B.kula(x, h * 0.42, y, 0.72, h * 0.62, 0.7, odcien('#6a5a4a', r, 0.15), { gora: '#94806a', guzy: 0.13, f: r * 9 }); B.add(x, h * 0.25, y, 1, h * 0.5, 0.9, '#54463a', { r: 0.2 }); if (r > 0.6) for (const a of [-0.1, 0.06]) D.kula(x + a, h * 0.55 + a, y + 0.6, 0.09, 0.08, 0.05, '#f0d040', { gora: '#fff0a0', detal: 1 }); },
       Z: () => { const war = (m.warunki || {}).Z;
         if (war) {   // laserowa bariera (laboratorium): po wyłączeniu zostają tylko słupki
           for (const a of [-0.45, 0.45]) B.add(x + a, 0.5, y, 0.1, 1.0, 0.1, '#505860');
@@ -356,17 +364,17 @@ function wnetrze(m, B, D) {
         }
         if (!F.zawal_usuniety) for (let i = 0; i < 5; i++) B.add(x - 0.3 + szum(x + i, y) * 0.6, 0.2 + i * 0.12, y - 0.2 + szum(y + i, x) * 0.4, 0.5, 0.4, 0.5, odcien('#7a6a58', szum(i, x), 0.15)); else D.add(x, 0.04, y, 0.8, 0.08, 0.6, '#5a4a38'); },
       v: () => { const wl = F[DZWIGNIA_FLAGA[m.id] || 'zawal_usuniety']; B.add(x, 0.4, y, 0.5, 0.8, 0.4, '#707070'); B.add(x, 0.95, y + (wl ? -0.1 : 0.1), 0.08, 0.6, 0.08, '#c0c0c0'); D.add(x, 1.25, y + (wl ? -0.2 : 0.2), 0.16, 0.16, 0.16, wl ? '#40c040' : '#e03030'); },
-      i: () => { B.add(x, -0.5, y, 1, 1.02, 1, odcien('#b8e0f4', r, 0.05)); if (r > 0.6) D.add(x, 0.02, y, 0.7, 0.01, 0.04, '#f4fcff'); },
-      L: () => { B.add(x, -0.6, y, 1, 0.2, 1, '#2a2020'); LW.add(x, -0.25, y, 0.9, 0.3, 0.9, odcien('#f06018', r, 0.15)); },
-      o: () => { B.add(x, 0.1, y, 0.8, 0.2, 0.8, '#606870'); B.add(x, 0.75, y, 0.6, 1.1, 0.6, '#a0e0f0'); B.add(x, 1.35, y, 0.8, 0.15, 0.8, '#606870'); D.add(x, 0.75, y, 0.3, 0.3, 0.3, ['#c080ff', '#80e080', '#f0a040'][(x + y) % 3]); },
-      P: () => { B.add(x, 0.2, y, 0.4, 0.4, 0.4, '#c06030'); B.add(x, 0.6, y, 0.6, 0.5, 0.6, '#3a9a42'); B.add(x, 0.95, y, 0.35, 0.3, 0.35, '#4aaa4a'); }
+      i: () => { B.add(x, -0.5, y, 1.01, 1.02, 1.01, '#b8e0f4', { r: 0.005 }); if (r > 0.6) D.add(x, 0.02, y, 0.7, 0.01, 0.04, '#f4fcff'); },
+      L: () => { B.add(x, -0.6, y, 1, 0.2, 1, '#2a2020'); LW.add(x, -0.22, y, 1.02, 0.3, 1.02, odcien('#f06018', r, 0.1), { r: 0.01 }); if (r > 0.6) LW.kula(x + r - 0.8, -0.07, y, 0.16, 0.05, 0.14, '#ffc040', { detal: 1 }); },
+      o: () => { B.add(x, 0.1, y, 0.8, 0.2, 0.8, '#606870'); B.walec(x, 0.2, y, 1.1, 0.3, 0.3, '#a0e0f0', { boki: 18, gora: '#d0f4ff' }); B.add(x, 1.35, y, 0.8, 0.15, 0.8, '#606870'); D.add(x, 0.75, y, 0.3, 0.3, 0.3, ['#c080ff', '#80e080', '#f0a040'][(x + y) % 3]); },
+      P: () => { B.walec(x, 0, y, 0.36, 0.16, 0.23, '#c06030', { boki: 16, gora: '#d87848' }); for (const [a, h, b, q] of [[0, 0.62, 0, 0.29], [-0.18, 0.52, 0.08, 0.2], [0.18, 0.54, 0.06, 0.2], [0.02, 0.92, 0, 0.21]]) B.kula(x + a, h, y + b, q, q, q, '#2f8a3a', { gora: '#7ccc54', guzy: 0.08, f: a * 9 + x, detal: 2 }); }
     }[ch];
     if (mebel) mebel();
     const schowek = ch === 'R' && schowekNa(m.id, x, y);
     if (schowek) { D.add(x, 0.4, y + 0.505, 0.3, 0.36, 0.02, '#2a2420'); blysk(schowek, x, 0.4, y + 0.54); }   // szczelina w skale
   }
   // na stole w laboratorium leżą trzy kule, a u babci garnek z pierogami
-  if (m.id === 'lab') for (let i = 0; i < 3; i++) { const x = 3 + i, y = 3; D.add(x, 0.62, y, 0.22, 0.11, 0.22, '#e03030'); D.add(x, 0.73, y, 0.22, 0.11, 0.22, '#f8f8f8'); }
+  if (m.id === 'lab') for (let i = 0; i < 3; i++) { const x = 3 + i, y = 3; D.kula(x, 0.66, y, 0.13, 0.13, 0.13, '#f4f4f4', { gora: '#f8f8f8', cien: 0.1 }); D.kula(x, 0.675, y, 0.132, 0.128, 0.132, '#d02828', { gora: '#f04040', cien: 0.1 }); D.kula(x, 0.66, y + 0.125, 0.035, 0.035, 0.02, '#ffffff', { detal: 1 }); }
   if (m.id === 'dom_babci') { B.add(4, 0.66, 3.5, 0.5, 0.25, 0.5, '#b0b0b8'); for (let i = 0; i < 5; i++) D.add(3.3 + i * 0.35, 0.58, 3.2, 0.2, 0.08, 0.12, '#f4e4c0'); }
 }
 

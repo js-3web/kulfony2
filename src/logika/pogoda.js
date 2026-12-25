@@ -69,7 +69,8 @@ export function swiatloDla(godzina) {
   let i = 0; while (i < SWIATLO.length - 2 && SWIATLO[i + 1][0] <= godzina) i++;
   const A = SWIATLO[i], B = SWIATLO[i + 1], k = Math.max(0, Math.min(1, (godzina - A[0]) / (B[0] - A[0])));
   const l = j => typeof A[j] === 'string' ? hex(A[j]).map((v, q) => v + (hex(B[j])[q] - v) * k) : A[j] + (B[j] - A[j]) * k;
-  // w dzień słońce wędruje z prawej (wschód) na lewą (zachód); zawsze świeci trochę od strony kamery, żeby twarze były jasne
-  const strona = godzina > 5 && godzina < 21 ? Math.cos((godzina - 5) / 16 * Math.PI) : 0.35;
+  // w dzień słońce wędruje z prawej (wschód) na lewą (zachód); zawsze świeci trochę od strony kamery, żeby twarze były jasne,
+  // a o zmierzchu światło płynnie przechodzi w księżycowe (stałe miejsce), żeby cienie nie przeskakiwały
+  const nocne = Math.max(0, Math.min(1, (l(8) - 0.2) / 0.4)), strona = Math.cos(Math.max(0, Math.min(1, (godzina - 5) / 16)) * Math.PI) * (1 - nocne) + 0.35 * nocne;
   return { slonce: l(1), silaSlonca: l(2), niebo: l(3), silaNieba: l(4), ziemia: l(5), wysokosc: l(6), okna: l(7), noc: l(8), kierunek: [strona * 0.85, l(6), 0.68] };
 }

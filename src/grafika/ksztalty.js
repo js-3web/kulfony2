@@ -41,6 +41,9 @@ const KLOCEK = (() => {   // 8 narożników × 3 ściany = 24 wierzchołki; ści
   return { w, t };
 })();
 
+// Niska jakość grafiki: mniej trójkątów w tych samych bryłach (kule z grubszych płatów, małe klocki bez zaokrągleń)
+export const SZCZEGOLY = { malo: false };
+
 const kule = {};
 function kula(detal) {   // kula z podzielonego dwudziestościanu, ze wspólnymi wierzchołkami (gładkie cieniowanie)
   if (kule[detal]) return kule[detal];
@@ -70,7 +73,7 @@ export function bryly({ calosc = false } = {}) {   // calosc: jedna siatka bez d
     get ile() { return ile; },
     // Zaokrąglony klocek: środek, wymiary, kolor. o.r – promień zaokrąglenia, o.ry / o.rz / o.rx – obrót, o.gora – kolor u góry
     add(x, y, z, w, h, d, kolor, o = {}) {
-      const c = kaw(x, z), b = c.p.length / 3, m = Math.min(w, h, d), r = Math.min(o.r === undefined ? 0.09 : o.r, m * 0.42);
+      const c = kaw(x, z), b = c.p.length / 3, m = Math.min(w, h, d), r0 = Math.min(o.r === undefined ? 0.09 : o.r, m * 0.42), proste = r0 <= 0.012 || (SZCZEGOLY.malo && m < 0.3), r = proste ? 0 : r0;
       const K = kolorRGB(kolor), G = o.gora ? kolorRGB(o.gora) : null, wym = [w / 2, h / 2, d / 2];
       const obrot = o.ry || o.rz || o.rx ? new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0)).elements : null;
       for (const [sx, sy, sz, os] of KLOCEK.w) {
@@ -83,11 +86,11 @@ export function bryly({ calosc = false } = {}) {   // calosc: jedna siatka bez d
         }
         c.p.push(x + px, y + py, z + pz); c.n.push(nx, ny, nz); const q = G && sy > 0 ? G : K; c.k.push(q[0], q[1], q[2]); c.w.push(o.wiatr || 0);
       }
-      for (const i of KLOCEK.t) c.t.push(b + i);
+      for (let i = 0, n = proste ? 36 : KLOCEK.t.length; i < n; i++) c.t.push(b + KLOCEK.t[i]);   // pierwsze 36 numerów to same ściany, dalej krawędzie i rogi
     },
     // Kula / jajko / kamień: guzy – jak bardzo nierówna, gora – kolor na szczycie, wiatr – jak mocno się buja
     kula(x, y, z, rx, ry, rz, kolor, { gora, detal = 2, guzy = 0, f = 0, wiatr = 0, cien = 0.35 } = {}) {
-      const c = kaw(x, z), b = c.p.length / 3, W = kula(detal), K = kolorRGB(kolor), G = gora ? kolorRGB(gora) : K, D = mieszaj(K, [0, 0, 0], cien);
+      const c = kaw(x, z), b = c.p.length / 3, W = kula(SZCZEGOLY.malo && detal > 1 ? detal - 1 : detal), K = kolorRGB(kolor), G = gora ? kolorRGB(gora) : K, D = mieszaj(K, [0, 0, 0], cien);
       const punkt = (a, q, e) => { const s = 1 + guzy * guz(a, q, e, f); return [a * rx * s, q * ry * s, e * rz * s]; };
       for (const [a, q, e] of W.w) {
         const p = punkt(a, q, e); let nx = a / rx, ny = q / ry, nz = e / rz;
@@ -103,6 +106,7 @@ export function bryly({ calosc = false } = {}) {   // calosc: jedna siatka bez d
     },
     // Walec / stożek o pionowej osi: od y0 w górę, promień r0 na dole i r1 na górze
     walec(x, y0, z, h, r0, r1, kolor, { boki = 10, gora, denko = true, wiatr = 0 } = {}) {
+      if (SZCZEGOLY.malo && boki > 6) boki = Math.max(6, Math.round(boki * 0.7));
       const c = kaw(x, z), K = kolorRGB(kolor), G = gora ? kolorRGB(gora) : K, ny = (r0 - r1) / h, l = Math.hypot(1, ny); let b = c.p.length / 3;
       for (let i = 0; i <= boki; i++) for (const g of [0, 1]) {
         const a = i / boki * Math.PI * 2, r = g ? r1 : r0, k = g ? G : K;
@@ -181,12 +185,12 @@ export function ozyw(material, klucz, dodatki) {
   teksturaSzumu();
   material.onBeforeCompile = s => {
     for (const k of Object.keys(POKRETLA)) s.uniforms['u_' + k] = POKRETLA[k];
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float wiatr; uniform float u_czas, u_wiatr; varying vec3 vSwiat;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float wiatr; uniform float u_czas, u_wiatr; varying vec3 vSwiat; varying float vGora;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         if (wiatr > 0.0) { float fz = u_czas * 1.7 + position.x * 0.7 + position.z * 0.5; transformed.x += wiatr * u_wiatr * (0.7 + sin(fz) + 0.4 * sin(fz * 2.3 + position.z)); transformed.z += wiatr * u_wiatr * 0.5 * cos(fz * 0.8); }
-        vSwiat = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSwiat; uniform sampler2D u_szum; uniform float u_czas, u_chmury, u_bialo, u_mokro, u_deszcz; uniform vec3 u_slonce, u_slonceKolor;\n' + CHMURY)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef BEZ_SNIEGU\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.96), u_bialo * smoothstep(0.35, 0.8, vSwiat.y > 0.05 ? normalize(cross(dFdx(vSwiat), dFdy(vSwiat))).y : 0.0));\n#endif')
+        vSwiat = (modelMatrix * vec4(transformed, 1.0)).xyz; vGora = normal.y;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSwiat; varying float vGora; uniform sampler2D u_szum; uniform float u_czas, u_chmury, u_bialo, u_mokro, u_deszcz; uniform vec3 u_slonce, u_slonceKolor;\n' + CHMURY)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef BEZ_SNIEGU\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.96), u_bialo * smoothstep(0.45, 0.85, vGora) * step(0.08, vSwiat.y));\n#endif')
       .replace('#include <opaque_fragment>', 'outgoingLight *= cienChmur(vSwiat.xz);\n#include <opaque_fragment>');
     if (dodatki) dodatki(s);
   };
@@ -202,3 +206,6 @@ export const MATERIAL = {
   swiecacy: new THREE.MeshBasicMaterial({ vertexColors: true }),
   szyba: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffc060', emissiveIntensity: 0 })   // okna i lampy: wieczorem scena podnosi emissiveIntensity
 };
+
+// Kostka 1×1×1 o zaokrąglonych krawędziach – dla efektów walki, które rysują setki drobinek naraz (InstancedMesh)
+export const KOSTKA = (() => { const B = bryly({ calosc: true }); B.add(0, 0, 0, 1, 1, 1, '#ffffff', { r: 0.2 }); const g = B.build(null)[0].geometry; g.deleteAttribute('color'); g.deleteAttribute('wiatr'); return g; })();

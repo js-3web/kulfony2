@@ -1401,24 +1401,66 @@ test('Każde miejsce w grze ma narysowane tło, a tło od brata jest sprawdzane'
 
 test('Tła walk: mieszczą się w budżecie, ruszają się bez błędów i nie zasłaniają Kulfonów', async () => {
   const THREE = await import('../vendor/three/three.module.js'), { zbudujArene } = await import('../src/grafika/areny.js');
-  const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Vector3();
+  const P = new THREE.Vector3();
   const pary = RODZAJE_AREN.map(r => [r, null]).concat(Object.values(MAPY).map(m => [m.arena || (m.wnetrze ? 'wnetrze' : m.morze ? 'morze' : 'laka'), m.id]));
   for (const [rodzaj, mapa] of pary) for (const dwa of mapa ? [false] : [false, true]) {
     const a = zbudujArene(rodzaj, { mapa, dwa }), opis = rodzaj + '/' + mapa + (dwa ? '/2na2' : ''), stoja = dwa ? [[1.2, -2.6], [3.7, -1.7], [-3.6, 0.3], [-1.1, 1.2]] : [[2.4, -2.2], [-2.5, 0.7]];
     assert.equal(a.rodzaj, rodzaj); assert.ok(a.grupa.children.length <= 16, opis + ': ' + a.grupa.children.length + ' wywołań rysowania');
-    let klocki = 0;
+    let trojkaty = 0;
     for (const t of [0, 1.3, 40]) {
-      a.klatka(t, 1 / 60); klocki = 0; a.grupa.updateMatrixWorld(true);
+      a.klatka(t, 1 / 60); trojkaty = 0; a.grupa.updateMatrixWorld(true);
       for (const s of a.grupa.children) {
-        klocki += s.count;
-        for (let i = 0; i < s.count; i++) {
-          s.getMatrixAt(i, M); M.premultiply(s.matrixWorld).decompose(P, Q, R); assert.ok(Number.isFinite(P.x + P.y + P.z + R.x), opis + ': klocek bez pozycji');
-          if (s.userData.drobinki || P.y + R.y / 2 < 0.25) continue;   // śnieg i iskry mogą lecieć wszędzie, a podstawka jest niska
-          for (const [x, z] of stoja) assert.ok(Math.abs(P.x - x) > 0.75 + R.x / 2 || Math.abs(P.z - z) > 0.6 + R.z / 2, `${opis}: klocek (${P.x.toFixed(1)}, ${P.y.toFixed(1)}, ${P.z.toFixed(1)}) wchodzi w Kulfona`);
+        const g = s.geometry, pkt = g.attributes.position; trojkaty += g.index ? g.index.count / 3 : pkt.count / 3;
+        if (s.userData.drobinki) continue;   // śnieg i iskry mogą lecieć wszędzie
+        let zle = 0, wKulfonie = 0;
+        for (let i = 0; i < pkt.count; i++) {
+          P.fromBufferAttribute(pkt, i).applyMatrix4(s.matrixWorld);
+          if (!Number.isFinite(P.x + P.y + P.z)) zle++;
+          if (P.y > 0.25) for (const [x, z] of stoja) if (Math.abs(P.x - x) < 0.75 && Math.abs(P.z - z) < 0.6) wKulfonie++;   // niższe są tylko podstawki i trawa
         }
+        assert.equal(zle, 0, opis + ': punkt bez pozycji'); assert.equal(wKulfonie, 0, opis + ': ozdoba wchodzi w Kulfona');
       }
     }
-    assert.ok(klocki < 4500, opis + ': ' + klocki + ' klocków');
+    assert.ok(trojkaty < 90000, opis + ': ' + trojkaty + ' trójkątów');
     a.gestosc(0.4); a.zwolnij();
   }
+});
+
+// ---------------------------------------------------------------- pogoda i pory dnia
+test('Pogoda: wynika z zegara, więc bracia widzą to samo; w domu nic nie pada, zimą nie ma deszczu', async () => {
+  const { pogodaDla, godzinaGry, OPISY } = await import('../src/logika/pogoda.js'), lato = Date.UTC(2026, 5, 10), zima = Date.UTC(2026, 11, 25), widziane = { lato: new Set(), zima: new Set() };
+  for (let i = 0; i < 1500; i++) for (const [pora, od] of [['lato', lato], ['zima', zima]]) {
+    const t = od + i * 103000, p = pogodaDla(MAPY.kulfonowo, t); assert.deepEqual(p, pogodaDla({ ...MAPY.kulfonowo }, t)); widziane[pora].add(p.rodzaj);
+    assert.ok(OPISY[p.rodzaj] && p.godzina >= 0 && p.godzina < 24 && p.tecza >= 0 && p.tecza <= 1, JSON.stringify(p));
+    assert.equal(pogodaDla(MAPY.dom_gracza, t).rodzaj, 'brak', 'w domu nie ma pogody');
+  }
+  for (const r of ['slonce', 'wiatr', 'chmury', 'deszcz', 'burza', 'mgla']) assert.ok(widziane.lato.has(r), 'latem bywa: ' + r);
+  assert.ok(!widziane.lato.has('snieg') && !widziane.zima.has('deszcz') && widziane.zima.has('snieg'), 'od grudnia do lutego zamiast deszczu pada śnieg');
+  assert.equal(pogodaDla({ ...MAPY.kulfonowo, pogoda: 'mgla' }, lato).rodzaj, 'mgla', 'mapa może mieć stałą pogodę');
+  const godziny = new Set(); let noc = 0; for (let s = 0; s < 1440; s++) { const g = godzinaGry(s); godziny.add(Math.floor(g)); if (g >= 21 || g < 5) noc++; }
+  assert.equal(godziny.size, 24); assert.ok(noc <= 200, 'noc jest krótka: ' + noc + ' s z 1440');
+});
+
+test('Światło: płynnie zmienia się przez całą dobę i nawet w nocy coś widać', async () => {
+  const { swiatloDla, godzinaGry } = await import('../src/logika/pogoda.js'); let przed = null;
+  for (let s = 0; s <= 1440; s++) {
+    const l = swiatloDla(godzinaGry(s)); assert.ok(l.silaSlonca >= 1 && l.silaNieba >= 1.2 && l.slonce.every(v => v >= 0 && v <= 1), 'sekunda ' + s);
+    if (przed) assert.ok(Math.abs(l.silaSlonca - przed.silaSlonca) < 0.05 && Math.abs(l.kierunek[0] - przed.kierunek[0]) < 0.06 && l.niebo.every((v, i) => Math.abs(v - przed.niebo[i]) < 0.05), 'skok światła w sekundzie ' + s + ' (godzina ' + godzinaGry(s).toFixed(2) + ')');
+    przed = l;
+  }
+});
+
+test('Każda mapa daje się zbudować: bez błędów, w budżecie i lżej przy niskiej jakości', async () => {
+  const { zbudujMape } = await import('../src/grafika/swiat3d.js'), { SZCZEGOLY } = await import('../src/grafika/ksztalty.js');
+  const policz = m => {
+    const g = zbudujMape(m, {}, { oszczednie: SZCZEGOLY.malo }); let n = 0, siatek = 0;
+    g.traverse(o => { if (!o.geometry) return; siatek++; const p = o.geometry.attributes.position.array; for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i])) assert.fail(m.id + ': punkt bez pozycji'); n += (o.geometry.index ? o.geometry.index.count : p.length / 3) / 3; });
+    g.userData.zwolnij(); return { n, siatek };
+  };
+  try {
+    for (const m of Object.values(MAPY)) {
+      SZCZEGOLY.malo = false; const a = policz(m); assert.ok(a.n < 350000 && a.siatek < 80, `${m.id}: ${a.n} trójkątów, ${a.siatek} siatek`);
+      if (a.n > 200000) { SZCZEGOLY.malo = true; const b = policz(m); assert.ok(b.n < a.n * 0.8, `${m.id}: niska jakość ${b.n} zamiast ${a.n}`); }
+    }
+  } finally { SZCZEGOLY.malo = false; }
 });

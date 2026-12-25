@@ -8,10 +8,10 @@ import { MAPY, WYGLAD } from '../dane/mapy.js';
 import { GATUNKI } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
 import { zbudujPrzejscia } from './przejscia3d.js';
-import { modelKulfona, cienPod, jakDuch, paczka } from './woksele.js';
+import { modelKulfona, cienPod, jakDuch } from './woksele.js';
 import { modelCzlowieka } from './ludzie3d.js';
 import { stworzPogode } from './pogoda.js';
-import { MATERIAL } from './ksztalty.js';
+import { MATERIAL, SZCZEGOLY, bryly } from './ksztalty.js';
 import { nawiedzona } from '../logika/swiat.js';
 import { stworzEfekty } from './efekty.js';
 import { zbudujArene } from './areny.js';
@@ -77,10 +77,10 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   function lodka(p) {
     if (!mapa || !mapa.morze || p.lodka) return;
     if (!wzorLodki) {   // budujemy raz; każda łódka to kopia, która dzieli bryły i materiały (bez nowych buforów karty graficznej)
-      const g = new THREE.Group(), mat = c => new THREE.MeshLambertMaterial({ color: c });
-      const kad = (w, h, d, x, y, z, c) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
-      kad(0.9, 0.22, 1.3, 0, -0.05, 0, '#a0642a'); kad(0.8, 0.06, 1.2, 0, 0.07, 0, '#c8884a'); kad(0.5, 0.18, 0.3, 0, 0.02, 0.7, '#a0642a');
-      kad(0.05, 1.2, 0.05, 0.2, 0.6, -0.2, '#6a4a2a'); kad(0.04, 0.7, 0.5, 0.2, 0.75, 0.05, '#f8f8f0');
+      const g = new THREE.Group(), B = bryly({ calosc: true });
+      B.kula(0, 0.02, 0.05, 0.5, 0.26, 0.86, '#8a5426', { gora: '#b87840' }); B.kula(0, 0.17, 0.05, 0.4, 0.13, 0.72, '#6a4020', { gora: '#d09a5c', cien: 0 }); B.add(0, 0.2, -0.32, 0.72, 0.05, 0.18, '#c8884a');
+      B.walec(0.2, 0.1, -0.2, 1.25, 0.03, 0.022, '#6a4a2a', { boki: 8 }); B.kula(0.2, 0.82, 0.08, 0.05, 0.42, 0.3, '#f8f8f0', { cien: 0.1 }); B.kula(0.2, 1.36, -0.2, 0.04, 0.04, 0.04, '#e03030', { detal: 1 });
+      const m = B.build(new THREE.MeshLambertMaterial({ vertexColors: true }), { cien: true })[0]; g.add(m);
       g.position.y = -0.12; wzorLodki = g;
     }
     const g = wzorLodki.clone(); p.root.add(g); p.lodka = g;
@@ -255,7 +255,13 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const walczacy = { e: null, p: null, e2: null, p2: null };
   const STRONY = ['e', 'p', 'e2', 'p2'];
   const kula = new THREE.Group();
-  { const B = paczka(); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) { const dx = x - 1.5, dy = y - 1.5, dz = z - 1.5; if (dx * dx + dy * dy + dz * dz < 4.6) B.add(dx * 0.07, dy * 0.07, dz * 0.07, 0.07, 0.07, 0.07, y >= 2 ? '#e03030' : (y === 1 && Math.abs(dz) < 1) ? '#202020' : '#f8f8f8'); } kula.add(B.build()); }
+  {   // czerwono-biała kula z czarnym paskiem i guzikiem
+    const B = bryly({ calosc: true }), pas = 0.012;
+    B.kula(0, 0, 0, 0.15, 0.15, 0.15, '#f4f4f4', { detal: 3, cien: 0.2 }); B.kula(0, pas, 0, 0.152, 0.149, 0.152, '#e03030', { gora: '#ff6a5a', detal: 3, cien: 0 });
+    B.walec(0, -0.018, 0, 0.036, 0.155, 0.155, '#202020', { boki: 28, denko: false }); B.kula(0, 0, 0.15, 0.04, 0.04, 0.025, '#202020'); B.kula(0, 0, 0.163, 0.026, 0.026, 0.02, '#ffffff', { cien: 0 });
+    const m = B.build(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90 }), { cien: true })[0];
+    m.onBeforeRender = () => {}; kula.add(m);
+  }
   kula.visible = false; arena.add(kula);
   let tryb = 'swiat', W = null;
 
@@ -288,10 +294,10 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (typ === 'koniec') { tryb = 'swiat'; W = null; kula.visible = false; efekty.wyczysc(); return; }
     if (typ === 'wykrzyknik') {   // trener zauważył gracza: „!” nad głową
       const p = postacie.get(d.id); if (!p) return;
-      const B = paczka(); B.add(0, 0.25, 0, 0.12, 0.34, 0.12, '#e03030'); B.add(0, 0, 0, 0.12, 0.1, 0.12, '#e03030');
-      const w = B.build({ cien: false }); w.position.y = 1.45; p.root.add(w);
+      const B = bryly({ calosc: true }); B.walec(0, 0.1, 0, 0.34, 0.045, 0.09, '#e03030'); B.kula(0, 0.43, 0, 0.09, 0.06, 0.09, '#e03030', { detal: 1 }); B.kula(0, 0, 0, 0.065, 0.065, 0.065, '#e03030', { detal: 1 });
+      const w = B.build(MATERIAL.swiecacy, { odbiera: false })[0]; w.matrixAutoUpdate = true; w.position.y = 1.45; p.root.add(w);
       await animuj(0.8, k => { w.scale.setScalar(Math.min(1, k * 4)); });
-      p.root.remove(w); w.material.dispose(); return;
+      p.root.remove(w); w.geometry.dispose(); return;
     }
     if (typ === 'trzesienie') { wstrzas = 1.2; return czekaj(1.2); }   // trzęsienie ziemi: kamera drży
     if (typ === 'ryk') {   // olbrzym na mapie ryczy: nadyma się, kamera drży, nad głową wielki napis
@@ -360,7 +366,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   const fps = { klatki: 0, okno: 0, wartosc: 0, niskie: 0 };
   function ustawJakosc(j, recznie) {
     jakosc = j; if (recznie) reczna = true;
-    const q = JAKOSCI[j]; pogoda.ustaw({ oszczednie: j === 'niska' });
+    const q = JAKOSCI[j]; pogoda.ustaw({ oszczednie: j === 'niska' }); SZCZEGOLY.malo = j === 'niska';
     renderer.shadowMap.enabled = q.cien > 0; renderer.shadowMap.type = q.typ;
     if (q.cien) { slonce.shadow.mapSize.set(q.cien, q.cien); if (slonce.shadow.map) { slonce.shadow.map.dispose(); slonce.shadow.map = null; } }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr));
@@ -398,7 +404,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     }
     if (tryb === 'walka') {
       for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + STRONY.indexOf(s)) * 0.03; }
-      efekty.klatka(dt); tlo.klatka(czas, dt);   // fale, płomienie, śnieg, ptaki
+      pogoda.walka(dt); efekty.klatka(dt); tlo.klatka(czas, dt);   // fale, płomienie, śnieg, ptaki
       const kk = efekty.kam;   // najazd kamery w ruchach popisowych (poza nimi same zera)
       const wielki = STRONY.reduce((m, s) => walczacy[s] ? Math.max(m, walczacy[s].userData.skala) : m, 1.45) - 1.45;   // olbrzymy (TYRANOKULFOS): kamera staje dalej, żeby zmieściły się w kadrze
       aKam.position.set(0.2 + kk.x, 4.4 + kk.y + wielki * 2, 8.4 + kk.z + wielki * 6); aKam.lookAt(0.1 + kk.x * 0.8, 0.2 + kk.patrz + wielki * 1.3, -1.0);

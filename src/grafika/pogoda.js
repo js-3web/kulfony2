@@ -146,6 +146,8 @@ export function stworzPogode(scena, { hemi, slonce }) {
       ustawSwiatlo();
     },
     ustaw({ wlaczona: w, oszczednie: o, naGrzmot } = {}) { if (w !== undefined) wlaczona = w; if (o !== undefined) oszczednie = o; if (naGrzmot) grzmot = naGrzmot; },
+    // podczas walki: zegar płynie dalej (wiatr w trawie), ale śnieg i mokra ziemia zostają na mapie
+    walka(dt) { const P = POKRETLA; P.czas.value += dt; P.wiatr.value = 0.06; P.bialo.value = 0; P.mokro.value = 0; P.chmury.value = 0; },
     // do testów i zrzutów: { rodzaj, godzina } na stałe; null = wróć do zegara
     wymus(o) { wymus = o; if (mapa) { const c = cel(); rodzaj = c.rodzaj; godz = c.godzina; zmierzaj(c, 1); ustawSwiatlo(); } },
     stan: () => ({ rodzaj, nazwa: OPISY[rodzaj].nazwa, godzina: godz, tecza, ...teraz })
