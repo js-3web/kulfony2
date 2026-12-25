@@ -80,8 +80,8 @@ async function spacjaDo(re, razy = 40) {
   return false;
 }
 
-// klika A (pierwsza opcja: WALCZ, pierwszy ruch), aż pojawi się tekst
-async function klikajDo(re, maks = 500) { for (let i = 0; i < maks; i++) { if (re.test(await strona.evaluate(() => document.body.innerText))) return true; await strona.keyboard.press('Space'); await czekaj(100); } return false; }
+// klika A (pierwsza opcja: WALCZ, pierwszy ruch), aż walka się skończy i wróci mapa – dalej już nie klika, żeby nie przewinąć rozmowy
+async function walczDoKonca(maks = 500) { for (let i = 0; i < maks; i++) { if ((await K()).scena === 'swiat') return true; await strona.keyboard.press('Space'); await czekaj(100); } return false; }
 
 console.log('KULFONY 2 – babcia Jola i NERO w przeglądarce');
 await strona.goto(URL_GRY);
@@ -113,7 +113,7 @@ ok(await spacjaDo(/pomóż mojemu Nerusiowi/), 'babcia woła o pomoc'); await zr
 ok(await spacjaDo(/Naprzód, WYDROKRÓL/), 'do tej samej walki wchodzi drużyna gracza'); await czekaj(500); await zrzut('j08-gracz');
 await kliknij('UCIEKAJ'); ok(await spacjaDo(/Nie możesz zostawić NERO/), 'nie można uciec');
 await kliknij('WALCZ');   // menu pamięta ostatni wybór (UCIEKAJ), więc raz klikamy WALCZ
-await klikajDo(/podkula ogon/); ok(await spacjaDo(/podkula ogon/), 'wygrana, LABRAPIESEŁ ucieka'); await zrzut('j09-ucieka');
+await walczDoKonca(); ok(await czekajNaTekst(/podkula ogon/), 'wygrana, LABRAPIESEŁ ucieka'); await zrzut('j09-ucieka');
 
 // --- 3. nagroda i pożegnanie ---
 ok(await spacjaDo(/kup sobie coś ładnego/), 'pieniądze'); await zrzut('j10-pieniadze');
