@@ -234,7 +234,7 @@ export const MAPY_ZARZECZA = {
 
   // ================================================================ ROZDZIAŁ 3
   nadmorski: {
-    nazwa: 'SZLAK NADMORSKI', muzyka: 'droga', niebo: '#a0d8f8', obrzeze: 'R',
+    nazwa: 'SZLAK NADMORSKI', brzmienie: 'morze', muzyka: 'droga', niebo: '#a0d8f8', obrzeze: 'R',
     kafle: [
       'RRRRRRRRRRR=RRRRRRRRRRRR=RRRRRRRRR',
       'RR,,,,RRRR.=..RRRR,,,,,R=RR...cRRR',
@@ -281,7 +281,7 @@ export const MAPY_ZARZECZA = {
     ]
   },
   portowo: {
-    nazwa: 'PORTOWO', muzyka: 'miasto', niebo: '#a0d8f8',
+    nazwa: 'PORTOWO', brzmienie: 'morze', muzyka: 'miasto', niebo: '#a0d8f8',
     kafle: [
       'TTTTTTTTTTTTTTTTT=TTTT~~~~~~~~',
       'T..f....S........=ppp~~~~~~~~~',
@@ -321,7 +321,7 @@ export const MAPY_ZARZECZA = {
   centrum_portowo: centrum('KULFOCENTRUM W PORTOWIE'),
   dom_rybaka: domek('DOM RYBAKA', [{ id: 'rybaczka', x: 5, y: 2, kier: 'down', wyglad: 'mama', skrypt: 'rybaczka' }], '#d8e8f0'),
   przystan: {
-    nazwa: 'PRZYSTAŃ BOSMANA RYSIA', wnetrze: true, muzyka: 'centrum', sciany: '#c8d8e8', podloga: '#8a6a48',
+    nazwa: 'PRZYSTAŃ BOSMANA RYSIA', brzmienie: 'morze', wnetrze: true, muzyka: 'centrum', sciany: '#c8d8e8', podloga: '#8a6a48',
     kafle: ['###########', '#r__s_s__r#', '#_________#', '#_t_____t_#', '#_________#', '#P_______P#', '#_________#', '#####E#####'],
     wyjscie: [5, 7],
     npc: [
@@ -346,7 +346,7 @@ export const MAPY_ZARZECZA = {
 
   // ================================================================ ROZDZIAŁ 4
   wyspa: {
-    nazwa: 'WYSPA MGIEŁ', muzyka: 'droga', niebo: '#c8d0d8', mgla: [12, 28],
+    nazwa: 'WYSPA MGIEŁ', brzmienie: 'morze', muzyka: 'droga', niebo: '#c8d0d8', mgla: [12, 28],
     kafle: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
       'T,,,,,TTT....BBB....TTT,,,,,,T',
@@ -400,7 +400,7 @@ export const MAPY_ZARZECZA = {
   },
   latarnia: {
     lina: true,
-    nazwa: 'LATARNIA', wnetrze: true, muzyka: 'centrum', sciany: '#e8e0d0', podloga: '#a09080',
+    nazwa: 'LATARNIA', brzmienie: 'morze', wnetrze: true, muzyka: 'centrum', sciany: '#e8e0d0', podloga: '#a09080',
     kafle: ['#########', '#r__h__r#', '#_______#', '#_t___t_#', '#_______#', '#P_____P#', '#_______#', '####E####'],
     wyjscie: [4, 7],
     npc: [
