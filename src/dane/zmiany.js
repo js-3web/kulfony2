@@ -10,6 +10,10 @@
 //   zmiany – [ikona, TYTUŁ, jedno krótkie zdanie dla dzieci]
 // =====================================================================
 export const ZMIANY = [
+  { wersja: '2.25.0', data: '25.12.2026', zmiany: [
+    ['📱', 'PEŁNY EKRAN NA TELEFONIE', 'Gra zajmuje cały telefon, poziomo i pionowo. Na iPhonie stuknij PEŁNY EKRAN i dodaj grę do ekranu głównego.'],
+    ['🕹️', 'KÓŁKO ZAMIAST STRZAŁEK', 'Połóż palec na kółku i przesuwaj go bez odrywania. Twoja postać skręca od razu, a do tego chodzi NA UKOS!']
+  ] },
   { wersja: '2.23.0', data: '25.12.2026', zmiany: [
     ['✨', 'WSZYSTKIE KULFONY W 3D', 'Koniec z klockami! Kulfony są gładkie jak figurki. Maluchy są naprawdę małe, a legendy ogromne! Obejrzyj je w KULFODEKSIE.'],
     ['🌤️', 'SŁOŃCE I POGODA', 'Deszcz z tęczą, burza, mgła i śnieg, a do tego poranek, zachód i noc. Wyłączysz to w START → OPCJE.'],

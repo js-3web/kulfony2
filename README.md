@@ -71,7 +71,8 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - Rodzina w Kulfonowie i Radzyniowie gratuluje Czempionowi.
 
 Strzałki/WASD – chodzenie · myszka: trzymaj lewy przycisk, a postać idzie za kursorem; kliknięcie osoby lub skrzyni tuż obok działa jak Spacja · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · O – obowiązki · T – czat · kółko myszy – przybliżenie.
-Na ekranie dotykowym pojawia się krzyżak i przyciski A/B/START.
+
+**Telefon i tablet (2.25.0):** gra zajmuje cały ekran. Poziomo sterowanie leży na obrazie, pionowo jest pod nim jak w Game Boyu (reguły `@media (pointer: coarse)` w `styl.css`). **Gałka** (kółko) prowadzi postać w ośmiu kierunkach bez odrywania palca, także na ukos: `src/logika/galka.js` liczy kierunek i pilnuje, żeby nie przechodzić przez rogi, drzwi ani na lód. **Pełny ekran** (`src/ui/pelny-ekran.js`): Android włącza go przy pierwszym stuknięciu, iPad przyciskiem; Safari na iPhonie tego nie umie, więc trzeba dodać grę do ekranu głównego (ikona i nazwa: `manifest.webmanifest`, `ikony/`). Aplikacja z ekranu głównego iPhone'a ma osobną pamięć: trzeba się zalogować, a zapis gry bez internetu zostaje w Safari.
 
 ## Etap 11 – tata jak w części 1
 Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu części jest osobny** (dwie osobne historie): wspólne są tylko konta, lista obowiązków, ich zgłoszenia i czat. Nagrody, prezenty i wydarzenia części 2 są w tabelach `k2_*` z pliku `supabase/k2_rodzina.sql` – **tata uruchamia go raz w Supabase → SQL Editor**. Do tego czasu gra działa normalnie, tylko bez nagród, prezentów „na później” i wydarzeń.
@@ -227,6 +228,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-walki-online.mjs` – walki online 2.17: drużyna w trawie walczy 2 na 2 z dwoma dzikimi (TYMEK łapie jednego KULFOKULĄ), pojedynek FRANEK–TYMEK po przyjęciu wyzwania (drużyny po sparingu bez zmian).
 - `tests/e2e-ruchy.mjs` – ruchy popisowe w prawdziwych walkach: SMOCZY ODDECH na dzikim Kulfonie, pojedynek z RZEKĄ LAWY i NURKOWANIEM (obaj bracia widzą te same animacje).
 - `tests/e2e-mysz.mjs` – sterowanie myszką: chodzenie za kursorem, puszczenie, obchodzenie przeszkód, drzwi, rozmowa, klikanie osób i skrzyń obok, kursor poza oknem gry, pierwszeństwo klawiatury.
+- `tests/e2e-telefon.mjs` – udawany iPhone (poziomo) i Android (pionowo) z prawdziwym dotykiem: wielkość obrazu, okna obok sterowania, gałka, ukos, dwa palce naraz, menu, walka, pełny ekran.
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Mapa świata (2.16.0)

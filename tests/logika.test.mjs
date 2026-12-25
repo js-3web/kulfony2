@@ -13,6 +13,7 @@ import { trenerWidzi, losujSpotkanie, coPrzedGraczem, moznaWejsc } from '../src/
 import { ZMIANY } from '../src/dane/zmiany.js';
 import { noweZmiany, porownajWersje } from '../src/logika/zmiany.js';
 import { kierunekZaKursorem, kierunekMyszy, kierunekKliku } from '../src/logika/myszka.js';
+import { kierunekGalki, krokNaUkos } from '../src/logika/galka.js';
 import { SKRYPTY, rozmowa, TRENER_JACEK } from '../src/logika/fabula.js';
 
 afterEach(() => ustawLosowanie());   // po każdym teście wracamy do prawdziwego losowania
@@ -1794,4 +1795,34 @@ test('Gładki świat: klocek bez zaokrągleń ma wszystkie 6 ścian (podłogi, l
     for (let i = 0; i < 36; i++) sciany.add([n.getX(g.index.getX(i)), n.getY(g.index.getX(i)), n.getZ(g.index.getX(i))].map(Math.round).join());
     assert.equal(sciany.size, 6, 'zaokrąglenie ' + r + ': ' + [...sciany].join(' | '));
   }
+});
+
+test('gałka: osiem kierunków, martwy środek i brak drżenia na granicy', () => {
+  const kat = (st, sila = 1, p = null) => kierunekGalki(Math.cos(st * Math.PI / 180) * sila, Math.sin(st * Math.PI / 180) * sila, p);
+  assert.equal(kat(0, 0.2), null, 'palec prawie na środku = stój');
+  for (const [st, k] of [[0, 'right'], [90, 'down'], [180, 'left'], [270, 'up'], [359, 'right']]) assert.deepEqual(kat(st), { kier: k, ukos: null });
+  for (const [st, a, b] of [[45, 'right', 'down'], [135, 'down', 'left'], [225, 'left', 'up'], [315, 'up', 'right']]) { const w = kat(st); assert.deepEqual([w.kier, w.ukos].sort(), [a, b].sort()); }
+  // granica prawo / prawo-dół leży na 22,5°: małe drgnięcie palca niczego nie zmienia, wyraźny ruch – tak
+  const prawo = kat(0); assert.equal(kat(26, 1, prawo), prawo); assert.equal(kat(32, 1, prawo).ukos, 'down');
+  const ukos = kat(45, 1, prawo); assert.equal(ukos.kier, 'right', 'na ukos patrzy tam, dokąd szedł'); assert.equal(kat(19, 1, ukos), ukos); assert.deepEqual(kat(10, 1, ukos), { kier: 'right', ukos: null });
+  assert.equal(kat(45, 1, kat(90)).kier, 'down');
+  assert.deepEqual(kat(180, 1, prawo), { kier: 'left', ukos: null }, 'zawracanie od razu');
+});
+
+test('gałka na ukos na wszystkich mapach: nie przechodzi przez rogi, ściany, drzwi ani lód', () => {
+  const G = nowyStan('TEST'), KIER = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }; let skosow = 0;
+  for (const [id, m] of Object.entries(MAPY)) for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    G.mapa = id; G.x = x; G.y = y; if (!moznaWejsc(id, x, y, G)) continue;
+    for (const [a, b] of [['up', 'left'], ['up', 'right'], ['down', 'left'], ['down', 'right'], ['left', 'up'], ['left', 'down'], ['right', 'up'], ['right', 'down']]) {
+      const k = krokNaUkos(G, a, b), gdzie = `${id} ${x},${y} ${a}+${b}`, wolne = (dx, dy) => moznaWejsc(id, x + dx, y + dy, G), [ax, ay] = KIER[a], [bx, by] = KIER[b];
+      if (k.ukos) {
+        skosow++; assert.ok(wolne(ax, ay) && wolne(bx, by) && wolne(ax + bx, ay + by), gdzie);
+        for (const [dx, dy] of [[0, 0], [ax, ay], [bx, by], [ax + bx, ay + by]]) assert.notEqual(m.kafle[y + dy][x + dx], 'i', gdzie + ' (lód)');
+      } else {
+        const drzwi = q => m.przejscia.some(p => p.x === x && p.y === y && p.kier === q && p.drzwi);
+        if (drzwi(k.kier)) assert.ok(k.kier === a && !(wolne(bx, by) && m.kafle[y + by][x + bx] !== 'i'), gdzie + ': w drzwi tylko, gdy obok nie ma drogi');
+      }
+    }
+  }
+  assert.ok(skosow > 10000, 'sprawdzone kroki na ukos: ' + skosow);
 });
