@@ -11,7 +11,7 @@
 // =====================================================================
 export const ZMIANY = [
   { wersja: '2.23.0', data: '25.12.2026', zmiany: [
-    ['✨', 'WSZYSTKIE KULFONY W 3D', 'Koniec z klockami! Każdy Kulfon jest teraz gładki i okrągły jak prawdziwa figurka. Obejrzyj je w KULFODEKSIE!'],
+    ['✨', 'WSZYSTKIE KULFONY W 3D', 'Koniec z klockami! Kulfony są gładkie jak figurki. Maluchy są naprawdę małe, a legendy ogromne! Obejrzyj je w KULFODEKSIE.'],
     ['🌤️', 'SŁOŃCE I POGODA', 'Deszcz z tęczą, burza, mgła i śnieg, a do tego poranek, zachód i noc. Wyłączysz to w START → OPCJE.'],
     ['👵', 'BABCIA JOLA I NERO', 'Na DRODZE ZWYCIĘZCÓW ktoś znajomy wyprowadza małego, bardzo strachliwego pieska. Pomożesz?'],
     ['🔮', 'RODZINNA PAMIĄTKA', 'Babcia ma coś, co przechodzi z mamy na córkę od pokoleń. Jest tylko JEDNA w całej grze!'],
