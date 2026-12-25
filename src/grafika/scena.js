@@ -8,7 +8,8 @@ import { MAPY, WYGLAD } from '../dane/mapy.js';
 import { GATUNKI } from '../dane/kulfony.js';
 import { zbudujMape } from './swiat3d.js';
 import { zbudujPrzejscia } from './przejscia3d.js';
-import { modelKulfona, cienPod, jakDuch } from './woksele.js';
+import { cienPod } from './woksele.js';
+import { modelKulfona, jakDuch } from './kulfony3d.js';
 import { modelCzlowieka } from './ludzie3d.js';
 import { stworzPogode } from './pogoda.js';
 import { MATERIAL, SZCZEGOLY, bryly } from './ksztalty.js';
@@ -49,7 +50,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   function nowaPostac(opis) {
     const p = { root: new THREE.Group(), cialo: new THREE.Group(), x: 0, y: 0 };
     p.root.add(p.cialo, cienPod(opis.cien || (opis.kulfon ? 0.9 : 1)));
-    if (opis.szablon) { p.model = modelKulfona(opis.szablon, opis.paleta, opis.rozmiar || 0.72); p.cialo.add(p.model); p.bokiem = opis.bokiem; if (opis.duch) { jakDuch(p.model); p.duch = true; } }
+    if (opis.szablon) { p.model = modelKulfona(opis.szablon, opis.paleta, opis.rozmiar || 0.72, { gatunek: opis.gatunek, dokladnie: opis.rozmiar > 1.5 }); p.cialo.add(p.model); if (opis.duch) { jakDuch(p.model); p.duch = true; } }
     else { p.czlowiek = modelCzlowieka(opis.paleta); p.cialo.add(p.czlowiek); }
     swiat.add(p.root); return p;
   }
@@ -107,7 +108,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     for (const n of npcList) {
       const g = n.legenda && GATUNKI[n.legenda[0]];   // legenda: wielki Kulfon na mapie
       const r = n.rozmiar || 0.8;   // np. ogromny śpiący CHRUMAS ma 3.6 (4 razy więcej niż gracz)
-      const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: n.rozmiar || 1.6, cien: n.rozmiar ? n.rozmiar * 1.2 : 1 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: r, cien: r > 1 ? r * 1.1 : 1, duch: n.duch } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
+      const p = nowaPostac(g ? { gatunek: n.legenda[0], szablon: g.szablon, paleta: g.paleta, rozmiar: n.rozmiar || 1.6, cien: n.rozmiar ? n.rozmiar * 1.2 : 1 } : n.szablon ? { szablon: n.szablon, paleta: n.paleta, rozmiar: r, cien: r > 1 ? r * 1.1 : 1, duch: n.duch } : { paleta: WYGLAD[n.wyglad] || WYGLAD.chlopiec });
       if (n.spi) { p.zzz = chmurka('z z Z'); p.zzzY = (n.szablon ? r : 1) * 0.95 + 0.35; p.zzz.scale.multiplyScalar(Math.max(1, r * 0.45)); p.root.add(p.zzz); }   // chmurka „zzz” nad śpiącym
       postacie.set('npc:' + n.id, p);
     }
@@ -119,7 +120,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   function dodajPostac(id, wyglad) {
     usunPostac(id);
     const w = typeof wyglad === 'string' ? { wyglad } : wyglad || {}, g = GATUNKI[w.gatunek];
-    const p = nowaPostac(g ? { szablon: g.szablon, paleta: g.paleta, rozmiar: w.rozmiar, cien: w.rozmiar * 1.2 } : { paleta: WYGLAD[w.wyglad] || WYGLAD.chlopiec });
+    const p = nowaPostac(g ? { gatunek: w.gatunek, szablon: g.szablon, paleta: g.paleta, rozmiar: w.rozmiar, cien: w.rozmiar * 1.2 } : { paleta: WYGLAD[w.wyglad] || WYGLAD.chlopiec });
     p.olbrzym = !!g; if (w.peleryna) peleryna(p, true);
     postacie.set(id, p);
   }
@@ -130,7 +131,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (id === kulfonId) return;
     const stary = postacie.get('kulfon'); if (stary) swiat.remove(stary.root);
     postacie.delete('kulfon'); kulfonId = id;
-    if (id) { const g = GATUNKI[id]; postacie.set('kulfon', nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: 0.72 * (g.skala || 1), kulfon: true, bokiem: g.szablon === 'caterpillar' })); }
+    if (id) { const g = GATUNKI[id]; postacie.set('kulfon', nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: 0.72 * (g.skala || 1), kulfon: true, gatunek: id })); }
   }
 
   // Kamera w scence (2.22): patrzy na wskazane pole z podanej odległości; null = wraca do gracza
@@ -193,7 +194,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       if (kid !== w.kId) {
         if (w.k) swiat.remove(w.k.root);
         w.k = null; w.kId = kid;
-        if (kid && GATUNKI[kid]) { const g = GATUNKI[kid]; w.k = nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: 0.72 * (g.skala || 1), kulfon: true, bokiem: g.szablon === 'caterpillar' }); }
+        if (kid && GATUNKI[kid]) { const g = GATUNKI[kid]; w.k = nowaPostac({ szablon: g.szablon, paleta: g.paleta, rozmiar: 0.72 * (g.skala || 1), kulfon: true, gatunek: kid }); }
       }
       ustawJedna(w.p, o);
       if (w.k) ustawJedna(w.k, o.kulfon);
@@ -207,7 +208,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     p.root.children[1].visible = !(s.wys > 0.2);                            // cień stóp nie lata razem z postacią
     p.cialo.position.y = p.olbrzym ? (s.idzie ? Math.abs(Math.sin(czas * 7)) * 0.35 : 0) : s.idzie && !s.lot ? Math.abs(Math.sin(czas * 13)) * 0.045 : Math.sin(czas * 2 + s.fx) * 0.01;
     if (p.duch) p.cialo.position.y = 0.35 + Math.sin(czas * 1.8) * 0.12;   // duch unosi się nad ziemią
-    const kat = KAT[s.kier] + (p.bokiem ? Math.PI / 2 : 0);
+    const kat = KAT[s.kier];
     if (p.kat === undefined) p.kat = kat;
     p.kat += Math.atan2(Math.sin(kat - p.kat), Math.cos(kat - p.kat)) * 0.3; p.cialo.rotation.y = p.kat;   // płynny obrót najkrótszą drogą
     if (p.czlowiek) { const u = p.czlowiek.userData.krok, c = s.lot ? 0.35 : s.idzie ? Math.sin(czas * 13) * 0.75 : 0; u.value += (c - u.value) * 0.35; }   // wymach nóg i rąk
@@ -266,7 +267,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
   let tryb = 'swiat', W = null;
 
   function modelWalczacego(m, strona) {
-    const g = GATUNKI[m.id], grp = new THREE.Group(), model = modelKulfona(g.szablon, g.paleta, 1.5 * (g.skala || 1));
+    const g = GATUNKI[m.id], grp = new THREE.Group(), model = modelKulfona(g.szablon, g.paleta, 1.5 * (g.skala || 1), { gatunek: m.id, dokladnie: true });
     if (g.duch) jakDuch(model);
     grp.add(model, cienPod(2.2 * (g.skala || 1))); grp.userData.skala = g.skala || 1; grp.userData.paleta = g.paleta; grp.position.copy(stanowisko[strona]);
     grp.rotation.y = strona.startsWith('e') ? -0.45 : 0.55;
@@ -350,7 +351,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     if (typ === 'ewolucja') {
       for (const x of STRONY) if (walczacy[x]) walczacy[x].visible = false; kula.visible = false;
       const stary = podmienWalczacego('p', d.m); stary.position.set(0, 0.08, -0.5); stary.rotation.y = 0.2;
-      const g = GATUNKI[d.doId], nowy = new THREE.Group(); nowy.add(modelKulfona(g.szablon, g.paleta, 1.5), cienPod(2.2)); nowy.position.copy(stary.position); nowy.rotation.y = 0.2; nowy.visible = false; arena.add(nowy);
+      const g = GATUNKI[d.doId], nowy = new THREE.Group(); nowy.add(modelKulfona(g.szablon, g.paleta, 1.5, { gatunek: d.doId, dokladnie: true }), cienPod(2.2)); nowy.position.copy(stary.position); nowy.rotation.y = 0.2; nowy.visible = false; arena.add(nowy);
       nowy.userData.skala = g.skala || 1;
       // błyski coraz szybsze, stary i nowy na zmianę; dookoła słup światła i krążące iskry
       await efekty.ewolucja(stary.position.clone().setY(0.6), 2.8, k => { const szybko = Math.floor(k * k * 30) % 2 === 0; stary.visible = szybko; nowy.visible = !szybko; stary.rotation.y = nowy.rotation.y = 0.2 + k * k * 12; });
@@ -403,7 +404,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
       p.zzz.position.set(0.25 * Math.sin(czas * 0.9), p.zzzY + 0.12 * Math.sin(czas * 1.6), 0); p.zzz.material.opacity = 0.75 + 0.25 * Math.sin(czas * 1.6);
     }
     if (tryb === 'walka') {
-      for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible && !anim.length) o.children[0].position.y = Math.sin(czas * 3 + STRONY.indexOf(s)) * 0.03; }
+      for (const s of STRONY) { const o = walczacy[s]; if (o && o.visible) { const m = o.children[0], w = m.userData.skala || (m.userData.skala = m.scale.x), f = Math.sin(czas * 3 + STRONY.indexOf(s)); m.scale.set(w * (1 - f * 0.008), w * (1 + f * 0.018), w * (1 - f * 0.008)); } }   // oddech: Kulfon lekko rośnie i maleje, a łapy stoją na ziemi
       pogoda.walka(dt); efekty.klatka(dt); tlo.klatka(czas, dt);   // fale, płomienie, śnieg, ptaki
       const kk = efekty.kam;   // najazd kamery w ruchach popisowych (poza nimi same zera)
       const wielki = STRONY.reduce((m, s) => walczacy[s] ? Math.max(m, walczacy[s].userData.skala) : m, 1.45) - 1.45;   // olbrzymy (TYRANOKULFOS): kamera staje dalej, żeby zmieściły się w kadrze
