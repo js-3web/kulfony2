@@ -13,6 +13,7 @@
 
 export const MAPY_CHRUMASY = {
   chrumasowa_sciezka: {
+    lina: { mapa: 'nadmorski', x: 11, y: 0 },
     nazwa: 'CHRUMASOWA ŚCIEŻKA', muzyka: 'droga', niebo: '#b0dcf0', obrzeze: 'R',
     kafle: [
       'RRRRRR=RRRRRRR',
@@ -41,6 +42,7 @@ export const MAPY_CHRUMASY = {
     ]
   },
   legowisko: {
+    lina: { mapa: 'nadmorski', x: 11, y: 0 },
     nazwa: 'LEGOWISKO CHRUMASÓW', muzyka: 'droga', niebo: '#b8e0f0',
     kafle: [
       'TTTTTTTTTTTTTTTTTTTT',

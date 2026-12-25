@@ -6,6 +6,7 @@
 //   port.sklep(G)        – okno sklepu
 //   port.skrzynka(G)     – SKRZYNKA na Kulfony
 //   port.zapisz()        – zapis gry
+//   port.przenies(mapa, x, y, kier) – przejście na inną mapę
 //   port.koniecEtapu()   – plansza „koniec etapu 1”
 //
 // HISTORIA: Po wielkiej burzy stary most za Radzyniowem runął. Za rzeką leży
@@ -25,6 +26,29 @@ import { STARTERY, POZIOM_STARTERA } from './fabula-dane.js';
 import { SKRYPTY_ZARZECZA } from './fabula-zarzecze.js';
 
 const dodaj = (G, id, ile) => { G.plecak[id] = (G.plecak[id] || 0) + ile; };
+// Prezenty od rodziny i profesora (raz): przedmioty do trzymania i lina. Dostanie je też gracz, który jest już dalej w grze.
+async function prezent(G, port, flaga, teksty, rzeczy) {
+  if (G.flagi[flaga]) return;
+  G.flagi[flaga] = 1; for (const [id, ile] of rzeczy) dodaj(G, id, ile);
+  port.zapisz();
+  for (const t of teksty) await port.mow(t);
+  await port.mow(G.imie + ' otrzymuje ' + rzeczy.map(([id, ile]) => PRZEDMIOTY[id].nazwa + (ile > 1 ? ' ×' + ile : '')).join(' i ') + '!');
+}
+const JAK_DAC = '(Daj to Kulfonowi do trzymania: START → KULFONY → PRZEDMIOT.)';
+const prezentJacka = async (G, port) => {
+  if (G.flagi.prezent_jacek) return;
+  await prezent(G, port, 'prezent_jacek', ['WUJEK JACEK: Zaczekaj! Mam coś na drogę. Zrobiłem DREWNIANĄ TARCZĘ dla twojego Kulfona.', 'I dwie LINY. Jak utkniesz w jaskini, weź LINĘ z plecaka – raz-dwa i jesteś na zewnątrz!'], [['tarcza', 1], ['lina', 2]]);
+  await port.mow(JAK_DAC);
+};
+export const PROG_KSIAZKI = 10, PROG_KONICZYNY = 30;   // ile złapanych gatunków chce zobaczyć profesor
+async function prezentyProfesora(G, port) {
+  const zl = Object.keys(G.zlapane).length;
+  if (zl >= PROG_KSIAZKI && !G.flagi.prezent_ksiazka) {
+    await prezent(G, port, 'prezent_ksiazka', ['PROF. GAŁĄZKA: Masz już ' + zl + ' Kulfonów w KULFODEKSIE! Należy ci się moja MĄDRA KSIĄŻKA. Kulfon, który ją trzyma, uczy się o połowę szybciej.'], [['ksiazka', 1]]);
+    await port.mow(JAK_DAC);
+  }
+  if (zl >= PROG_KONICZYNY) await prezent(G, port, 'prezent_koniczyna', ['PROF. GAŁĄZKA: ' + zl + ' Kulfonów! Znalazłem dla ciebie CZTEROLISTNĄ KONICZYNĘ. Raz na walkę uratuje Kulfona, który ją trzyma.'], [['koniczyna', 1]]);
+}
 async function mowWszystko(port, linie) { for (const t of linie) await port.mow(t); }
 
 // leczenie budzi też „śpiące” legendy (po nieudanej walce wracają na swoje miejsce)
@@ -77,6 +101,7 @@ export const SKRYPTY = {
   },
 
   async profesor(G, port) {
+    if (G.flagi.starter) await prezentyProfesora(G, port);
     if (G.flagi.starter && G.flagi.czempion) return kulfodeks(G, port);
     if (G.flagi.starter) {
       const zl = Object.keys(G.zlapane).length;
@@ -133,6 +158,10 @@ export const SKRYPTY = {
       await port.leczenie(); await port.mow('Twoje Kulfony zjadły po pierogu i są w pełni sił!');
       await port.mow('(Gdy przegrasz walkę, wrócisz tutaj – do babci.)');
     }
+    if (G.flagi.tratwa && !G.flagi.prezent_babcia) {
+      await prezent(G, port, 'prezent_babcia', ['BABCIA DANUSIA: A twoje Kulfony to jedzą coś ciepłego w podróży? Masz TERMOS Z ZUPĄ! Kto go trzyma, w walce co turę odzyskuje trochę sił.'], [['termos', 1]]);
+      await port.mow(JAK_DAC);
+    }
     if (G.flagi.jacek_pokonany && !G.flagi.deska_babcia && !G.flagi.tratwa) {
       G.flagi.deska_babcia = 1;
       await mowWszystko(port, ['BABCIA DANUSIA: Jacek potrzebuje desek na tratwę? Weź tę z komórki – stara, ale mocna.', G.imie + ' otrzymuje DESKĘ! (zanieś ją wujkowi Jackowi)']);
@@ -166,6 +195,7 @@ export const SKRYPTY = {
   },
 
   async tratwa(G, port) {
+    if (G.flagi.tratwa) await prezentJacka(G, port);
     if (G.flagi.czempion) return mowWszystko(port, ['WUJEK JACEK: No i co, mistrzu? Mówiłem, że kiedyś ci opowiem!', 'Teraz wiesz: to ja byłem CZEMPIONEM. Ale ty jesteś lepszy. Most też już stoi – z twoim imieniem!']);
     if (G.flagi.tratwa) return mowWszystko(port, ['WUJEK JACEK: Tratwa czeka przy starym moście. Płyń śmiało do ZARZECZA!', 'I pozdrów ode mnie… eee… nieważne. Kiedyś ci opowiem.']);
     const brak = [!G.flagi.deska_babcia && 'od BABCI DANUSI', !G.flagi.deska_sklep && 'ze SKLEPIKU'].filter(Boolean);
@@ -173,6 +203,7 @@ export const SKRYPTY = {
     G.flagi.tratwa = 1;
     await mowWszystko(port, ['WUJEK JACEK: Są obie deski! Dawaj je tu…', 'Stuk, puk, stuk! Gotowe!', 'TRATWA stoi przy połamanym moście. Przepłyniesz nią WIELKĄ RZEKĘ.', 'Po drugiej stronie leży ZARZECZE. Uważaj na siebie – i na ludzi w szarych kombinezonach. Coś mi się nie podobają.']);
     port.zapisz();
+    await prezentJacka(G, port);
   },
 
   async sklepikarz(G, port) {

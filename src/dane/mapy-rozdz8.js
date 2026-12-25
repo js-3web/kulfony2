@@ -121,6 +121,7 @@ export const MAPY_R8 = {
         poWalce: ['KASIA: Mistrz Zenon jest surowy, ale sprawiedliwy. Jak wygrasz, sam cię zaprowadzi do orła.'] }]
   },
   orle_gniazdo: {
+    lina: { mapa: 'gniazdowo', x: 12, y: 0 },
     nazwa: 'ORLE GNIAZDO', arena: 'szczyty', muzyka: 'trener', niebo: '#c8e4ff', obrzeze: 'R',
     kafle: [
       'RRRRRRRRRRRRRRRRRRRR',

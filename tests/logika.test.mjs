@@ -1422,3 +1422,79 @@ test('Tła walk: mieszczą się w budżecie, ruszają się bez błędów i nie z
     a.gestosc(0.4); a.zwolnij();
   }
 });
+
+// ------------------------------------------------------------------ lina awaryjna i przedmioty trzymane
+import { dajPrzedmiot, zabierzPrzedmiot, doTrzymania, koniecTury, zadajObrazenia } from '../src/logika/trzymane.js';
+import { celLiny, uzyjLiny } from '../src/logika/lina.js';
+import { kopiaDruzyny } from '../src/logika/pojedynek.js';
+
+test('Przedmioty trzymane: dawanie, zamiana i zabieranie nic nie gubi ani nie mnoży', () => {
+  const G = nowyStan('FRANEK'), m = stworzKulfona('zarus', 30), k = stworzKulfona('wydrus', 30), bez = { ...m };
+  G.druzyna.push(m, k); G.plecak.opaska = 1; G.plecak.tarcza = 1; G.plecak.kula = 1;
+  assert.deepEqual(doTrzymania(G), ['opaska', 'tarcza']);
+  assert.equal(dajPrzedmiot(G, m, 'kula'), false, 'KULFOKULI nie da się trzymać');
+  assert.ok(dajPrzedmiot(G, m, 'opaska')); assert.equal(m.atk, Math.floor(bez.atk * 1.15)); assert.equal(m.obr, bez.obr); assert.equal(G.plecak.opaska, 0);
+  assert.equal(dajPrzedmiot(G, k, 'opaska'), false, 'druga opaska z niczego');
+  assert.ok(dajPrzedmiot(G, m, 'tarcza')); assert.equal(G.plecak.opaska, 1, 'poprzedni wraca do plecaka'); assert.equal(m.atk, bez.atk); assert.equal(m.obr, Math.floor(bez.obr * 1.15));
+  assert.equal(zabierzPrzedmiot(G, m), 'tarcza'); assert.equal(zabierzPrzedmiot(G, m), null); assert.equal(G.plecak.tarcza, 1);
+  assert.deepEqual([m.atk, m.obr, m.szyb, m.maxpz], [bez.atk, bez.obr, bez.szyb, bez.maxpz]);
+});
+
+test('Przedmioty trzymane: zostają po zapisie, awansie i ewolucji; śmieci z zapisu odpadają', () => {
+  const G = nowyStan('TYMEK'), m = stworzKulfona('zarus', 15); G.druzyna.push(m); G.plecak.trampki = 1; dajPrzedmiot(G, m, 'trampki');
+  const po = napraw(JSON.parse(JSON.stringify(G))).G; assert.equal(po.druzyna[0].przedmiot, 'trampki'); assert.equal(po.druzyna[0].szyb, m.szyb);
+  dodajPD(m, pdNaPoziom(16) - m.pd); assert.equal(m.lvl, 16); assert.equal(m.szyb, Math.floor(stworzKulfona('zarus', 16).szyb * 1.2));
+  for (const zly of ['kula', 'nie_ma', 'constructor', 7, {}]) assert.equal(napraw({ ...nowyStan('X'), druzyna: [{ ...m, przedmiot: zly }] }).G.druzyna[0].przedmiot, undefined);
+  assert.equal(napraw({ ...nowyStan('X'), plecak: { kula: 3 } }).G.plecak.lina, 0, 'stary zapis bez liny');
+});
+
+test('MĄDRA KSIĄŻKA: ×1,5 PD w walce 1 na 1 i 2 na 2', async () => {
+  const ile = async (ksiazka, dwa) => {
+    ustawLosowanie(staly(0.5)); const G = nowyStan('A'), B = nowyStan('B'); G.druzyna.push(stworzKulfona('zarogrom', 40)); B.druzyna.push(stworzKulfona('wydrokrol', 40));
+    if (ksiazka) G.druzyna[0].przedmiot = 'ksiazka';
+    const pd = G.druzyna[0].pd, p = port(), dziki = () => stworzKulfona('kicajek', 10);
+    const auto = (g, imie) => ({ G: g, imie, akcja: async (W, s) => automat2(W, s), zmiana: async () => -1 });
+    assert.equal(dwa ? await walka2({ gracze: [auto(G, 'A'), auto(B, 'B')], dzicy: [dziki()] }, p) : await walka(G, { dziki: dziki() }, p), 'wygrana');
+    return G.druzyna[0].pd - pd;
+  };
+  for (const dwa of [false, true]) { const a = await ile(false, dwa), b = await ile(true, dwa); assert.ok(a > 0); assert.equal(b, Math.floor(a * 1.5)); }
+});
+const automat2 = (W, s) => ({ t: 'ruch', i: W.sloty[s].ruchy.findIndex(r => RUCHY[r.id].moc > 0), cel: W.sloty.e ? 'e' : 'e2' });
+
+test('KONICZYNA ratuje raz na walkę, TERMOS leczy co turę 1/16 PŻ', async () => {
+  const m = stworzKulfona('zarus', 40), W = {}; m.przedmiot = 'koniczyna';
+  assert.equal(zadajObrazenia(W, m, 5), false); assert.equal(m.pz, m.maxpz - 5);
+  assert.equal(zadajObrazenia(W, m, 9999), true); assert.equal(m.pz, 1);
+  m.pz = m.maxpz; assert.equal(zadajObrazenia(W, m, 9999), false, 'drugi raz już nie'); assert.equal(m.pz, 0);
+  m.pz = 10; assert.equal(zadajObrazenia({}, m, 10), true, 'w nowej walce znowu działa');
+  const t = stworzKulfona('wydrus', 40), p = port(), X = {}; t.przedmiot = 'termos';
+  await koniecTury(X, [['p', t], ['p2', null]], p); assert.equal(p.teksty.length, 0, 'pełne PŻ – nic');
+  t.pz = 5; await koniecTury(X, [['p', t]], p); await koniecTury(X, [['p', t]], p);
+  assert.equal(t.pz, 5 + 2 * Math.floor(t.maxpz / 16)); assert.equal(p.teksty.length, 1, 'napis tylko raz');
+  t.pz = 0; await koniecTury(X, [['p', t]], p); assert.equal(t.pz, 0, 'zemdlonego nie budzi');
+});
+
+test('Pojedynek: trzymane przedmioty działają na kopiach i nic nie znika', () => {
+  const m = stworzKulfona('zarus', 30); m.przedmiot = 'opaska'; const [k] = kopiaDruzyny([m]);
+  assert.equal(k.przedmiot, 'opaska'); assert.equal(k.atk, Math.floor(stworzKulfona('zarus', 30).atk * 1.15)); k.przedmiot = null; assert.equal(m.przedmiot, 'opaska');
+});
+
+test('LINA AWARYJNA: wyprowadza z jaskini i się zużywa, gdzie indziej nie', async () => {
+  const G = nowyStan('FRANEK'); G.plecak.lina = 2; let cel = null;
+  const p = wyb => { const q = port(wyb); q.przenies = async (...a) => { cel = a; }; return q; };
+  Object.assign(G, { mapa: 'kopalnia', x: 6, y: 5 });
+  assert.equal(await uzyjLiny(G, p([1])), false); assert.deepEqual([G.plecak.lina, cel], [2, null], 'NIE = nic się nie dzieje');
+  assert.equal(await uzyjLiny(G, p([0])), true); assert.deepEqual(cel, ['skalkowo', 9, 4, 'down']); assert.equal(G.plecak.lina, 1);
+  cel = null; for (const mapa of ['droga', 'dom_gracza', 'regaty', 'liga_3']) { G.mapa = mapa; const q = p([0]); assert.equal(await uzyjLiny(G, q), false, mapa); assert.match(q.teksty[0], /nie przyda/); }
+  assert.deepEqual([G.plecak.lina, cel], [1, null]);
+  assert.equal(celLiny('lab2').mapa, 'fabryczna', 'z drugiego poziomu od razu na dwór');
+});
+
+test('Prezenty: wujek Jacek, babcia i profesor dają je raz – także temu, kto jest już dalej w grze', async () => {
+  const G = nowyStan('FRANEK'); G.druzyna.push(stworzKulfona('zarogrom', 60)); Object.assign(G.flagi, { starter: 'zarus', tratwa: 1, jacek_pokonany: 1, jacek_rozmowa: 1, babcia_odwiedzona: 1, czempion: 1 });
+  const ids = Object.keys(GATUNKI);
+  for (let i = 0; i < 2; i++) { const p = port(); p.G = G; await SKRYPTY.tratwa(G, p); await SKRYPTY.babcia(G, p); await SKRYPTY.profesor(G, p); }
+  assert.deepEqual([G.plecak.tarcza, G.plecak.lina, G.plecak.termos, G.plecak.ksiazka || 0], [1, 2, 1, 0]);
+  for (const id of ids.slice(0, 10)) G.zlapane[id] = 1; { const p = port(); await SKRYPTY.profesor(G, p); await SKRYPTY.profesor(G, p); } assert.deepEqual([G.plecak.ksiazka, G.plecak.koniczyna || 0], [1, 0]);
+  for (const id of ids.slice(0, 30)) G.zlapane[id] = 1; { const p = port(); await SKRYPTY.profesor(G, p); await SKRYPTY.profesor(G, p); } assert.deepEqual([G.plecak.ksiazka, G.plecak.koniczyna], [1, 1]);
+});

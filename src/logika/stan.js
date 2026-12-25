@@ -40,6 +40,7 @@ export function naprawKulfona(m) {
   for (const r of Array.isArray(m.ruchy) ? m.ruchy : []) if (r && RUCHY[r.id] && k.ruchy.length < 4 && !k.ruchy.some(x => x.id === r.id))
     k.ruchy.push({ id: r.id, pp: Math.max(0, Math.min(RUCHY[r.id].pp, Math.floor(+r.pp) || 0)) });
   if (!k.ruchy.length) k.ruchy.push({ id: 'szarza', pp: RUCHY.szarza.pp });
+  if (PRZEDMIOTY[m.przedmiot] && PRZEDMIOTY[m.przedmiot].trzymany) k.przedmiot = m.przedmiot;
   przelicz(k);
   k.pz = Math.max(0, Math.min(k.maxpz, Math.floor(+m.pz)));
   if (Number.isNaN(k.pz)) k.pz = k.maxpz;

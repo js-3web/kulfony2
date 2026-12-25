@@ -91,6 +91,7 @@ export const MAPY_R7 = {
   dom_pasterza: domek('DOM PASTERZA', [
     { id: 'pasterz', x: 5, y: 3, kier: 'left', wyglad: 'dziadek', skrypt: 'pasterz' }], '#e0d0b8'),
   lodowisko: {
+    lina: true,
     nazwa: 'LODOWISKO NARCIARKI OLI', wnetrze: true, teren: 'lod', muzyka: 'centrum', sciany: '#c8dcf0', podloga: '#e8f0f8',
     kafle: [
       '#############',
@@ -116,6 +117,7 @@ export const MAPY_R7 = {
         poWalce: ['BARTEK: Ola ma PINGWINORA. Ogień i kamień topią go jak bałwana!'] }]
   },
   jaskinia: {
+    lina: true,
     nazwa: 'LODOWA JASKINIA', wnetrze: true, teren: 'lod', muzyka: 'trener', sciany: '#90b8d8', podloga: '#c8dce8',
     kafle: [
       '###############',
