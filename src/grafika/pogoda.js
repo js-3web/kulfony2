@@ -27,7 +27,7 @@ function opad(ile, { kolor, szer, dl, spadek, wiatr = 0, bujanie = 0, okragle = 
         vec4 q = viewMatrix * vec4(p, 1.0); vec2 r = position.xy; vK = los.w; vP = r;
         ${wiruje ? 'float a = czas * (1.0 + los.w * 3.0) + los.x * 6.3; r = vec2(r.x * cos(a) * (0.35 + 0.65 * abs(sin(czas * 2.0 + los.y * 9.0))) - r.y * sin(a), r.x * sin(a) + r.y * cos(a));' : ''}
         ${okragle || wiruje ? `q.xy += r * ${szer.toFixed(3)} * (0.6 + 0.8 * los.w);` : `vec2 kier = normalize((viewMatrix * vec4(v, 0.0)).xy); q.xy += vec2(-kier.y, kier.x) * r.x * ${szer.toFixed(3)} + kier * r.y * ${dl.toFixed(3)};`}
-        vA = step(fract(los.w * 7.13), sila) * smoothstep(0.0, 0.5, p.y) * smoothstep(pudlo.y, pudlo.y - 1.5, p.y);
+        vA = step(fract(los.w * 7.13), sila) * smoothstep(0.0, 0.5, p.y) * smoothstep(pudlo.y, pudlo.y - 1.5, p.y) * smoothstep(4.0, 8.0, -q.z);   // tuż przed kamerą znika, inaczej liść zasłaniałby pół ekranu
         gl_Position = vA > 0.0 ? projectionMatrix * q : vec4(2.0, 2.0, 2.0, 1.0);
       }`,
     fragmentShader: `uniform vec3 k1, k2, k3; uniform float jasnosc, czas; varying vec2 vP; varying float vA, vK;
