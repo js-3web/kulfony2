@@ -14,8 +14,9 @@
 // kto rzucił KULFOKULĘ; ucieczka udaje się całej drużynie naraz (albo nikomu).
 // =====================================================================
 import { GATUNKI, RUCHY, PRZEDMIOTY, skutecznosc } from '../dane/kulfony.js';
-import { stworzKulfona, rnd, losInt, pdZaWygrana, dodajPD, wylecz } from './kulfon.js';
-import { obrazenia, nauczRuchu, sprawdzEwolucje, czyKryt, przytulas, przytulony, szansaZlapania, pierwszenstwo, schowajSie, zaslonietyLodem, przestrasz } from './walka.js';
+import { stworzKulfona, rnd, losInt, pdZaWygrana, pdDla, dodajPD, wylecz } from './kulfon.js';
+import { obrazenia, nauczRuchu, sprawdzEwolucje, czyKryt, przytulas, przytulony, szansaZlapania, pierwszenstwo, schowajSie, zaslonietyLodem, przestrasz, naPewnoRzucic } from './walka.js';
+import { zadajObrazenia, tekstRatunku, koniecTury } from './trzymane.js';
 
 export const STRONY_P = ['p', 'p2'], STRONY_E = ['e', 'e2'];
 const PRZECIW = { p: 'e', p2: 'e2', e: 'p', e2: 'p2' };
@@ -116,6 +117,7 @@ async function petla(W, port) {
       await atak(W, k.s, cel, k.i, port);
       const r = await mdlenia(W, port); if (r) return r;
     }
+    await koniecTury(W, STRONY_P.map(s => [s, W.sloty[s]]), port);
     W.runda++;
   }
 }
@@ -185,8 +187,9 @@ export async function atak(W, s, sD, idx, port) {   // używa też pojedynek.js
   const { obr, e } = obrazenia(A, D, r, W.st[s].atk, W.st[sD].obr, kryt, 0.85 + rnd() * 0.15);
   if (e === 0) { await port.mow('To nie działa na ' + D.nazwa + '...'); return; }
   await port.anim('trafienie', { strona: sD, e, kryt, typ: r.typ });
-  D.pz = Math.max(0, D.pz - obr);
+  const uratowany = zadajObrazenia(W, D, obr);
   await port.anim('pz', { strona: sD });
+  if (uratowany) await port.mow(tekstRatunku(D));
   if (kryt) await port.mow('Trafienie krytyczne!');
   if (e > 1) await port.mow('To bardzo skuteczne!'); else if (e < 1) await port.mow('To niezbyt skuteczne...');
   await przestrasz(W, sD, D, r, port);
@@ -237,7 +240,8 @@ async function mdlenia(W, port) {
   return null;
 }
 
-async function dajPD(m, ile, port, W, s) {
+async function dajPD(m, ile0, port, W, s) {
+  const ile = pdDla(m, ile0);
   await port.mow(m.nazwa + ' zdobywa ' + ile + ' pkt. doświadczenia!');
   for (const z of dodajPD(m, ile)) {
     if (z.typ === 'poziom') { if (m === W.sloty[s]) await port.anim('pz', { strona: s }); await port.anim('poziom', {}); await port.mow(m.nazwa + ' awansuje na poziom ' + z.lvl + '!'); }
@@ -278,6 +282,7 @@ export async function menuWalki2(G, m, cele, port, imie = '', dzicy = false) {
         if (!cele.length) continue;
         let cel = cele[0].s;
         if (cele.length > 1) { const j = await port.wybierz(cele.map(x => x.nazwa + '  Lv ' + (x.lvl || '?')), { tytul: 'Którego Kulfona łapiesz?' }); if (j < 0) continue; cel = cele[j].s; }
+        if (!await naPewnoRzucic(port, r.id, cele.find(x => x.s === cel).nazwa)) continue;
         return { t: 'kula', id: r.id, cel };
       }
       if (PRZEDMIOTY[r.id].przysmak) { await port.mow(dzicy ? 'Przy dwóch dzikich Kulfonach nie ma czasu na przekąski!' : 'W walce z trenerem nie ma czasu na przekąski!'); continue; }

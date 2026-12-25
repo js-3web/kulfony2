@@ -7,25 +7,22 @@
 // Drzwi domów dostają tylko szyld, a wyjścia z domów – strzałkę i szyld.
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
-import { paczka } from './woksele.js';
+import { bryly, MATERIAL } from './ksztalty.js';
 import { opisPrzejsc } from '../logika/drogi.js';
 
 const OBROT = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-// wzory z klocków, grot w górę: k – ciemny kontur, w – biały środek, r – czerwony
-const STRZALKA = ['....k....', '...kwk...', '..kwwwk..', '.kwwwwwk.', 'kkkwwwkkk', '..kwwwk..', '..kwwwk..', '..kkkkk..'];
-const ZAKAZ = ['.kk...kk.', 'krrk.krrk', '.krrkrrk.', '..krrrk..', '.krrkrrk.', 'krrk.krrk', '.kk...kk.'];
-const KOLOR = { k: '#18284a', w: '#ffffff', r: '#f03838' };
+// kształty znaków (grot w górę, w polach mapy); rysujemy je dwa razy: szerzej ciemnym konturem i węziej kolorem
+const STRZALKA = [[0, 0.42], [0.4, 0.02], [0.17, 0.02], [0.17, -0.36], [-0.17, -0.36], [-0.17, 0.02], [-0.4, 0.02]];
+const ZAKAZ = [[0, 0.12], [0.24, 0.36], [0.36, 0.24], [0.12, 0], [0.36, -0.24], [0.24, -0.36], [0, -0.12], [-0.24, -0.36], [-0.36, -0.24], [-0.12, 0], [-0.36, 0.24], [-0.24, 0.36]];
+const matZnaku = { k: new THREE.MeshBasicMaterial({ color: '#18284a' }), w: new THREE.MeshBasicMaterial({ color: '#ffffff' }), r: new THREE.MeshBasicMaterial({ color: '#f03838' }) };
+const plaski = (wzor, gruby) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(wzor.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.02, bevelEnabled: true, bevelThickness: 0.02, bevelSize: gruby, bevelSegments: 3, curveSegments: 1 }); g.rotateX(-Math.PI / 2); return g; };
+const ZNAKI = {};   // cztery wspólne kształty dla wszystkich map
+const ksztaltZnaku = wzor => { const n = wzor === ZAKAZ ? 'zakaz' : 'strzalka'; return ZNAKI[n] || (ZNAKI[n] = [plaski(wzor, 0.085), plaski(wzor, 0.02)]); };
 const WIDAC_SZYLD = 6.5, WIDAC_DRZWI = 1.8;   // z ilu pól widać szyld wyjścia / drzwi
 
 function znak(wzor, kier) {   // płaski znak na ziemi, obrócony w stronę wyjścia
-  const [dx, dy] = OBROT[kier], S = paczka(), r = 0.1, sr = (wzor.length - 1) / 2;
-  wzor.forEach((w, j) => [...w].forEach((c, i) => {
-    if (c === '.') return;
-    const bok = (i - 4) * r, przod = (sr - j) * r, kontur = c === 'k';
-    S.add(dx * przod - dy * bok, kontur ? 0 : 0.02, dy * przod + dx * bok, r, kontur ? 0.06 : 0.08, r, KOLOR[c]);
-  }));
-  const m = S.build({ cien: false, material: new THREE.MeshBasicMaterial() }); m.receiveShadow = false;
-  return m;
+  const [dx, dy] = OBROT[kier], g = new THREE.Group(), [kontur, srodek] = ksztaltZnaku(wzor), s = new THREE.Mesh(srodek, wzor === ZAKAZ ? matZnaku.r : matZnaku.w);
+  s.position.y = 0.025; g.add(new THREE.Mesh(kontur, matZnaku.k), s); g.rotation.y = Math.atan2(-dx, -dy); return g;
 }
 
 function szyld(p) {
@@ -45,7 +42,7 @@ function szyld(p) {
 }
 
 export function zbudujPrzejscia(mapa, flagi) {
-  const grupa = new THREE.Group(), lista = opisPrzejsc(mapa, flagi), B = paczka(), L = paczka(), ruchome = [];
+  const grupa = new THREE.Group(), lista = opisPrzejsc(mapa, flagi), B = bryly({ calosc: true }), L = bryly({ calosc: true }), ruchome = [];
   for (const p of lista) {
     const [dx, dy] = OBROT[p.kier], wMapie = p.ax >= 0 && p.ay >= 0 && p.ax < mapa.w && p.ay < mapa.h;
     const [sx, sy] = !mapa.wnetrze || (wMapie && mapa.kafle[p.ay][p.ax] === 'E') ? [p.ax, p.ay] : [p.x, p.y];   // w budynku: na wycieraczce, a przy schodach i drzwiach w ścianie – przed nimi
@@ -60,16 +57,15 @@ export function zbudujPrzejscia(mapa, flagi) {
       const kx = p.x + dx * 0.44, ky = p.y + dy * 0.44;   // słupki stoją na krawędzi mapy, po obu stronach drogi
       for (const b of [-0.45, 0.45]) {
         const x = kx + dy * b, y = ky + dx * b;
-        B.add(x, 0.45, y, 0.12, 0.9, 0.12, '#f4f0e8'); B.add(x, 0.3, y, 0.13, 0.16, 0.13, '#18284a');
-        L.add(x, 1.0, y, 0.2, 0.2, 0.2, p.zamkniete ? '#ff3030' : '#38e070');
+        B.walec(x, 0, y, 0.92, 0.075, 0.055, '#f4f0e8', { boki: 12 }); B.walec(x, 0.24, y, 0.16, 0.078, 0.074, '#18284a', { boki: 12, denko: false });
+        L.kula(x, 1.0, y, 0.12, 0.12, 0.12, p.zamkniete ? '#e02020' : '#28c860', { gora: p.zamkniete ? '#ff7060' : '#90ffb0', cien: 0.1 });
       }
       if (p.zamkniete) for (let i = 0; i < 5; i++) { const b = (i - 2) * 0.17; B.add(kx + dy * b, 0.62, ky + dx * b, dx ? 0.08 : 0.17, 0.16, dx ? 0.17 : 0.08, i % 2 ? '#ffffff' : '#e03030'); }
     }
     const wDol = mapa.wnetrze && p.kier === 'down';   // w domu szyld wisi pod strzałką, żeby jej nie zasłaniał
     p.szx = sx; p.szy = wDol ? mapa.h - 0.05 : sy; p.wys = wDol ? 0 : 1.75;
   }
-  if (B.ile) grupa.add(B.build());
-  if (L.ile) { const m = L.build({ cien: false, material: new THREE.MeshBasicMaterial() }); m.receiveShadow = false; grupa.add(m); }
+  const slupki = []; if (B.ile) slupki.push(...B.build(MATERIAL.bryla, { cien: true })); if (L.ile) slupki.push(...L.build(MATERIAL.swiecacy, { odbiera: false })); if (slupki.length) grupa.add(...slupki);
 
   const zamki = l => l.map(p => +p.zamkniete + 2 * p.zastawione).join(''), stan = zamki(lista);
   return {
@@ -86,8 +82,8 @@ export function zbudujPrzejscia(mapa, flagi) {
       }
     },
     opis: () => lista.map(p => ({ do: p.do, nazwa: p.nazwa, zamkniete: p.zamkniete, szyld: !!(p.szyld && p.szyld.visible) })),   // do testów
-    zwolnij() {   // pamięć karty graficznej; kostki i kształtu szyldu nie ruszamy – są wspólne
-      for (const o of grupa.children) { if (o.isInstancedMesh) o.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+    zwolnij() {   // pamięć karty graficznej; kształty strzałek i materiały są wspólne, własne są tylko słupki i szyldy
+      for (const o of slupki) o.geometry.dispose(); for (const p of lista) if (p.szyld) { p.szyld.material.map.dispose(); p.szyld.material.dispose(); }
     }
   };
 }

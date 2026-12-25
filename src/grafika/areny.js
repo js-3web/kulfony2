@@ -16,19 +16,24 @@
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
 import { MAPY } from '../dane/mapy.js';
-import { paczka, szum, kostka } from './woksele.js';
+import { szum } from './woksele.js';
+import { bryly, kolorRGB, MATERIAL } from './ksztalty.js';
 
 // Materiały są wspólne dla wszystkich aren (nie tworzymy ich przy każdej walce)
 const MAT = {
-  zwykly: new THREE.MeshLambertMaterial(),
-  swiecacy: new THREE.MeshBasicMaterial(),                                              // lawa, lampy, chmury: kolor bez cieni
-  woda: new THREE.MeshPhongMaterial({ shininess: 70, specular: '#557788' }),
-  niebo: new THREE.MeshBasicMaterial({ fog: false }),                                   // księżyc: mgła go nie przygasza
-  szklo: new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.55, shininess: 120 })   // lód, kapsuły
+  zwykly: MATERIAL.bryla,
+  trawa: MATERIAL.trawa,
+  swiecacy: new THREE.MeshBasicMaterial({ vertexColors: true }),                                              // lawa, lampy, chmury: kolor bez cieni
+  woda: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: '#8aa8b8' }),
+  niebo: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }),                                   // księżyc: mgła go nie przygasza
+  szklo: new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.55, shininess: 120 })   // lód, kapsuły
 };
 // Odcień koloru: r = 0…1, k = siła. Mnożymy jasność (a nie odejmujemy, jak odcien() z woksele.js),
 // bo tu jest dużo ciemnych skał – po odjęciu robiłyby się całkiem czarne.
 const odcien = (hex, r, k = 0.07) => '#' + new THREE.Color(hex).multiplyScalar(Math.max(0.3, 1 + (r - 0.5) * k * 2.6)).getHexString();
+const kulka = new THREE.IcosahedronGeometry(0.62, 1), drobinka = new THREE.MeshBasicMaterial(), drobinkaMat = new THREE.MeshLambertMaterial();   // wspólny kształt i materiały wszystkich drobinek
+// Zbieracz gładkich brył (ksztalty.js); build() oddaje jedną siatkę = jedno wywołanie rysowania
+function paczka() { const P = bryly({ calosc: true }), zbuduj = P.build; P.build = ({ cien = true, material = MAT.zwykly } = {}) => { const m = zbuduj(material, { cien })[0]; m.matrixAutoUpdate = true; return m; }; return P; }
 const losuj = (a, b) => a + Math.random() * (b - a);
 
 // ---------------------------------------------------------------- scenograf: paczki klocków + gotowe elementy
@@ -39,20 +44,37 @@ function scenograf(dwa) {
     D: paczka(),        // ozdoby i dalekie tło (bez cienia – taniej)
     L: paczka(),        // świecące
     G: paczka(),        // szklane
+    T: paczka(),        // źdźbła trawy (widoczne z obu stron)
     chmury: paczka(),   // powoli płyną
     ruch: [],           // funkcje (czas, dt) wołane co klatkę
     dodatki: []         // osobne, ruszające się siatki
   };
-  const { B, D, L } = S;
+  const { B, D, L, T } = S;
 
-  // Ziemia pod walką: klocki 1×1 od z0 (tył) do przodu
-  S.ziemia = (kolor, { z0 = -8, z1 = 6, x = 13, sila = 0.12, fn } = {}) => {
-    for (let z = z0; z <= z1; z++) for (let a = -x; a <= x; a++) { const r = szum(a, z), k = fn && fn(a, z, r); if (k !== null) B.add(a, -0.5, z, 1, 1, 1, k || odcien(kolor, r, sila)); }
+  // Ziemia pod walką: gładka płaszczyzna, na której kolory pól 1×1 przechodzą jeden w drugi. fn → null robi zagłębienie (np. na wodę).
+  // ostre: osobne płytki albo deski (podłogi w budynkach)
+  S.ziemia = (kolor, { z0 = -8, z1 = 6, x = 13, sila = 0.12, fn, ostre = false } = {}) => {
+    const pole = (a, z) => { const r = szum(a, z), k = fn && fn(a, z, r); return k === null ? null : k || odcien(kolor, r, sila); };
+    if (ostre) { for (let z = z0; z <= z1; z++) for (let a = -x; a <= x; a++) B.add(a, -0.5, z, 1, 1, 1, pole(a, z), { r: 0.025 }); return; }
+    const G = 4, W = 2 * x + 1, H = z1 - z0 + 1, K = [], brzeg = kolorRGB(odcien(kolor, 0, 0.5));
+    for (let z = 0; z < H; z++) for (let a = 0; a < W; a++) { const k = pole(a - x, z + z0); K.push(k ? [...kolorRGB(k), 0] : [...brzeg, 1]); }
+    const probka = (u, v) => {   // u, v w polach; lekko „rozfalowane”, żeby plamy nie układały się w kratkę
+      u += Math.sin(v * 1.7) * 0.25 + Math.sin(v * 4.1 + u) * 0.1; v += Math.sin(u * 1.3) * 0.25; u = Math.max(0, Math.min(W - 1.001, u)); v = Math.max(0, Math.min(H - 1.001, v));
+      const i = Math.floor(u), j = Math.floor(v), g = t => t * t * (3 - 2 * t), a = g(u - i), b = g(v - j), q = j * W + i;
+      return [0, 1, 2, 3].map(n => (K[q][n] * (1 - a) + K[q + 1][n] * a) * (1 - b) + (K[q + W][n] * (1 - a) + K[q + W + 1][n] * a) * b);
+    };
+    const P = [], T3 = [], w = (W - 1) * G + 1, h = (H - 1) * G + 1;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = probka(i / G, j / G), d = j < 3 ? (3 - j) / 3 : 0; P.push([i / G - x, -0.6 * k[3] - d * d * 0.7, j / G + z0, 0, 1, 0, k[0], k[1], k[2]]); }
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const q = j * w + i, dx = P[Math.min(q + 1, j * w + w - 1)][1] - P[Math.max(q - 1, j * w)][1], dz = P[Math.min(q + w, (h - 1) * w + i)][1] - P[Math.max(q - w, i)][1], l = Math.hypot(dx, 0.5, dz); P[q][3] = -dx / l; P[q][4] = 0.5 / l; P[q][5] = -dz / l;
+      if (i < w - 1 && j < h - 1) T3.push(q, q + w, q + 1, q + 1, q + w, q + w + 1);
+    }
+    D.siatka(0, 0, P, T3);
   };
   // Podstawki pod Kulfonami: 1 na 1 dwie małe, 2 na 2 dwie szerokie
   S.podstawki = (jasny, ciemny) => {
-    for (const [cx, cz, w, d] of dwa ? [[2.45, -2.15, 5, 2.5], [-2.35, 0.75, 5, 2.5]] : [[2.4, -2.2, 2.6, 1.8], [-2.5, 0.7, 2.6, 1.8]])
-      for (let a = 0; a < 3; a++) B.add(cx, 0.04 + a * 0.001, cz, w - a * 0.4, 0.08, d - a * 0.3, a % 2 ? jasny : ciemny);
+    for (const [cx, cz, w, d] of dwa ? [[2.45, -2.15, 5, 2.5], [-2.35, 0.75, 5, 2.5]] : [[2.4, -2.2, 2.7, 1.9], [-2.5, 0.7, 2.7, 1.9]])
+      for (let a = 0; a < 3; a++) { const r = 1 - a * 0.14; elipsa(D, cx, 0.03 + a * 0.02, cz, w / 2 * r, d / 2 * r, a % 2 ? jasny : ciemny); }
   };
   // Rozrzuca drobiazgi po arenie, omijając miejsca Kulfonów
   S.rozrzuc = (ile, ziarno, fn, { z0 = -7.4, z1 = 4, x = 9 } = {}) => {
@@ -62,61 +84,70 @@ function scenograf(dwa) {
       fn(a, z, szum(i, ziarno), szum(ziarno, i));
     }
   };
-  S.trawka = (x, z, r, k = '#4a9a40') => { for (let i = 0; i < 4; i++) D.add(x + (szum(x + i, z) - 0.5) * 0.5, 0.1, z + (szum(z, x + i) - 0.5) * 0.4, 0.07, 0.18 + r * 0.14, 0.07, k); };
-  S.kwiatek = (x, z, r) => { D.add(x, 0.12, z, 0.05, 0.24, 0.05, '#3a8a3a'); D.add(x, 0.27, z, 0.17, 0.12, 0.17, ['#f86060', '#f8e040', '#f8a0d0', '#ffffff'][Math.floor(r * 4) % 4]); };
-  S.glaz = (x, z, s, kolor, y = 0) => { const r = szum(x, z); B.add(x, y + 0.3 * s, z, s, 0.62 * s, 0.85 * s, odcien(kolor, r, 0.12)); B.add(x + 0.12 * s, y + 0.68 * s, z - 0.05 * s, 0.62 * s, 0.28 * s, 0.55 * s, odcien(kolor, 1 - r * 0.3, 0.16)); };
-  S.drzewo = (x, z, s = 1, y = 0, k = ['#2f7a3a', '#3a8a42', '#4a9a4a']) => {
-    const r = szum(x, z);
-    B.add(x, y + 0.35 * s, z, 0.28 * s, 0.7 * s, 0.28 * s, '#7a4a2a'); B.add(x, y + 0.95 * s, z, s, 0.6 * s, s, odcien(k[0], r, 0.1)); B.add(x, y + 1.42 * s, z, 0.72 * s, 0.42 * s, 0.72 * s, odcien(k[1], r, 0.08)); B.add(x, y + 1.76 * s, z, 0.4 * s, 0.3 * s, 0.4 * s, k[2]);
+  S.trawka = (x, z, r, k = '#4a9a40') => { const g = '#' + new THREE.Color(k).lerp(new THREE.Color('#d8f080'), 0.35).getHexString(); for (let i = 0; i < 7; i++) { const a = szum(x + i, z), b = szum(z, x + i); T.zdzblo(x + (a - 0.5) * 0.4, 0, z + (b - 0.5) * 0.3, 0.2 + r * 0.16 + a * 0.08, 0.06, b * 6.3, 0.06 + a * 0.12, k, g); } };
+  S.kwiatek = (x, z, r) => { const k = ['#ff6a6a', '#ffd83c', '#ff9ad2', '#ffffff'][Math.floor(r * 4) % 4], h = 0.22 + r * 0.1; T.zdzblo(x, 0, z, h, 0.04, r * 6, 0.03, '#2f7a34', '#4a9a40'); for (let q = 0; q < 5; q++) D.kula(x + Math.cos(q * 1.2566) * 0.065, h, z + Math.sin(q * 1.2566) * 0.065, 0.055, 0.03, 0.055, k, { detal: 1, cien: 0.1 }); D.kula(x, h + 0.025, z + 0.01, 0.042, 0.035, 0.042, k === '#ffd83c' ? '#e08020' : '#ffc830', { detal: 1 }); };
+  const jasny = (k, q) => '#' + new THREE.Color(k).lerp(new THREE.Color('#ffffff'), q).getHexString();
+  S.glaz = (x, z, s, kolor, y = 0) => { const r = szum(x, z); B.kula(x, y + 0.3 * s, z, 0.56 * s, 0.5 * s, 0.5 * s, odcien(kolor, r, 0.12), { gora: jasny(kolor, 0.25), guzy: 0.14, f: r * 9 }); B.kula(x + 0.42 * s, y + 0.12 * s, z + 0.24 * s, 0.24 * s, 0.2 * s, 0.22 * s, odcien(kolor, 1 - r, 0.16), { gora: jasny(kolor, 0.2), guzy: 0.12, f: r * 5, detal: 1 }); };
+  S.drzewo = (x, z, s = 1, y = 0, k = ['#2c7d3c', '#33893a', '#86cf52']) => {
+    const r = szum(x, z), f = r * 20, gora = k[2] === '#4a9a4a' ? '#86cf52' : jasny(k[2], 0.18);
+    B.walec(x, y - 0.05, z, 0.85 * s, 0.16 * s, 0.1 * s, '#6e4529', { gora: '#8a5c38', boki: 9, denko: false });
+    B.kula(x, y + 1.2 * s, z, 0.58 * s, 0.58 * s, 0.55 * s, k[0], { gora, guzy: 0.09, f, wiatr: 0.4, cien: 0.5 });
+    for (let i = 0; i < 4; i++) { const t = f + i * 1.65, q = (0.32 + szum(x + i, z) * 0.1) * s; B.kula(x + Math.cos(t) * 0.38 * s, y + (1.02 + (i % 2) * 0.36) * s, z + Math.sin(t) * 0.36 * s, q, q * 0.92, q, k[1], { gora, detal: 1, guzy: 0.06, f: t, wiatr: 0.4, cien: 0.45 }); }
   };
   S.swierk = (x, z, s = 1, y = 0, snieg = true) => {
-    B.add(x, y + 0.2 * s, z, 0.24 * s, 0.4 * s, 0.24 * s, '#6a4228');
-    for (let i = 0; i < 4; i++) { const w = (1.15 - i * 0.28) * s; B.add(x, y + (0.5 + i * 0.4) * s, z, w, 0.34 * s, w, odcien('#2a6a48', szum(x + i, z), 0.08)); if (snieg) B.add(x, y + (0.7 + i * 0.4) * s, z, w * 0.92, 0.07 * s, w * 0.92, '#f4f8fc'); }
+    B.walec(x, y, z, 0.4 * s, 0.13 * s, 0.1 * s, '#6a4228', { boki: 8, denko: false });
+    for (let i = 0; i < 4; i++) B.walec(x, y + (0.3 + i * 0.42) * s, z, 0.76 * s, (0.66 - i * 0.13) * s, 0.02, odcien('#2a6a48', szum(x + i, z), 0.08), { gora: snieg ? '#f4f9fc' : '#5aa868', boki: 14, denko: false, wiatr: 0.15 + i * 0.2 });
   };
-  // Góra ze schodków; szczyt w innym kolorze (śnieg, lawa)
-  S.gora = (x, z, y0, wys, szer, kolor, czapka, stopni = 7) => {
-    for (let i = 0; i < stopni; i++) {
-      const w = szer * (1 - i / stopni) + 0.35, h = wys / stopni, r = szum(x + i, z);
-      D.add(x + (r - 0.5) * 0.35, y0 + h * (i + 0.5), z, w, h * 1.02, w * 0.6, czapka && i >= stopni - 2 ? odcien(czapka, r, 0.04) : odcien(kolor, r, 0.08));
+  // Góra: zielone wzgórze jest kopulaste, a skalista góra (z czapką śniegu albo lawy) strzelista
+  S.gora = (x, z, y0, wys, szer, kolor, czapka) => {
+    const r = szum(x, z);
+    if (!czapka && wys < 3.85) { D.kula(x, y0, z, szer * 0.62, wys, szer * 0.4, odcien(kolor, r, 0.08), { gora: jasny(kolor, 0.18), guzy: 0.05, f: r * 9 }); return; }
+    const K = kolorRGB(odcien(kolor, r, 0.08)), J = kolorRGB(jasny(kolor, 0.2)), C = czapka ? kolorRGB(czapka) : J, P = [], T3 = [], n = 22, m = 7;   // stożek z żebrami i postrzępioną granicą śniegu
+    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
+      const a = i / n * Math.PI * 2, q = j / m, zeb = 1 + 0.16 * Math.sin(a * 5 + r * 20) + 0.09 * Math.sin(a * 9 + r * 7), R = (szer * 0.56 * Math.pow(1 - q, 0.85) + 0.12) * zeb, sn = q + 0.09 * Math.sin(a * 7 + r * 9) > 0.62, k = sn ? C : K.map((v, t) => v + (J[t] - v) * q);
+      P.push([x + Math.cos(a) * R, y0 + wys * q, z + Math.sin(a) * R * 0.6, Math.cos(a) * 0.75 - Math.sin(a) * 0.5 * Math.cos(a * 5 + r * 20), 0.6, Math.sin(a) * 0.75, ...k]);
+      if (i < n && j < m) { const b = j * (n + 1) + i; T3.push(b, b + n + 1, b + 1, b + 1, b + n + 1, b + n + 2); }
     }
+    D.siatka(x, z, P, T3);
   };
-  S.chmura = (x, y, z, s = 1, k = '#ffffff') => { S.chmury.add(x, y, z, 2.4 * s, 0.45 * s, 0.8, k); S.chmury.add(x - 0.4 * s, y + 0.32 * s, z, 1.2 * s, 0.4 * s, 0.7, k); S.chmury.add(x + 0.6 * s, y + 0.24 * s, z + 0.05, 0.8 * s, 0.35 * s, 0.7, k); };
-  S.latarnia = (x, z) => { B.add(x, 0.9, z, 0.12, 1.8, 0.12, '#404850'); L.add(x, 1.9, z, 0.34, 0.26, 0.34, '#fff0a0'); B.add(x, 2.08, z, 0.42, 0.1, 0.42, '#404850'); };
-  S.pochodnia = (x, y, z) => { B.add(x, y, z, 0.12, 0.5, 0.12, '#6a4a2a'); S.plomien(x, y + 0.38, z, 1); };
+  S.chmura = (x, y, z, s = 1, k = '#ffffff') => { const d = odcien(k, 0.2, 0.25); for (const [a, b, q] of [[0, 0, 0.62], [-0.8, -0.1, 0.46], [0.78, -0.08, 0.5], [-0.35, 0.24, 0.5], [0.38, 0.2, 0.46], [1.3, -0.2, 0.3], [-1.3, -0.2, 0.3]]) S.chmury.kula(x + a * s, y + b * s, z + q * 0.2, q * s * 1.15, q * s * 0.62, 0.4, d, { gora: k, detal: 2, cien: 0.06 }); };
+  S.latarnia = (x, z) => { B.walec(x, 0, z, 0.16, 0.14, 0.09, '#39424a'); B.walec(x, 0.1, z, 1.7, 0.055, 0.04, '#39424a', { boki: 8 }); L.kula(x, 1.92, z, 0.17, 0.19, 0.17, '#ffe890', { gora: '#fff8d0', cien: 0 }); B.walec(x, 2.05, z, 0.16, 0.24, 0.03, '#39424a', { boki: 12 }); };
+  S.pochodnia = (x, y, z) => { B.walec(x, y - 0.25, z, 0.5, 0.045, 0.075, '#6a4a2a', { boki: 8 }); S.plomien(x, y + 0.38, z, 1); };
 
   // Ruszająca się siatka klocków: lista [x, y, z, szer, wys, głęb, kolor]; fn(siatka, czas, dt) przesuwa ją w całości
   S.ruchome = (lista, fn, material = MAT.zwykly, cien = false) => {
-    const P = paczka(); for (const k of lista) P.add(...k);
+    const P = paczka(); for (const [x, y, z, w, h, d, k, okragle] of lista) okragle ? P.kula(x, y, z, w / 2, h / 2, d / 2, k, { cien: 0.15 }) : P.add(x, y, z, w, h, d, k);   // ósma liczba 1 = kula zamiast klocka
     const m = P.build({ cien, material }); m.frustumCulled = false; S.dodatki.push(m); S.ruch.push((t, dt) => fn(m, t, dt)); return m;
   };
   S.plomien = (x, y, z, s = 1) => { S.plomienie = S.plomienie || []; S.plomienie.push([x, y, z, s]); };
 
   // Tafla wody (albo lawy) z falami. fn(x, z, czas) → wysokość. Kolor zależy od wysokości: doliny ciemne, grzbiety jasne.
-  // Co klatkę zmieniamy tylko dwie liczby na klocek (wysokość i kolor), więc kosztuje to bardzo mało.
+  // To siatka punktów, którym co klatkę zmieniamy wysokość, kolor i normalną (kierunek, z którego liczy się światło).
   S.tafla = ({ x = 14, z0, z1, krok = 0.7, y = -0.4, fala = 0.1, kolory, fn, omin, material = MAT.woda }) => {
-    const pola = [];
-    for (let z = z0; z <= z1; z += krok) for (let a = -x; a <= x; a += krok) if (!omin || !omin(a, z)) pola.push([a, z]);
-    const P = paczka(); for (const [a, z] of pola) P.add(a, y - 0.5, z, krok * 1.01, 1, krok * 1.01, kolory[0]);
-    const m = P.build({ cien: false, material }), M = m.instanceMatrix.array, C = m.instanceColor.array;
-    const K = kolory.map(k => new THREE.Color(k)), n = K.length - 1;
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false;
+    const w = Math.ceil(2 * x / krok) + 1, h = Math.ceil((z1 - z0) / krok) + 1, N = w * h, P = new Float32Array(N * 3), Nn = new Float32Array(N * 3), C = new Float32Array(N * 3), T3 = [], amp = new Float32Array(N), H = new Float32Array(N);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const q = j * w + i, a = -x + i * krok, z = z0 + j * krok; P[q * 3] = a; P[q * 3 + 2] = z; amp[q] = typeof fala === 'function' ? fala(a, z) : fala;
+      if (i < w - 1 && j < h - 1 && !(omin && [[0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => omin(a + u * krok, z + v * krok)))) T3.push(q, q + w, q + 1, q + 1, q + w, q + w + 1);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(C, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(T3);
+    const m = new THREE.Mesh(g, material), K = kolory.map(k => new THREE.Color(k)), n = K.length - 1; m.receiveShadow = material !== MAT.swiecacy; m.frustumCulled = false;
     const fale = fn || ((a, z, t) => Math.sin(a * 0.7 + t * 1.3) * 0.5 + Math.sin(z * 1.1 - t * 1.7 + a * 0.25) * 0.5);
     S.dodatki.push(m);
     S.ruch.push(t => {
-      for (let i = 0; i < pola.length; i++) {
-        const [a, z] = pola[i], h = fale(a, z, t), q = Math.max(0, Math.min(1, h * 0.5 + 0.5 + (szum(a, z) - 0.5) * 0.12)) * n, j = Math.min(n - 1, Math.floor(q)), f = q - j, p = K[j], s = K[j + 1];
-        M[i * 16 + 13] = y - 0.5 + h * (typeof fala === 'function' ? fala(a, z) : fala);
-        C[i * 3] = p.r + (s.r - p.r) * f; C[i * 3 + 1] = p.g + (s.g - p.g) * f; C[i * 3 + 2] = p.b + (s.b - p.b) * f;
+      for (let i = 0; i < N; i++) {
+        const a = P[i * 3], z = P[i * 3 + 2], f0 = fale(a, z, t), q = Math.max(0, Math.min(1, f0 * 0.5 + 0.5 + Math.sin(a * 2.3 + z * 3.1 + t) * 0.05)) * n, j = Math.min(n - 1, Math.floor(q)), f = q - j, p = K[j], s = K[j + 1];
+        H[i] = f0 * amp[i]; P[i * 3 + 1] = y + H[i]; C[i * 3] = p.r + (s.r - p.r) * f; C[i * 3 + 1] = p.g + (s.g - p.g) * f; C[i * 3 + 2] = p.b + (s.b - p.b) * f;
       }
-      m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+      for (let i = 0; i < N; i++) { const dx = (H[i % w < w - 1 ? i + 1 : i] - H[i % w ? i - 1 : i]) / krok, dz = (H[i + w < N ? i + w : i] - H[i >= w ? i - w : i]) / krok, l = Math.hypot(dx, 1, dz); Nn[i * 3] = -dx / l; Nn[i * 3 + 1] = 1 / l; Nn[i * 3 + 2] = -dz / l; }
+      for (const k of ['position', 'normal', 'color']) g.attributes[k].needsUpdate = true;
     });
   };
 
   // Drobinki w powietrzu (śnieg, iskry, liście…): wspólna siatka, każda drobinka po wyjściu z pudełka wraca z drugiej strony
   S.drobinki = (ile, kolory, { vy = -0.6, vx = 0.2, r = 0.07, y1 = 4, bujanie = 0.3, swieci = true } = {}) => {
-    const l = [], P = paczka();
-    for (let i = 0; i < ile; i++) { const d = { x: losuj(-9, 9), y: losuj(0, y1), z: losuj(-7.5, 3), v: losuj(0.6, 1.3), f: losuj(0, 6) }; l.push(d); P.add(d.x, d.y, d.z, r, r, r, kolory[i % kolory.length]); }
-    const m = P.build({ cien: false, material: swieci ? MAT.swiecacy : MAT.zwykly }), M = m.instanceMatrix.array; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = false;
+    const l = [], m = new THREE.InstancedMesh(kulka, swieci ? drobinka : drobinkaMat, ile), M = m.instanceMatrix.array, c = new THREE.Color(), pol = new THREE.Matrix4().makeScale(r, r, r);
+    for (let i = 0; i < ile; i++) { const d = { x: losuj(-9, 9), y: losuj(0, y1), z: losuj(-7.5, 3), v: losuj(0.6, 1.3), f: losuj(0, 6) }; l.push(d); m.setMatrixAt(i, pol); m.setColorAt(i, c.set(kolory[i % kolory.length])); }
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = false;
     S.dodatki.push(m); m.userData.drobinki = ile;
     S.ruch.push((t, dt) => {
       l.forEach((d, i) => {
@@ -129,7 +160,9 @@ function scenograf(dwa) {
   };
   return S;
 }
-// ptak z trzech klocków: leci w poprzek nieba i macha skrzydłami
+// spłaszczone kółko na ziemi (podstawka pod Kulfonem)
+function elipsa(D, x, y, z, rx, rz, kolor) { const K = kolorRGB(kolor), P = [[x, y + 0.012, z, 0, 1, 0, ...K]], T3 = [], n = 40; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); P.push([x + c * rx, y + 0.012, z + s * rz, 0, 1, 0, ...K], [x + c * (rx + 0.03), y - 0.05, z + s * (rz + 0.03), c * 0.7, 0.7, s * 0.7, ...K]); if (i < n) { const b = 1 + i * 2; T3.push(0, b + 2, b, b, b + 2, b + 1, b + 1, b + 2, b + 3); } } D.siatka(x, z, P, T3); }
+// ptak: leci w poprzek nieba i macha skrzydłami
 function ptak(S, y, z, kolor, predkosc, faza, s = 1) {
   S.ruchome([[0, 0, 0, 0.3 * s, 0.12 * s, 0.14 * s, kolor], [0.18 * s, 0.03, 0, 0.1 * s, 0.08 * s, 0.08 * s, '#f0b030'], [0, 0.05, 0.22 * s, 0.16 * s, 0.05, 0.36 * s, kolor], [0, 0.05, -0.22 * s, 0.16 * s, 0.05, 0.36 * s, kolor]],
     (m, t) => { const w = ((t * predkosc + faza) % 30) - 15; m.position.set(w, y + Math.sin(t * 1.7 + faza) * 0.15, z); m.scale.y = 1 + Math.sin(t * 9 + faza) * 0.5; m.rotation.x = Math.sin(t * 9 + faza) * 0.35; });
@@ -151,7 +184,7 @@ const TLA = {
   las(S, m) {
     S.ziemia('#68a854'); S.podstawki('#94c878', '#58984a');
     S.rozrzuc(60, 5, (x, z, r) => S.trawka(x, z, r, '#3f8a3a'));
-    S.rozrzuc(12, 9, (x, z) => { S.D.add(x, 0.12, z, 0.1, 0.24, 0.1, '#f0e8d8'); S.D.add(x, 0.28, z, 0.32, 0.14, 0.32, '#d83a30'); S.D.add(x + 0.05, 0.36, z, 0.08, 0.03, 0.08, '#ffffff'); });   // muchomory
+    S.rozrzuc(12, 9, (x, z) => { S.D.walec(x, 0, z, 0.26, 0.07, 0.05, '#f0e8d8', { boki: 8 }); S.D.kula(x, 0.26, z, 0.18, 0.12, 0.18, '#d83a30', { gora: '#f05a48' }); for (const [a, b] of [[0.05, 0.08], [-0.09, 0.05], [0, -0.06], [0.11, -0.02]]) S.D.kula(x + a, 0.36 - Math.hypot(a, b) * 0.35, z + b, 0.026, 0.018, 0.026, '#ffffff', { detal: 1 }); });   // muchomory
     const k = ['#256a34', '#2f7a3a', '#3f8c44'];
     for (let z = -9; z <= -6; z += 1.1) for (let x = -12; x <= 12; x += 1.25) { const r = szum(x, z); if (r > 0.2) S.drzewo(x + r * 0.5, z, 0.95 + r * 0.4, 0, k); }
     for (const [x, z] of [[-6.6, -4], [-7.6, -2], [6.9, -4.2], [7.7, -1.4], [-7, 0.4]]) S.drzewo(x, z, 1.25, 0, k);
@@ -161,7 +194,7 @@ const TLA = {
   },
   pole(S, m) {
     S.ziemia('#a8c060', { fn: (x, z, r) => z <= -6 ? odcien('#c89a38', r, 0.1) : undefined }); S.podstawki('#e8d080', '#b89840');
-    for (let z = -8.2; z <= -5.6; z += 0.36) for (let x = -12; x <= 12; x += 0.4) { const r = szum(x, z), r2 = szum(z, x); S.D.add(x + r * 0.2, 0.28, z + r2 * 0.2, 0.1, 0.56 + r * 0.2, 0.1, '#c8a030'); S.D.add(x + r * 0.2, 0.62 + r * 0.14, z + r2 * 0.2, 0.17, 0.3, 0.17, odcien('#f0c840', r2, 0.12)); }
+    for (let z = -8.2; z <= -5.6; z += 0.36) for (let x = -12; x <= 12; x += 0.4) { const r = szum(x, z), r2 = szum(z, x); for (let q = 0; q < 3; q++) S.T.zdzblo(x + r * 0.2 + q * 0.12, 0, z + r2 * 0.2 + q * 0.07, 0.6 + szum(q, x) * 0.2, 0.08, r * 6 + q, 0.12, '#a8842c', '#f4d468'); S.D.kula(x + r * 0.2, 0.62 + r * 0.14, z + r2 * 0.2, 0.06, 0.17, 0.06, odcien('#e8b838', r2, 0.12), { gora: '#ffe488', detal: 1, wiatr: 0.8 }); }
     S.rozrzuc(40, 7, (x, z, r) => S.trawka(x, z, r, r > 0.5 ? '#88a840' : '#c8a838'), { z0: -5 });
     for (const [x, z] of [[-6.6, -3.6], [6.8, -3.9], [7.8, 0.2]]) { S.B.add(x, 0.45, z, 1.3, 0.9, 1.1, '#d8b048'); S.B.add(x, 0.98, z, 0.9, 0.2, 0.9, '#e8c460'); S.D.add(x, 0.45, z + 0.56, 1.32, 0.08, 0.02, '#a87830'); }   // snopy
     for (let i = 0; i < 8; i++) S.gora(-16 + i * 4.6, -16, -3.6, 3.6 + szum(i, 2) * 0.8, 6.5, i % 2 ? '#d0b050' : '#98b858', null, 5);
@@ -238,7 +271,7 @@ const TLA = {
     for (let x = -12; x <= 12; x++) for (let i = 0; i < 2; i++) {   // ściana wąwozu z warstw
       const r = szum(x, i + 3), z = -6.6 - i * 1.1, h = 1.1 + r * 1.1 + i * 0.7, srodek = Math.abs(x + 0.3) < 1.6;
       if (srodek) continue;
-      for (let j = 0; j * 0.5 < h; j++) S.B.add(x + (szum(x, j) - 0.5) * 0.12, j * 0.5 + 0.25, z + (szum(j, x) - 0.5) * 0.25, 1.02, 0.5, 1.1, odcien(['#8f8374', '#a19482', '#857a6e'][j % 3], r, 0.08));
+      S.B.kula(x, h * 0.3, z, 0.78, h * 0.78, 0.75, odcien('#8f8374', r, 0.12), { gora: '#c4b8a4', guzy: 0.13, f: r * 9 });
     }
     for (const [x, z, s] of [[-7, -3.6, 1.5], [-7.8, -1, 1.2], [6.9, -4.2, 1.6], [7.9, -1, 1.3], [-6, -5, 0.9], [4.4, -5.2, 0.8], [7.4, 2, 1]]) S.glaz(x, z, s, '#9a9084');
     S.rozrzuc(34, 6, (x, z, r) => S.D.add(x, 0.06, z, 0.12 + r * 0.16, 0.12, 0.12 + r * 0.1, odcien('#8a8078', r, 0.2))); S.rozrzuc(12, 15, (x, z, r) => S.trawka(x, z, r, '#7a9a50'));
@@ -259,9 +292,9 @@ const TLA = {
   },
   jaskinia(S, m) {
     S.ziemia('#6e5e4e', { sila: 0.12 }); S.podstawki('#94806a', '#54463a');
-    for (let x = -12; x <= 12; x++) for (let j = 0; j < 7; j++) { const r = szum(x, j + 9), kt = Math.abs(x) / 12, z = -7.2 + kt * kt * 3.5 + (r - 0.5) * 0.9; S.B.add(x, 0.35 + j * 0.7, z, 1.1, 0.74, 1.4, odcien(['#4c423e', '#564a44', '#443c3a'][(j + Math.abs(x)) % 3], r, 0.1)); }
-    for (let i = 0; i < 26; i++) { const x = -9 + i * 0.72, r = szum(i, 21), h = 1 + r * 1.3, z = -4.2 - szum(21, i) * 1.8; for (let j = 0; j < 3; j++) S.D.add(x, 3.3 - h * (j / 3) - h / 6, z, 0.5 - j * 0.15, h / 3 + 0.02, 0.5 - j * 0.15, odcien('#8c7662', r, 0.14)); }   // stalaktyty
-    for (const [x, z, h] of [[-6.4, -5, 1.2], [-7.4, -3, 1.6], [6.6, -5, 1.4], [7.4, -2.4, 1.7], [0.4, -5.8, 0.8], [-7.6, 1, 1.1], [7.8, 1.4, 1]]) for (let j = 0; j < 4; j++) S.B.add(x, h * (j + 0.5) / 4, z, (0.9 - j * 0.22) * h * 0.7, h / 4 + 0.02, (0.9 - j * 0.22) * h * 0.7, odcien('#7a6654', szum(j, x), 0.12));   // stalagmity
+    for (let x = -12; x <= 12; x++) for (let j = 0; j < 7; j++) { const r = szum(x, j + 9), kt = Math.abs(x) / 12, z = -7.2 + kt * kt * 3.5 + (r - 0.5) * 0.9; S.B.kula(x + (r - 0.5) * 0.3, 0.3 + j * 0.7, z, 0.78, 0.72, 0.8, odcien(['#4c423e', '#5a4e47', '#443c3a'][(j + Math.abs(x)) % 3], r, 0.1), { gora: '#6e6058', guzy: 0.12, f: r * 9, detal: 1 }); }
+    for (let i = 0; i < 26; i++) { const x = -9 + i * 0.72, r = szum(i, 21), h = 1 + r * 1.3, z = -4.2 - szum(21, i) * 1.8; S.D.walec(x, 3.35 - h, z, h, 0.02, 0.27, '#a08a74', { gora: odcien('#6e5c4c', r, 0.14), boki: 9, denko: false }); }   // stalaktyty
+    for (const [x, z, h] of [[-6.4, -5, 1.2], [-7.4, -3, 1.6], [6.6, -5, 1.4], [7.4, -2.4, 1.7], [0.4, -5.8, 0.8], [-7.6, 1, 1.1], [7.8, 1.4, 1]]) S.B.walec(x, -0.05, z, h * 1.05, 0.34 * h, 0.04, odcien('#6a5848', szum(1, x), 0.12), { gora: '#a89078', boki: 12, denko: false });   // stalagmity
     for (const [x, y, z, k] of [[-3.6, 1.2, -6.2, '#60e0ff'], [-1.3, 0.5, -6.4, '#b070ff'], [1.7, 1.5, -6.3, '#ffd24a'], [5, 0.8, -5.8, '#60e0ff'], [3.3, 0.3, -6.2, '#ff80c0']]) { S.L.add(x, y, z, 0.2, 0.5, 0.2, k); S.L.add(x + 0.2, y - 0.1, z, 0.14, 0.32, 0.14, k); S.L.add(x - 0.18, y - 0.12, z, 0.12, 0.26, 0.12, k); }   // kryształy
     S.rozrzuc(40, 8, (x, z, r) => S.D.add(x, 0.06, z, 0.14 + r * 0.2, 0.12, 0.14 + r * 0.14, odcien('#5a4c40', r, 0.2)));
     if (m && m.id === 'kopalnia') {   // tory i wózek z rudą
@@ -276,8 +309,8 @@ const TLA = {
   lodowa(S) {
     S.ziemia('#b4dcf2', { sila: 0.07, fn: (x, z, r) => r > 0.86 ? '#e4f6ff' : undefined }); S.podstawki('#f0faff', '#88c0e4');
     S.rozrzuc(26, 4, (x, z, r) => S.D.add(x, 0.006, z, 0.5 + r * 0.8, 0.012, 0.04, '#f8feff'));
-    for (let x = -12; x <= 12; x++) for (let j = 0; j < 6; j++) { const r = szum(x, j + 4), kt = Math.abs(x) / 12, z = -7.2 + kt * kt * 3.5 + (r - 0.5) * 0.9; S.B.add(x, 0.4 + j * 0.8, z, 1.1, 0.84, 1.3, odcien(['#7cb4dc', '#90c4e8', '#6ca4d0'][(j + Math.abs(x)) % 3], r, 0.1)); }
-    for (let i = 0; i < 30; i++) { const x = -9 + i * 0.62, r = szum(i, 5), h = 0.6 + r * 1.3, z = -4.6 - szum(5, i) * 1.8; S.G.add(x, 3.3 - h / 4, z, 0.3, h / 2, 0.3, '#d8f4ff'); S.G.add(x, 3.3 - h * 0.7, z, 0.16, h / 2, 0.16, '#f0fcff'); }   // sople
+    for (let x = -12; x <= 12; x++) for (let j = 0; j < 6; j++) { const r = szum(x, j + 4), kt = Math.abs(x) / 12, z = -7.2 + kt * kt * 3.5 + (r - 0.5) * 0.9; S.B.kula(x + (r - 0.5) * 0.3, 0.35 + j * 0.8, z, 0.78, 0.76, 0.8, odcien(['#6caad8', '#84bce6', '#5c98cc'][(j + Math.abs(x)) % 3], r, 0.1), { gora: '#c8ecff', guzy: 0.12, f: r * 9, detal: 1 }); }
+    for (let i = 0; i < 30; i++) { const x = -9 + i * 0.62, r = szum(i, 5), h = 0.6 + r * 1.3, z = -4.6 - szum(5, i) * 1.8; S.G.walec(x, 3.35 - h, z, h, 0.01, 0.17, '#f4fdff', { gora: '#b8e4fa', boki: 8, denko: false }); }   // sople
     for (const [x, z, h] of [[-6.6, -5, 1.6], [-7.6, -2.6, 2], [6.7, -4.8, 1.8], [7.6, -2, 2.1], [0.3, -5.9, 1.1], [-7.8, 1.4, 1.3], [7.9, 1.6, 1.2]]) { S.G.add(x, h / 2, z, 0.55, h, 0.55, '#a0e0ff'); S.G.add(x + 0.45, h * 0.32, z + 0.1, 0.4, h * 0.64, 0.4, '#c0ecff'); S.G.add(x - 0.4, h * 0.24, z + 0.15, 0.32, h * 0.48, 0.32, '#90d0ff'); S.L.add(x, h * 0.4, z, 0.16, h * 0.6, 0.16, '#d0f6ff'); }   // lodowe kryształy
     for (const [x, z] of [[-4, -5.6], [3.8, -5.6]]) { S.B.add(x, 0.1, z, 2.2, 0.36, 1, '#f4faff'); S.B.add(x + 0.3, 0.34, z, 1.2, 0.2, 0.7, '#ffffff'); }
     S.drobinki(26, ['#ffffff', '#c8f0ff'], { vy: -0.25, vx: 0.1, r: 0.05 });
@@ -288,8 +321,8 @@ const TLA = {
     S.rozrzuc(16, 4, (x, z, r) => { S.B.add(x, 0.05, z, 0.7 + r, 0.16, 0.5 + r * 0.5, '#f8fcff'); });
     for (let x = -12; x <= 12; x += 1.5) { const r = szum(x, 3); if (Math.abs(x) > 1) S.swierk(x + r * 0.4, -6.6 - r * 1.2, 0.95 + r * 0.35); }
     for (const [x, z, s] of [[-7, -3.4, 1.2], [7.3, -3.4, 1.3], [8.2, -0.4, 1.1]]) S.swierk(x, z, s);
-    const [bx, bz] = [0.2, -4.6]; S.B.add(bx, 0.35, bz, 0.9, 0.7, 0.8, '#ffffff'); S.B.add(bx, 0.95, bz, 0.62, 0.56, 0.56, '#ffffff'); S.B.add(bx, 1.42, bz, 0.44, 0.42, 0.42, '#ffffff'); S.B.add(bx, 1.68, bz, 0.52, 0.06, 0.5, '#303038'); S.B.add(bx, 1.84, bz, 0.34, 0.28, 0.34, '#303038'); S.D.add(bx, 1.4, bz + 0.3, 0.08, 0.08, 0.26, '#f08030');
-    for (const a of [-0.1, 0.1]) S.D.add(bx + a, 1.5, bz + 0.22, 0.06, 0.06, 0.03, '#202020'); S.D.add(bx, 1.2, bz, 0.56, 0.1, 0.52, '#d83838'); for (const s of [-1, 1]) S.D.add(bx + s * 0.55, 1.05, bz, 0.55, 0.06, 0.06, '#6a4228');   // bałwan
+    const [bx, bz] = [0.2, -4.6]; for (const [y, r] of [[0.38, 0.5], [0.98, 0.36], [1.44, 0.26]]) S.B.kula(bx, y, bz, r, r * 0.92, r, '#e8f0f8', { gora: '#ffffff', cien: 0.15 }); S.B.walec(bx, 1.62, bz, 0.05, 0.3, 0.3, '#303038', { boki: 18 }); S.B.walec(bx, 1.66, bz, 0.3, 0.19, 0.2, '#303038', { boki: 18 }); S.D.kula(bx, 1.42, bz + 0.33, 0.04, 0.04, 0.15, '#f08030');
+    for (const a of [-0.1, 0.1]) S.D.kula(bx + a, 1.52, bz + 0.235, 0.032, 0.036, 0.02, '#202020', { detal: 1 }); S.D.kula(bx, 1.21, bz, 0.29, 0.07, 0.28, '#d83838'); for (const s of [-1, 1]) S.D.add(bx + s * 0.55, 1.05, bz, 0.55, 0.06, 0.06, '#6a4228');   // bałwan
     for (let i = 0; i < 7; i++) S.gora(-15 + i * 5, -17 - (i % 2) * 2, -4, 4.6 + szum(i, 8), 6, i % 2 ? '#8aa0bc' : '#9ab0c8', '#ffffff', 8);
     S.drobinki(70, ['#ffffff', '#f0f8ff'], { vy: -0.8, vx: 0.35, r: 0.06 });
     return { niebo: niebo(m, '#d8e8f4'), mgla: [18, 38], hemiZiemia: '#a0b8d0', hemi: 1.8 };
@@ -365,12 +398,12 @@ const TLA = {
   upiorne(S) {
     S.ziemia('#54526a', { sila: 0.1 }); S.podstawki('#8880b0', '#3c3850');
     S.rozrzuc(50, 6, (x, z, r) => S.trawka(x, z, r, r > 0.5 ? '#4a3a68' : '#382c54'));
-    S.rozrzuc(16, 12, (x, z, r) => { S.D.add(x, 0.12, z, 0.08, 0.24, 0.08, '#c8c0d8'); S.L.add(x, 0.28, z, 0.24, 0.1, 0.24, r > 0.5 ? '#70e0c0' : '#a0f080'); });
+    S.rozrzuc(16, 12, (x, z, r) => { S.D.walec(x, 0, z, 0.26, 0.05, 0.035, '#c8c0d8', { boki: 8 }); S.L.kula(x, 0.27, z, 0.14, 0.09, 0.14, r > 0.5 ? '#40b098' : '#70c850', { gora: r > 0.5 ? '#90f8d8' : '#c8ffa0' }); });
     const upior = (x, z, s) => { const r = szum(x, z), q = r > 0.5 ? 1 : -1; S.B.add(x, 0.8 * s, z, 0.4 * s, 1.6 * s, 0.4 * s, odcien('#3a3044', r, 0.1)); S.B.add(x + q * 0.1, 1.9 * s, z, 0.26 * s, 0.8 * s, 0.26 * s, '#443850'); S.B.add(x + q * 0.42 * s, 1.5 * s, z, 0.7 * s, 0.16 * s, 0.16 * s, '#443850'); S.B.add(x + q * 0.74 * s, 1.8 * s, z, 0.14 * s, 0.6 * s, 0.14 * s, '#443850'); S.B.add(x - q * 0.36 * s, 1.95 * s, z, 0.6 * s, 0.14 * s, 0.14 * s, '#4a3e58'); if (r > 0.35) for (const a of [-0.1, 0.1]) S.L.add(x + a * s, 1.05 * s, z + 0.21 * s, 0.1 * s, 0.13 * s, 0.03, '#d060ff'); };
     for (let x = -11; x <= 11; x += 1.7) if (Math.abs(x - 1.8) > 1) upior(x, -6.4 - szum(x, 4) * 1.2, 0.95 + szum(4, x) * 0.3);
     for (const [x, z] of [[-7, -3.2], [7.2, -3.4], [8, 0.4]]) upior(x, z, 1.1);
-    for (const [x, z, w] of [[0.2, -4.7, 0.9], [-5.6, -4.6, 1.1], [5.8, -4.8, 1]]) { S.B.add(x, 0.3 * w, z, 0.9 * w, 0.6 * w, 0.7 * w, '#e07a20'); S.B.add(x, 0.3 * w, z, 0.6 * w, 0.68 * w, 0.76 * w, '#f08c2c'); S.B.add(x, 0.72 * w, z, 0.12 * w, 0.2 * w, 0.12 * w, '#5a8a3a'); for (const q of [-0.17, 0.17]) S.L.add(x + q * w, 0.4 * w, z + 0.39 * w, 0.13 * w, 0.13 * w, 0.03, '#fff070'); S.L.add(x, 0.18 * w, z + 0.39 * w, 0.4 * w, 0.09 * w, 0.03, '#fff070'); }   // świecące dynie
-    S.ruchome([-2, -1, 0, 1, 2].map(i => [3.6, -0.3 + i * 0.4, -20, 2.2 - Math.abs(i) * 0.46, 0.41, 0.3, '#f8f0cc']), () => {}, MAT.niebo);   // księżyc
+    for (const [x, z, w] of [[0.2, -4.7, 0.9], [-5.6, -4.6, 1.1], [5.8, -4.8, 1]]) { for (let i = -2; i <= 2; i++) S.B.kula(x + i * 0.16 * w, 0.3 * w, z, 0.22 * w, (0.34 - Math.abs(i) * 0.025) * w, (0.4 - Math.abs(i) * 0.05) * w, i % 2 ? '#e07a20' : '#ec8626', { gora: '#ffa848' }); S.B.walec(x, 0.58 * w, z, 0.2 * w, 0.06 * w, 0.045 * w, '#5a8a3a', { boki: 8 }); for (const q of [-0.17, 0.17]) S.L.add(x + q * w, 0.4 * w, z + 0.39 * w, 0.13 * w, 0.13 * w, 0.03, '#fff070'); S.L.add(x, 0.18 * w, z + 0.39 * w, 0.4 * w, 0.09 * w, 0.03, '#fff070'); }   // świecące dynie
+    S.ruchome([[3.6, -0.3, -20, 2.2, 2.2, 0.3, '#f8f0cc', 1]], () => {}, MAT.niebo);   // księżyc
     S.chmura(-4, -0.4, -19, 1.4, '#4a4068'); S.chmura(9, -0.2, -19, 1.4, '#4a4068');
     S.drobinki(26, ['#a0f0e0', '#d080ff'], { vy: 0.15, vx: 0.15, r: 0.08, bujanie: 0.9 });   // błędne ogniki
     return { niebo: '#2c2444', mgla: [15, 34], hemi: 1.9, hemiNiebo: '#a898f0', hemiZiemia: '#5a4a88', slonce: '#a0b0f8', sila: 2 };
@@ -380,9 +413,9 @@ const WEWNATRZ = { niebo: '#1a1410', mgla: [22, 46], hemi: 2.0, hemiZiemia: '#8a
 
 // Sala pod dachem: podłoga, tylna ściana z listwą i boczne ściany
 function sala(S, { sciana, podloga, kratka, deski, okna }) {
-  S.ziemia(podloga, { z0: -6, fn: (x, z, r) => kratka ? odcien(podloga, (x + z) % 2 ? 0.15 : 0.85, 0.12) : deski ? odcien(podloga, 0.3 + szum(1, z) * 0.5, 0.12) : odcien(podloga, r, 0.1) });
+  S.ziemia(podloga, { z0: -6, ostre: true, fn: (x, z, r) => kratka ? odcien(podloga, (x + z) % 2 ? 0.15 : 0.85, 0.12) : deski ? odcien(podloga, 0.3 + szum(1, z) * 0.5, 0.12) : odcien(podloga, r, 0.1) });
   if (deski) for (let z = -6; z <= 6; z++) S.D.add(0, 0.003, z + 0.5, 27, 0.008, 0.03, odcien(podloga, 0, 0.3));
-  for (let x = -12; x <= 12; x++) for (let j = 0; j < 4; j++) S.B.add(x, 0.5 + j, -7, 1, 1, 1, odcien(sciana, szum(x, j), 0.05));
+  for (let x = -12; x <= 12; x++) for (let j = 0; j < 4; j++) S.B.add(x, 0.5 + j, -7, 1, 1, 1, odcien(sciana, szum(x, j), 0.05), { r: 0.012 });
   S.D.add(0, 0.14, -6.46, 25, 0.28, 0.08, odcien(sciana, 0, 0.35)); S.D.add(0, 2.55, -6.46, 25, 0.12, 0.08, odcien(sciana, 0, 0.25));
   for (const s of [-1, 1]) S.B.add(s * 9.6, 1.5, -1, 1, 4, 13, odcien(sciana, 0.2, 0.1));
   if (okna) for (const x of [-3.9, 0, 3.9]) { S.D.add(x, 1.65, -6.47, 1.5, 1.3, 0.06, '#f8f4e8'); S.L.add(x, 1.65, -6.43, 1.26, 1.06, 0.04, '#a8dcf8'); S.D.add(x, 1.65, -6.4, 0.08, 1.1, 0.04, '#f8f4e8'); S.D.add(x, 1.65, -6.4, 1.3, 0.08, 0.04, '#f8f4e8'); S.L.add(x - 0.2, 1.35, -6.41, 0.7, 0.2, 0.03, '#e8f8ff'); }
@@ -391,26 +424,26 @@ function sala(S, { sciana, podloga, kratka, deski, okna }) {
 const MEBLE = {
   r: (B, D, x, z, n) => { B.add(x, 1, z, 1.4, 2, 0.5, '#8a5a30'); for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) D.add(x - 0.5 + j * 0.25, 0.34 + i * 0.46, z + 0.24, 0.17, 0.34, 0.1, ['#d04040', '#4060c0', '#40a060', '#e0b040'][(i + j + n) % 4]); },
   s: (B, D, x, z) => { B.add(x, 1.1, z, 1.3, 2.2, 0.8, '#9a6a3a'); D.add(x, 1.1, z + 0.41, 0.04, 2, 0.02, '#5a3a18'); for (const a of [-0.12, 0.12]) D.add(x + a, 1.1, z + 0.43, 0.08, 0.12, 0.04, '#f8d040'); },
-  P: (B, D, x, z) => { B.add(x, 0.25, z, 0.6, 0.5, 0.6, '#c06030'); B.add(x, 0.85, z, 1, 0.8, 0.9, '#3a9a42'); B.add(x, 1.4, z, 0.65, 0.5, 0.6, '#4aaa4a'); D.add(x + 0.3, 1.2, z + 0.42, 0.16, 0.16, 0.1, '#f880b0'); D.add(x - 0.25, 0.9, z + 0.46, 0.16, 0.16, 0.1, '#f8e040'); },
+  P: (B, D, x, z) => { B.walec(x, 0, z, 0.5, 0.24, 0.34, '#c06030', { boki: 16, gora: '#d87848' }); for (const [a, b, q] of [[0, 0.95, 0.46], [-0.3, 0.8, 0.3], [0.3, 0.85, 0.32], [0.05, 1.4, 0.32]]) B.kula(x + a, b, z, q, q, q * 0.9, '#2f8a3a', { gora: '#7ccc54', guzy: 0.08, f: a * 9 }); D.add(x + 0.3, 1.2, z + 0.42, 0.16, 0.16, 0.1, '#f880b0'); D.add(x - 0.25, 0.9, z + 0.46, 0.16, 0.16, 0.1, '#f8e040'); },
   t: (B, D, x, z) => { B.add(x, 0.75, z, 1.7, 0.12, 0.9, '#a0703a'); for (const a of [-0.7, 0.7]) B.add(x + a, 0.36, z, 0.12, 0.72, 0.7, '#7a4a20'); D.add(x - 0.3, 0.92, z, 0.3, 0.22, 0.3, '#f0f0f8'); D.add(x + 0.35, 0.86, z, 0.5, 0.1, 0.34, '#d05050'); },
   l: (B, D, x, z) => { B.add(x, 0.3, z, 1.8, 0.6, 1, '#7a4a2a'); B.add(x + 0.2, 0.64, z, 1.4, 0.14, 0.9, '#5080d0'); B.add(x - 0.65, 0.68, z, 0.4, 0.2, 0.8, '#ffffff'); },
   q: (B, D, x, z) => { B.add(x, 0.55, z, 1.6, 1.1, 0.8, '#e8e8e8'); for (const a of [-0.4, 0.4]) D.add(x + a, 1.13, z, 0.44, 0.06, 0.44, '#303030'); D.add(x + 0.4, 1.3, z, 0.44, 0.3, 0.44, '#909098'); D.add(x, 0.5, z + 0.41, 0.9, 0.5, 0.03, '#404850'); },
   k: (B, D, x, z) => { B.add(x, 0.5, z, 1.8, 1, 0.7, '#c88850'); B.add(x, 1.04, z, 1.9, 0.1, 0.8, '#f0e0c0'); D.add(x + 0.4, 1.25, z, 0.4, 0.32, 0.34, '#d04848'); },
   h: (B, D, x, z) => { B.add(x, 0.6, z, 1.3, 1.2, 0.7, '#f4f4f4'); D.add(x, 1.26, z, 1, 0.12, 0.5, '#e03040'); for (let j = 0; j < 3; j++) D.add(x - 0.3 + j * 0.3, 1.4, z, 0.2, 0.2, 0.2, j % 2 ? '#e03030' : '#ffffff'); },
   w: (B, D, x, z) => { B.add(x, 0.5, z, 1.7, 1, 0.8, '#9a7048'); B.add(x, 1.03, z, 1.8, 0.08, 0.9, '#6a4a30'); D.add(x - 0.4, 1.14, z, 0.5, 0.12, 0.16, '#c0c0c0'); D.add(x + 0.4, 1.16, z, 0.16, 0.16, 0.4, '#e03030'); },
-  R: (B, D, x, z) => { B.add(x, 0.6, z, 1.5, 1.2, 0.9, '#8a8078'); B.add(x + 0.15, 1.35, z, 0.9, 0.5, 0.7, '#a09890'); }
+  R: (B, D, x, z) => { B.kula(x, 0.55, z, 0.8, 0.9, 0.55, '#8a8078', { gora: '#b8aea0', guzy: 0.14, f: x }); }
 };
 
 // ---------------------------------------------------------------- składanie areny
 export function zbudujArene(rodzaj, { mapa = null, dwa = false } = {}) {
   const m = mapa && MAPY[mapa] || null, S = scenograf(dwa), nastroj = (TLA[rodzaj] || TLA.laka)(S, m), grupa = new THREE.Group();
-  if (S.plomienie) for (const [x, y, z, s] of S.plomienie) S.ruchome([[0, 0, 0, 0.3 * s, 0.3 * s, 0.3 * s, '#ff7a20'], [0, 0.16 * s, 0.02, 0.2 * s, 0.34 * s, 0.24 * s, '#ffb030'], [0, 0.12 * s, 0.06, 0.12 * s, 0.24 * s, 0.24 * s, '#fff090']], (p, t) => { p.position.set(x, y, z); p.scale.set(1, 1 + Math.sin(t * 9 + x * 3) * 0.18, 1); p.rotation.z = Math.sin(t * 5 + x) * 0.08; }, MAT.swiecacy);
+  if (S.plomienie) for (const [x, y, z, s] of S.plomienie) S.ruchome([[0, 0, 0, 0.3 * s, 0.34 * s, 0.3 * s, '#ff7a20', 1], [0, 0.16 * s, 0.02, 0.2 * s, 0.34 * s, 0.24 * s, '#ffb030', 1], [0, 0.12 * s, 0.06, 0.12 * s, 0.24 * s, 0.24 * s, '#fff090', 1]], (p, t) => { p.position.set(x, y, z); p.scale.set(1, 1 + Math.sin(t * 9 + x * 3) * 0.18, 1); p.rotation.z = Math.sin(t * 5 + x) * 0.08; }, MAT.swiecacy);
   const dodaj = (p, opcje) => { if (!p.ile) return null; const s = p.build(opcje); if (opcje.material === MAT.swiecacy) s.receiveShadow = false; grupa.add(s); return s; };
-  dodaj(S.B, { cien: true, material: MAT.zwykly }); dodaj(S.D, { cien: false, material: MAT.zwykly }); dodaj(S.L, { cien: false, material: MAT.swiecacy }); dodaj(S.G, { cien: false, material: MAT.szklo });
+  dodaj(S.B, { cien: true, material: MAT.zwykly }); dodaj(S.D, { cien: false, material: MAT.zwykly }); dodaj(S.L, { cien: false, material: MAT.swiecacy }); dodaj(S.G, { cien: false, material: MAT.szklo }); dodaj(S.T, { cien: false, material: MAT.trawa });
   const chmury = dodaj(S.chmury, { cien: false, material: MAT.swiecacy });
   if (chmury) S.ruch.push(t => { chmury.position.x = Math.sin(t * 0.05) * 2.5; });
   if (S.dodatki.length) grupa.add(...S.dodatki);
-  for (const k in MAT) MAT[k].needsUpdate = true;   // np. jakość (cienie) mogła się zmienić, gdy arena była schowana
+  for (const k in MAT) MAT[k].needsUpdate = true; drobinkaMat.needsUpdate = true;   // np. jakość (cienie) mogła się zmienić, gdy arena była schowana
   const klatka = (t, dt) => { for (const f of S.ruch) f(t, dt); };
   klatka(0, 0);
   return {
@@ -418,8 +451,8 @@ export function zbudujArene(rodzaj, { mapa = null, dwa = false } = {}) {
     nastroj: { niebo: '#bfe6f8', mgla: [18, 40], hemi: 2, hemiNiebo: '#ffffff', hemiZiemia: '#6a8a58', slonce: '#fff4dd', sila: 2.2, kolysanie: 0, ...nastroj },
     // mniej drobinek (śniegu, iskier) przy niższej jakości grafiki
     gestosc(q) { for (const d of S.dodatki) if (d.userData.drobinki) d.count = Math.ceil(d.userData.drobinki * q); },
-    // zwalniamy tylko własne bufory klocków; kostka i materiały są wspólne
-    zwolnij() { grupa.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (o.geometry !== kostka) o.geometry.dispose(); } }); }
+    // zwalniamy własne kształty; materiały i kształt drobinki są wspólne
+    zwolnij() { grupa.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh) o.geometry.dispose(); }); }
   };
 }
 export const TLA_AREN = Object.keys(TLA);

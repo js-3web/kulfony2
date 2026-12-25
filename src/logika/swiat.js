@@ -52,6 +52,12 @@ export function dokadDojedzie(mapa, x, y, kier, G) {
   return [x, y];
 }
 
+// DOM LUSTER: kto stanie na lustrze (kafel „O”), wychodzi z drugiego lustra tej samej pary. Zwraca [x, y] albo null.
+export function drugieLustro(mapa, x, y) {
+  const k = x + ',' + y, para = (MAPY[mapa].lustra || []).find(l => l.includes(k));
+  return para ? (para[0] === k ? para[1] : para[0]).split(',').map(Number) : null;
+}
+
 export function przejscie(mapa, x, y, kier) {
   return MAPY[mapa].przejscia.find(p => p.x === x && p.y === y && p.kier === kier) || null;
 }

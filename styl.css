@@ -71,6 +71,7 @@ kbd { background: var(--krawedz); border: 1px solid #2f5d50; border-radius: 4px;
 .menu.kulfon-wybor { min-width: 58%; max-height: 74%; }
 .menu-podglad { flex: none; display: flex; justify-content: center; margin-bottom: 4px; }
 canvas.piksele { image-rendering: pixelated; display: block; }
+canvas.portret { display: block; flex: none; }
 
 /* karta Kulfona – podgląd statystyk i formy ewolucji */
 .karta { display: flex; gap: 12px; align-items: center; padding: 6px 8px; border: 3px solid #d8d0b8; border-radius: 8px; background: #fffbe8; font-size: 0.82em; line-height: 1.3; }
@@ -195,3 +196,7 @@ canvas.piksele { image-rendering: pixelated; display: block; }
 .nowosc-ikona { font-size: 1.7em; width: 1.4em; text-align: center; flex: none; }
 .nowosc b { display: block; color: #ffe9a0; }
 .nowosc span { font-size: 0.85em; }
+/* przedmiot trzymany przez Kulfona – na karcie i w INFO */
+.karta-prawa > .karta-trzyma { color: #2a6a3a; font-weight: bold; white-space: normal; }
+.info-trzyma { margin-top: 6px; color: #2a6a3a; font-weight: bold; }
+.info-pd { margin-top: 6px; }   /* wcześniej klasa „pd” (pasek z walki, 6 px wysokości) ucinała ten napis */

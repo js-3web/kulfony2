@@ -137,9 +137,9 @@ export const MAPY_ZARZECZA = {
   wawoz: {
     nazwa: 'KAMIENNY WĄWÓZ', arena: 'skaly', muzyka: 'droga', niebo: '#c8d8e8', obrzeze: 'R',
     kafle: [
-      'RRRRRRRRR=RRRRRRRRRR',
-      'R,,,RRRR.=.RRRR,,,,R',
-      'R,,,,RR..=..RR,,,,,R',
+      'RRRRRRRRR=RBBBBRRRRR',
+      'R,,,RRRR.=.BDBB,,,,R',
+      'R,,,,RR..====R,,,,,R',
       'R,,,,=====....,,,,.R',
       'RR,,.=...S......K..R',
       'RRR..=.RRRRR.....RRR',
@@ -159,6 +159,7 @@ export const MAPY_ZARZECZA = {
       'RRRRRR...=...RRRRRRR',
       'RRRRRRRR.=.RRRRRRRRR',
       'RRRRRRRRR=RRRRRRRRRR'],
+    budynki: [{ x: 11, y: 0, w: 4, h: 2, dach: '#4a78c0', rodzaj: 'wieza', drzwi: [12, 1], do: 'wieza1' }],   // miejsce z nagrodą (mapy-miejsca.js)
     przejscia: [
       { x: 9, y: 21, kier: 'down', do: 'zbozyce', tx: 13, ty: 0 },
       { x: 9, y: 0, kier: 'up', do: 'skalkowo', tx: 12, ty: 15 }],
@@ -211,6 +212,7 @@ export const MAPY_ZARZECZA = {
   centrum_skalkowo: centrum('KULFOCENTRUM W SKAŁKOWIE'),
   dom_skalkowo: domek('DOM GÓRNIKÓW', [{ id: 'gornikowa', x: 5, y: 2, kier: 'down', wyglad: 'mama', skrypt: 'gornikowa' }], '#d8d0c8'),
   kopalnia: {
+    lina: true,
     nazwa: 'KOPALNIA SKAŁKOWO', arena: 'jaskinia', wnetrze: true, muzyka: 'droga', sciany: '#4a4038', podloga: '#6a5a48',
     kafle: [
       '#############',
@@ -334,10 +336,11 @@ export const MAPY_ZARZECZA = {
   },
   rejs: {
     nazwa: 'REJS NA WYSPĘ MGIEŁ', muzyka: 'droga', niebo: '#b0c8d8', morze: true, mgla: [16, 42], obrzeze: '~',
-    kafle: morze(34, 13, (x, y) => [[6, 3], [7, 3], [12, 9], [13, 9], [13, 8], [19, 2], [20, 2], [20, 3], [25, 9], [26, 9], [28, 4]].some(([a, b]) => a === x && b === y), { pola: [[0, 6, '~'], [33, 6, '~']] }),
+    kafle: morze(34, 13, (x, y) => [[6, 3], [7, 3], [12, 9], [13, 9], [13, 8], [19, 2], [20, 2], [20, 3], [25, 9], [26, 9], [28, 4]].some(([a, b]) => a === x && b === y), { pola: [[0, 6, '~'], [33, 6, '~'], [16, 0, '~']] }),
     przejscia: [
       { x: 0, y: 6, kier: 'left', do: 'portowo', tx: 29, ty: 8 },
-      { x: 33, y: 6, kier: 'right', do: 'wyspa', tx: 0, ty: 9 }],
+      { x: 33, y: 6, kier: 'right', do: 'wyspa', tx: 0, ty: 9 },
+      { x: 16, y: 0, kier: 'up', do: 'wyspa_skarbow', tx: 8, ty: 15 }],
     spotkania: { szansa: 0.1, woda: true, lista: [['mewka', 19, 22, 25], ['meduzka', 19, 22, 30], ['krabek', 19, 21, 15], ['mewor', 22, 23, 5], ['fokus', 20, 22, 15], ['mglik', 21, 23, 10]] }
   },
 
@@ -383,6 +386,7 @@ export const MAPY_ZARZECZA = {
   },
   centrum_wyspa: centrum('KULFOCENTRUM NA WYSPIE MGIEŁ'),
   stacja: {
+    lina: true,
     nazwa: 'STACJA BADAWCZA NOWOKULF', arena: 'laboratorium', wnetrze: true, muzyka: 'trener', sciany: '#a8b0b8', podloga: '#707880',
     kafle: ['###########', '#rr_v_v_rr#', '#_________#', '#_t_____t_#', '#_________#', '#_________#', '#_________#', '#####E#####'],
     wyjscie: [5, 7],
@@ -395,6 +399,7 @@ export const MAPY_ZARZECZA = {
         poWalce: ['LABORANTKA: Myślisz, że wygrałeś? Doktor ma w laboratorium Kulfona, którego nikt nie pokona…'] }]
   },
   latarnia: {
+    lina: true,
     nazwa: 'LATARNIA', wnetrze: true, muzyka: 'centrum', sciany: '#e8e0d0', podloga: '#a09080',
     kafle: ['#########', '#r__h__r#', '#_______#', '#_t___t_#', '#_______#', '#P_____P#', '#_______#', '####E####'],
     wyjscie: [4, 7],

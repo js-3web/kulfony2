@@ -12,23 +12,27 @@
 import { GATUNKI, RUCHY, PRZEDMIOTY, skutecznosc } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
 import { nawiedzona } from './swiat.js';
-import { stworzKulfona, przelicz, rnd, losInt, pdZaWygrana, dodajPD, ewolucjaGotowa, ewoluuj, wylecz } from './kulfon.js';
+import { stworzKulfona, przelicz, rnd, losInt, pdZaWygrana, pdDla, dodajPD, ewolucjaGotowa, ewoluuj, wylecz } from './kulfon.js';
+import { zadajObrazenia, tekstRatunku, koniecTury } from './trzymane.js';
 
 export const ozyw = (m, czesc) => { m.pz = Math.max(1, Math.floor(m.maxpz * czesc)); };
 const mnoznik = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);   // stopnie wzmocnienia −6…+6
 const NAZWA_STAT = { atk: 'ATAK', obr: 'OBRONA' };
 
+// Skąd wyskakuje dziki Kulfon. Strażnicy skarbów mają własny tekst (opt.skad).
+const skadWyskoczyl = m => m && m.morze ? ' wyskoczył z fal!' : m && m.wnetrze ? ' wyskoczył z ukrycia!' : ' wyskoczył z trawy!';
+
 export async function walka(G, opt, port) {
   if (!G.druzyna.some(m => m.pz > 0)) { await port.mow('Nie masz sprawnych Kulfonów – walka się nie zaczyna.'); return 'brak'; }
   const wrog = opt.dziki ? [opt.dziki] : opt.trener.druzyna.map(([id, l]) => stworzKulfona(id, l));
   const pi = G.druzyna.findIndex(m => m.pz > 0);
-  const W = { dziki: !!opt.dziki, legenda: !!opt.legenda, duch: !!opt.duch, nawiedzone: !!opt.dziki && !opt.duch && !!GATUNKI[opt.dziki.id].przysmak && nawiedzona(G.mapa, G.flagi || {}), trener: opt.trener || null, wrog, wi: 0, E: wrog[0], pi, P: G.druzyna[pi],
+  const W = { dziki: !!opt.dziki, skad: opt.skad, legenda: !!opt.legenda, duch: !!opt.duch, nawiedzone: !!opt.dziki && !opt.duch && !!GATUNKI[opt.dziki.id].przysmak && nawiedzona(G.mapa, G.flagi || {}), trener: opt.trener || null, wrog, wi: 0, E: wrog[0], pi, P: G.druzyna[pi],
     st: { p: { atk: 0, obr: 0 }, e: { atk: 0, obr: 0 } }, runda: 0, uczestnicy: new Set([pi]) };
   G.widziane[W.E.id] = 1;
   await port.anim('start', W);
   let wynik;
   try {
-    wynik = await petla(G, W, port);
+    wynik = await petla(G, W, port, opt);
     if (wynik === 'wygrana' || wynik === 'zlapany') await sprawdzEwolucje(G, port);
   } finally { await port.anim('koniec', W); }
   if (wynik === 'przegrana') { for (const m of G.druzyna) wylecz(m); }
@@ -37,11 +41,14 @@ export async function walka(G, opt, port) {
 
 const pre = (W, s) => s === 'e' ? (W.duch ? 'Duch ' : W.dziki ? 'Dziki ' : 'Wrogi ') : '';
 
-async function petla(G, W, port) {
-  if (W.duch) await port.mow('UUUIIIIK! Duch ' + W.E.nazwa + ' leci prosto na ciebie!');
+// opt.wstep(W, port)   – własny początek walki zamiast „Dziki … wyskoczył z trawy!” (2.23: najpierw na arenie stoi NERO babci Joli)
+// opt.bezUcieczki      – zdanie, które gracz widzi, gdy wybierze UCIEKAJ (wtedy uciec się nie da)
+async function petla(G, W, port, opt = {}) {
+  if (opt.wstep) { await opt.wstep(W, port); W.P = G.druzyna[W.pi]; }
+  else if (W.duch) await port.mow('UUUIIIIK! Duch ' + W.E.nazwa + ' leci prosto na ciebie!');
   else if (W.nawiedzone) await port.mow('Zaczarowany ' + W.E.nazwa + ' wypada z mgły i atakuje! Oczy świecą mu na fioletowo!');
   else if (W.legenda) await port.mow('Legendarny ' + W.E.nazwa + ' staje do walki!');
-  else if (W.dziki) await port.mow('Dziki ' + W.E.nazwa + (MAPY[G.mapa] && MAPY[G.mapa].morze ? ' wyskoczył z fal!' : ' wyskoczył z trawy!'));
+  else if (W.dziki) await port.mow('Dziki ' + W.E.nazwa + (W.skad || skadWyskoczyl(MAPY[G.mapa])));
   else {
     await port.mow(W.trener.imie + ' chce walczyć!');
     await port.anim('wyslij', { strona: 'e' });
@@ -76,6 +83,7 @@ async function petla(G, W, port) {
       if (!W.dziki) { await port.mow('Z walki z trenerem nie można uciec!'); continue; }
       if (W.duch) { await port.mow('Duch zagradza drogę! Nie można uciec!'); continue; }
       if (W.legenda) { await port.mow('Z walki z legendą nie można uciec!'); continue; }
+      if (opt.bezUcieczki) { await port.mow(opt.bezUcieczki); continue; }
       if (W.P.szyb >= W.E.szyb || rnd() < 0.6) { await port.mow('Udało się uciec!'); return 'ucieczka'; }
       await port.mow('Nie udało się uciec!');
     } else if (akcja.t === 'kula') {
@@ -103,6 +111,7 @@ async function petla(G, W, port) {
     } else await atak(W, 'e', ruchWroga(W), port);
     if (W.E.pz <= 0) { const r = await wrogMdleje(G, W, port); if (r) return r; }
     if (W.P.pz <= 0) { const r = await graczMdleje(G, W, port); if (r) return r; }
+    await koniecTury(W, [['p', W.P]], port);
     W.runda++;
   }
 }
@@ -124,6 +133,7 @@ async function menuWalki(G, W, port) {
         if (!W.dziki) { await port.mow('Nie można łapać Kulfonów innego trenera!'); continue; }
         if (W.duch) { await port.mow('KULFOKULA przeleciałaby przez ducha na wylot! Ducha nie da się złapać.'); continue; }
         if (W.nawiedzone) { await port.mow(W.E.nazwa + ' jest zaczarowany przez ducha! Dopóki duch straszy, świnek nie da się złapać.'); continue; }
+        if (!await naPewnoRzucic(port, r.id, W.E.nazwa)) continue;
         return { t: 'kula', id: r.id };
       }
       if (PRZEDMIOTY[r.id].ozywia) {
@@ -153,6 +163,14 @@ async function menuWalki(G, W, port) {
     }
     if (c === 3) return { t: 'ucieczka' };
   }
+}
+
+// Kula, która jest tylko jedna w grze: pytamy, zanim poleci. Pierwsza odpowiedź to NIE, żeby nie wyrzucić jej, klikając za szybko.
+export async function naPewnoRzucic(port, id, nazwa) {
+  const p = PRZEDMIOTY[id];
+  if (!p.jedyna) return true;
+  await port.mow('To jedyna ' + p.nazwa + ' w całej grze! Na pewno chcesz ją rzucić w ' + nazwa + '?');
+  return await port.wybierz(['NIE, ZACHOWAM JĄ', 'TAK, RZUCAM!'], { tytul: 'Rzucić ją teraz?' }) === 1;
 }
 
 export function opisRuchu(slot, cel) {
@@ -207,8 +225,9 @@ async function atak(W, s, idx, port) {
   if (e === 0) { await port.mow('To nie działa na ' + D.nazwa + '...'); return; }
   await port.anim('trafienie', { strona: sD, e, kryt, typ: r.typ });
   if (r.wariat && A.pz * 3 < A.maxpz) await port.mow(A.nazwa + ' jest mały, ale WARIAT! Bije podwójnie!');
-  D.pz = Math.max(0, D.pz - obr);
+  const uratowany = zadajObrazenia(W, D, obr);
   await port.anim('pz', { strona: sD });
+  if (uratowany) await port.mow(tekstRatunku(D));
   if (kryt) await port.mow('Trafienie krytyczne!');
   if (e > 1) await port.mow('To bardzo skuteczne!'); else if (e < 1) await port.mow('To niezbyt skuteczne...');
   await przestrasz(W, sD, D, r, port);
@@ -268,7 +287,7 @@ async function wrogMdleje(G, W, port) {
   if (widzowie.length) {
     const pol = Math.max(1, Math.floor(cale / 2));
     await port.mow('Reszta drużyny patrzy i uczy się: +' + pol + ' PD dla każdego!');
-    for (const m of widzowie) await dajPD(m, pol, port, W, true);
+    for (const m of widzowie) await dajPD(m, pol, port, W, pdDla(m, pol) === pol);   // z KSIĄŻKĄ dostaje więcej – wtedy osobny napis
   }
   W.uczestnicy = new Set([W.pi]);
   if (!W.dziki) {
@@ -286,7 +305,8 @@ async function wrogMdleje(G, W, port) {
   return 'wygrana';
 }
 
-async function dajPD(m, ile, port, W, cicho = false) {
+async function dajPD(m, ile0, port, W, cicho = false) {
+  const ile = pdDla(m, ile0);
   if (!cicho) await port.mow(m.nazwa + ' zdobywa ' + ile + ' pkt. doświadczenia!');
   for (const z of dodajPD(m, ile)) {
     if (z.typ === 'poziom') { if (m === W.P) await port.anim('pz', { strona: 'p' }); await port.anim('poziom', {}); await port.mow(m.nazwa + ' awansuje na poziom ' + z.lvl + '!'); }

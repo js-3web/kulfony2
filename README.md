@@ -1,6 +1,6 @@
 # KULFONY 2 – Nowa wyprawa
 
-Druga część gry KULFONY dla Franka i Tymka – tym razem w **wokselach** (świat z klocków w 3D), w przeglądarce.
+Druga część gry KULFONY dla Franka i Tymka – tym razem w **3D** (gładki, plastelinowy świat ze słońcem i pogodą), w przeglądarce.
 Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.com/js-3web/kulfony). Gra online używa **tych samych kont** (franek, tymek, tata) i tego samego projektu Supabase, ale **własnych tabel** (`k2_*`) i własnego kanału. Z części 1 korzysta tylko z listy obowiązków i ich zgłoszeń (chłopiec zgłasza obowiązek raz, dla obu gier) oraz z czatu rodziny – niczego w nich nie zmienia.
 
 **Zagraj:** https://js-3web.github.io/kulfony2/ (po włączeniu GitHub Pages – patrz niżej)
@@ -70,7 +70,7 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - **Profesor Gałązka** liczy KULFODEKS (pod koniec mówi, kogo brakuje). Za wszystkie Kulfony (od 2.12: 113): plansza KULFODEKS UKOŃCZONY i **ZŁOTA KULA ×3** (łapie każdego Kulfona za pierwszym razem).
 - Rodzina w Kulfonowie i Radzyniowie gratuluje Czempionowi.
 
-Strzałki/WASD – chodzenie · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · O – obowiązki · T – czat · kółko myszy – przybliżenie.
+Strzałki/WASD – chodzenie · myszka: trzymaj lewy przycisk, a postać idzie za kursorem; kliknięcie osoby lub skrzyni tuż obok działa jak Spacja · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · O – obowiązki · T – czat · kółko myszy – przybliżenie.
 Na ekranie dotykowym pojawia się krzyżak i przyciski A/B/START.
 
 ## Etap 11 – tata jak w części 1
@@ -85,7 +85,7 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 
 ## Etap 12 – nowe Kulfony i efekty walki (2.12)
 - **113 Kulfonów** (było 63): 50 nowych w tej samej strukturze – 5 linii z trzema formami (np. BZYCZEK → TRZMIELOT → ULOWIEC, SMOCZĄTKO → SMOKUN → SMOKOWŁADCA), 13 linii z dwiema formami i 9 Kulfonów bez ewolucji. Każda mapa z wysoką trawą ma 2–6 nowych gatunków, dopasowanych poziomem do krainy (`src/dane/kulfony-nowe.js`).
-- **Ewolucje widać od razu**: forma 2 jest o 20% większa, forma 3 o 40%, legendy o 45%. Formy 2 i 3 dostają ozdobę na głowie (rogi, koronę, płomień, kolce, czułki, liście, płetwę albo czub) – liczoną automatycznie z rysunku formy 1 (`ozdob()` w `src/dane/szablony.js`).
+- **Ewolucje widać od razu**: po ewolucji Kulfon zawsze wyraźnie rośnie (co najmniej o jedną czwartą). Wielkość każdego gatunku, od ŚWIETLIKA (0,5) po TYRANOKULFOSA (2,2), jest w `src/dane/wielkosci.js` i działa w walce, na mapie i na zdjęciach w KULFODEKSIE. Formy 2 i 3 dostają ozdobę na głowie (rogi, koronę, płomień, kolce, czułki, liście, płetwę albo czub) – liczoną automatycznie z rysunku formy 1 (`ozdob()` w `src/dane/szablony.js`).
 - **Efekty walki** (`src/grafika/efekty.js`): od wersji 2.19 każdy ruch ma własną animację (patrz „Animacje ataków”). Do tego trafienia (mocniejsze przy „bardzo skutecznym” i krytyku), zmiany statystyk, omdlenie, wypuszczenie z kuli, złapanie, awans i nowa ewolucja ze słupem światła. Wszystkie cząstki to jedno wywołanie rysowania – płynność zostaje.
 - KULFODEKS liczy teraz 113. Kto już dostał ZŁOTE KULE za 63, może je zdobyć **jeszcze raz** za komplet 113 (profesor mówi o nowych Kulfonach).
 
@@ -142,6 +142,18 @@ Wszystko, co tata mógł w jedynce, działa też w dwójce. **Postęp obu częś
 - Który ruch jest popisowy, wynika z danych: `czyPopisowy(typ, moc)` w `src/dane/kulfony.js` = największa moc w typie. Od tego zależy dźwięk; samą animację trzeba dopisać dla nowego ruchu osobno.
 - Nowe widowisko dopisuje się w `WIELKIE` (klucz = nazwa ruchu) w `src/grafika/popisowe.js`. Klocki rysowane są od nowa co klatkę w dwóch siatkach (2 wywołania rysowania), więc po ataku nic nie zostaje w pamięci. Bez szybkiego migotania ekranu.
 
+## Gładkie Kulfony 3D
+
+Kulfony nie są już z klocków. Każdy ma gładki, zaokrąglony model z oczami, łapkami, skrzydłami i ogonem.
+
+- **Skąd się bierze kształt?** Nikt nie rysuje trójkątów ręcznie. Przepis mówi: „tu kula, tu walec, sklej miękko”. Komputer liczy dla punktów przestrzeni, jak daleko jest do powierzchni (po angielsku *signed distance field*), i tam, gdzie wychodzi zero, kładzie ściankę. To robi `src/grafika/rzezba.js`.
+- **Kolory** biorą się z palety gatunku (`paleta` w danych), więc ten sam przepis z inną paletą daje innego Kulfona.
+- **Nowy Kulfon bez modelu** też zadziała: gra „nadmucha” jego obrazek 16×16. Żeby miał własny wygląd, dopisz funkcję w `modele-zwierzaki.js` albo `modele-inne.js` pod nazwą szablonu lub identyfikatorem gatunku. Pilnuje tego test „Modele 3D”.
+- **Najprostszy przepis:** `Z.kulka = (r, [a, b]) => { r.kula([0, 0.4, 0], 0.35, a); r.plama([0, 0.3, 0.3], 0.2, b); r.oczy(0.12, 0.5, 0.05); r.usmiech(0, 0.35, 0.05, 0.02); r.glowa = [0, 0]; };` Liczby to położenie (w bok, w górę, do przodu) i promień.
+- **Ewolucje:** ozdoby (korona, rogi, płomień…) są w `OZDOBY3D` w `kulfony3d.js`, a starsze formy marszczą brwi.
+- **Wydajność:** jeden Kulfon to jedno polecenie rysowania. Na mapie ma zwykle 3–6 tys. trójkątów, w walce dokładniejszą siatkę. Siatkę liczymy raz (kilkadziesiąt milisekund) i trzymamy w pamięci.
+- **Menu i Kulfodeks** pokazują zdjęcia tych samych modeli (`portrety.js`).
+
 ## Tła walki zgodne z terenem (2.21)
 - Tło zależy od tego, **gdzie stoi gracz**: na morzu tratwa i fale, w kopalni jaskinia z kryształami, na piasku plaża, w pałacu Ligi sala z tronem. Razem 19 teł.
 - **Kto wybiera tło?** `src/logika/areny.js`: najpierw pole `arena: '…'` w danych mapy, potem rodzaj terenu (morze, wnętrze, śnieg, popiół), a na zwykłym dworze gra ogląda pola do 3 kroków wokół gracza (piasek, woda, zboże, skały, drzewa).
@@ -169,11 +181,14 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/main.js` | „klej”: pętla gry, chodzenie, menu START, ekran tytułowy |
 | `src/dane/` | **same dane**: Kulfony i ruchy (`kulfony.js`, Zarzecze: `kulfony-kraina.js`), mapy i postacie (`mapy.js`, Zarzecze: `mapy-zarzecze.js`, Hrubieszawa: `mapy-rozdz5.js`, Wulkanowo: `mapy-rozdz6.js`, Mroźnica: `mapy-rozdz7.js`, Orle Szczyty: `mapy-rozdz8.js`, Liga: `mapy-rozdz9.js`), obrazki pikseli (`szablony.js`) |
 | `src/logika/` | **zasady gry bez rysowania**: walka, statystyki, zapis, świat (kolizje, trenerzy, trawa), fabuła |
-| `src/grafika/` | **rysowanie 3D** (Three.js): klocki, mapa, postacie, arena walki, jakość i FPS |
+| `src/grafika/` | **rysowanie 3D** (Three.js): gładkie bryły, mapa, pogoda, postacie, arena walki, jakość i FPS |
 | `src/ui/` | okienka (dymki, menu, drużyna, plecak, sklep, KULFODEKS) i sterowanie |
+| `src/grafika/rzezba.js`, `src/grafika/kulfony3d.js`, `src/grafika/modele-*.js` | gładkie modele Kulfonów: silnik „plasteliny”, wybór modelu i ozdoby ewolucji, przepisy na każdy gatunek |
+| `src/grafika/portrety.js` | zdjęcia modeli 3D do menu, Kulfodeksu i kart |
 | `src/grafika/ataki.js`, `src/grafika/pomoc3d.js` | animacje zwykłych ataków, po jednej na ruch (ślady pazurów, bąbelki, fala…) i wspólne obliczenia |
 | `src/grafika/popisowe.js` | wielkie animacje najmocniejszych ruchów każdego typu (ocean ognia, wielka fala, głowa smoka…) |
 | `src/logika/areny.js`, `src/grafika/areny.js` | tła walki: wybór według terenu i rysowanie |
+| `src/dane/mapy-miejsca.js`, `src/logika/fabula-miejsca.js` | miejsca z nagrodami: mapy i przebieg |
 | `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi albo dwóm dzikim) – sama logika, testowana w Node |
 | `src/dane/zmiany.js`, `src/logika/zmiany.js` | lista zmian (okno CO NOWEGO?) i numer wersji gry |
@@ -211,6 +226,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-drobne.mjs` – reszta przeglądu 2.15.2: bufory karty graficznej nie rosną przy zmianach mapy, CO DALEJ? i POMOC w menu, pad do gry, zapis w chmurze przy chowaniu karty, wymiana z potwierdzeniem, wyjście gospodarza walki 2 na 2, konsola bez narzędzi na zwykłej stronie.
 - `tests/e2e-walki-online.mjs` – walki online 2.17: drużyna w trawie walczy 2 na 2 z dwoma dzikimi (TYMEK łapie jednego KULFOKULĄ), pojedynek FRANEK–TYMEK po przyjęciu wyzwania (drużyny po sparingu bez zmian).
 - `tests/e2e-ruchy.mjs` – ruchy popisowe w prawdziwych walkach: SMOCZY ODDECH na dzikim Kulfonie, pojedynek z RZEKĄ LAWY i NURKOWANIEM (obaj bracia widzą te same animacje).
+- `tests/e2e-mysz.mjs` – sterowanie myszką: chodzenie za kursorem, puszczenie, obchodzenie przeszkód, drzwi, rozmowa, klikanie osób i skrzyń obok, kursor poza oknem gry, pierwszeństwo klawiatury.
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Mapa świata (2.16.0)
@@ -235,6 +251,44 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Schowki leżą tylko na kaflach, które już wcześniej blokowały drogę, więc stare zapisy działają bez zmian. Znalezione zapisują się jako flagi `skarb_<id>`.
 - **Nowy schowek** = jedna linijka w `src/dane/schowki.js` (mapa, współrzędne, przedmiot, ile). Walidator map sprawdza, czy da się przed nim stanąć. Zasady: `src/logika/schowki.js`.
 - `tests/e2e-schowki.mjs` – szafa, drzewo, kamień i skała w przeglądarce, zapis w chmurze, osobne skarby braci.
+
+## Lina awaryjna i przedmioty trzymane
+
+- **LINA AWARYJNA** (300 KD, w sklepach od zbudowania tratwy): START → PLECAK → LINA wyprowadza prosto na dwór z jaskini, laboratorium, latarni, kaldery, legowiska… Działa raz. Gdzie nie ma z czego uciekać (zwykłe drogi, domy, Liga), gra odmawia i lina się nie zużywa. W walce liny użyć się nie da.
+- **Przedmioty trzymane:** jeden Kulfon trzyma jeden przedmiot. START → KULFONY → wybierz Kulfona → PRZEDMIOT (albo START → PLECAK → przedmiot). Przedmiot się nie zużywa, można go zabrać lub zamienić, idzie z Kulfonem do SKRZYNKI i na wymianę.
+
+| Przedmiot | Co daje | Skąd |
+|---|---|---|
+| CZERWONA OPASKA | ATAK +15% | sklep po ODZNACE KŁOSA, 1500 KD |
+| DREWNIANA TARCZA | OBRONA +15% | wujek Jacek (raz), sklep po ODZNACE KAMIENIA, 1500 KD |
+| SZYBKIE TRAMPKI | SZYBKOŚĆ +20% | sklep po ODZNACE FALI, 1500 KD |
+| TERMOS Z ZUPĄ | co turę walki leczy 1/16 PŻ | babcia Danusia (raz, po zbudowaniu tratwy), sklep po ODZNACE WIATRU, 2500 KD |
+| MĄDRA KSIĄŻKA | +50% PD | profesor za 10 złapanych gatunków (raz), sklep po ODZNACE METROPOLII, 4000 KD |
+| CZTEROLISTNA KONICZYNA | raz na walkę ratuje przed zemdleniem (1 PŻ) | profesor za 30 złapanych gatunków |
+
+- Bonusy do statystyk liczy `przelicz()` w `src/logika/kulfon.js`, więc działają tak samo w walce 1 na 1, 2 na 2, w pojedynku i na karcie Kulfona.
+- **Nowy przedmiot** = wpis w `src/dane/przedmioty-trzymane.js`. **Nowa mapa, z której ma wyprowadzać lina** = pole `lina: true` (wnętrze z drzwiami) albo `lina: { mapa, x, y, kier }`; dobre pole wyjścia sprawdza walidator map.
+- Pliki: `src/logika/trzymane.js`, `src/logika/lina.js`. Test: `node tests/e2e-przedmioty.mjs`.
+
+## Miejsca z nagrodami
+
+Sześć bocznych miejsc, do których można zajrzeć po drodze. Nie są potrzebne do ukończenia gry. W każdym są walki (PD), Kulfony do złapania, a na końcu **ZŁOTA SKRZYNIA**, którą każdy gracz otwiera raz.
+
+| Miejsce | Skąd się wchodzi | Kulfony od poziomu | Na czym polega | Skarb |
+| --- | --- | --- | --- | --- |
+| ŚWIETLISTA GROTA | DROGA DO RADZYNIOWA, północ | 5 | jaskinia, strażnik KRYSZTAŁEK | 500 KD, 5 KULFOKUL, LINA |
+| WIEŻA WICHRÓW | KAMIENNY WĄWÓZ, północ | 15 | trzy piętra, na każdym trener | 1200 KD, 5 KULFOKUL, TRAMPKI |
+| WYSPA SKARBÓW | REJS NA WYSPĘ MGIEŁ, w połowie na północ | 22 | trzy wskazówki, sześć kopców | 2000 KD, 10 KULFOKUL |
+| DOM LUSTER | PARK w Hrubieszawie | 30 | labirynt luster i SOBOWTÓR | 2500 KD, 5 SUPERKUL |
+| OGNISTA JASKINIA | DYMNE PUSTKOWIA | 35 | dwa poziomy między lawą | 3000 KD, 5 SUPERKUL, TERMOS |
+| KRYSZTAŁOWA GROTA | ORLE SZCZYTY | 45 | zagadka lodowa | 4000 KD, ZŁOTA KULA, KONICZYNA |
+
+- **Mapy i nagrody:** `src/dane/mapy-miejsca.js`. Skrzynia z kilkoma rzeczami naraz to pole `nagroda: { kd, przedmioty: { kula: 5 } }`; `zlota: true` zmienia tylko wygląd.
+- **Co się dzieje:** `src/logika/fabula-miejsca.js`. **Strażnik** (`straznik: true`) to dziki Kulfon na mapie. Znika na zawsze dopiero pokonany albo złapany; po ucieczce i po przegranej dalej pilnuje.
+- **SOBOWTÓR** to kopia trzech najsilniejszych Kulfonów gracza, o poziom słabsza, więc walka zawsze jest wyrównana. Przegrana nic nie kosztuje, a rewanż jest raz dziennie.
+- **Lustra** to pary pól w `lustra: [['6,9', '4,7'], …]`. Oba lustra z pary mają ten sam kolor.
+- START → CO DALEJ? podpowiada skarb, jeśli gracz był już obok, a jego Kulfony są dość silne.
+- Testy: zasady w `tests/logika.test.mjs`, przejście wszystkich miejsc w przeglądarce: `node tests/e2e-miejsca.mjs`.
 
 ## Ścieżki i przejścia
 - **Ścieżki** mają ciemny brzeg i kamyki, więc widać je także na piasku, śniegu i popiele; w mieście to asfalt z białymi kreskami. Na każdej mapie droga łączy wszystkie wyjścia i drzwi domów (pilnuje tego test logiki). Przez wysoką trawę w poprzek drogi prowadzi wydeptany pas – dzikie Kulfony dalej tam siedzą.
@@ -263,9 +317,41 @@ Scena fabularna na DYMNYCH PUSTKOWIACH (pierwsza droga po laboratorium w Hrubies
 - **Walka mamy to scenariusz, nie prawdziwa walka:** nic nie jest losowane, mama zawsze wygrywa ZABAWĄ, a drużyna gracza nic nie traci (na koniec mama ją leczy).
 - **DOLINA TYRANOKULFOSA:** ścieżka na wschód od DROGI ZWYCIĘZCÓW. Legenda na poziomie 60, każda statystyka bazowa wyższa niż u wszystkich innych Kulfonów (pilnuje tego test). Słaby na LÓD, WRÓŻKI i SMOKI. Po nieudanej walce wraca po wizycie w KULFOCENTRUM.
 - **LOGOKULFON** należy do mamy (pole `mamy: true`): nie da się go złapać i nie liczy się do KULFODEKSU.
-- **Wielkie modele** składają się z różnych plasterków (`PLASTERKI` w `src/dane/szablony.js`), dlatego TYRANOKULFOS ma wystający pysk, łapki i ogon.
+- **Wygląd** obu olbrzymów to modele `tyran` i `malpa` w `src/grafika/modele-inne.js` (patrz „Gładkie Kulfony 3D”).
 
 Pliki: `src/logika/fabula-tyranokulfos.js` (scena i walka mamy), `src/dane/mapy-tyran.js` (dolina), nowe ataki na końcu `src/grafika/ataki.js`. Test: `node tests/e2e-tyranokulfos.mjs`.
+
+## Babcia Jola i NERO (2.23.0)
+
+Scena na początku DROGI ZWYCIĘZCÓW (trzy kroki za wejściem z Gniazdowa, nie da się jej ominąć). Raz w grze dla każdego gracza.
+
+- **Przebieg:** babcia Jola spaceruje z NERO i prosi o pomoc w sprzątaniu, rozmowę przerywa LABRAPIESEŁ. Na arenie najpierw stoi NERO i używa ruchu STRACH I PANIKA, potem do tej samej walki wchodzi drużyna gracza.
+- **NERO to pies, nie Kulfon** (pole `pies: true`): nie da się go złapać i nie ma go w KULFODEKSIE. Jest w tabeli gatunków tylko dlatego, że staje na arenie.
+- **LABRAPIESEŁ** (poziom 52) to zwykły nowy Kulfon: można go złapać w tej walce albo później w trawie na DRODZE ZWYCIĘZCÓW. Z walki o NERO nie można uciec. Po przegranej babcia czeka dalej.
+- **Nagroda:** 5000 KD i **STAROŻYTNA KULFOKULA**. Łapie każdego dzikiego Kulfona na 100%, nie da się jej kupić ani dostać w prezencie, w plecaku może być najwyżej jedna (pole `jedyna: true`), a gra pyta przed rzutem.
+
+Pliki: `src/logika/fabula-jola.js` (scena), opcje `wstep` i `bezUcieczki` w `src/logika/walka.js`. Test: `node tests/e2e-jola.mjs`.
+
+## Gładki świat, słońce i pogoda
+Świat nie składa się już z kostek. Każde drzewo, dom i postać to **siatka trójkątów** o zaokrąglonych krawędziach. Gładkość bierze się głównie z **cieniowania**: każdy róg trójkąta pamięta, w którą stronę „patrzy” powierzchnia (to tzw. *normalna*), a karta graficzna płynnie miesza światło między rogami. Dlatego kula z 180 trójkątów wygląda na okrągłą.
+
+- **Ziemia i woda** (`teren.js`): mapa pól (trawa, ścieżka, woda…) zamienia się w malutki, rozmyty obrazek. Program na karcie graficznej (*shader*) miesza według niego kolory, stąd miękkie brzegi ścieżek i plaż. Zasady chodzenia się nie zmieniły, dalej liczą się pola.
+- **Pory dnia** (`src/logika/pogoda.js`): doba w grze trwa 24 minuty, w tym 15 minut dnia i 3 minuty nocy.
+- **Pogoda**: słońce, wiatr z liśćmi, chmury, deszcz (kałuże, kręgi na wodzie, potem tęcza), burza, mgła, śnieg, zamieć, a na wulkanie popiół. Zmienia się co 4 minuty. Od grudnia do lutego zamiast deszczu pada śnieg. Pogoda to tylko wygląd, nie wpływa na walki.
+- **Online obaj bracia widzą to samo**, choć gra niczego o pogodzie nie wysyła. Wynika ona z zegara: ta sama chwila daje ten sam wynik.
+- **Wyłącznik**: START → OPCJE → POGODA I PORY DNIA. Wyłączone = zawsze słoneczny dzień.
+- **Stała pogoda na mapie**: pole `pogoda` w danych mapy, np. `pogoda: 'mgla'`. Rodzaje są w `OPISY` w `src/logika/pogoda.js`.
+- **Niska jakość** rysuje mniej trójkątów i nie liczy cieni. Zadziała w pełni po wejściu na następną mapę.
+
+| Plik | Co robi |
+|---|---|
+| `src/grafika/ksztalty.js` | zaokrąglony klocek, kula, walec, źdźbło; `POKRETLA` = wspólne ustawienia (wiatr, śnieg, mokro) dla całego świata |
+| `src/grafika/teren.js` | ziemia, woda, lawa, kałuże |
+| `src/grafika/swiat3d.js` | co stoi na polu mapy: drzewa, domy, wnętrza |
+| `src/grafika/ludzie3d.js` | ludzie; nowa postać dostaje dodatki (czapka, okulary, broda…) w `CECHY` |
+| `src/logika/pogoda.js`, `src/grafika/pogoda.js` | kiedy jaka pogoda i jak ją narysować |
+
+Test: `node tests/e2e-pogoda.mjs`. W konsoli przeglądarki (F12) można obejrzeć dowolną pogodę: `KULFONY2.scena3d.pogoda.wymus({ rodzaj: 'burza', godzina: 20 })`, a `wymus(null)` wraca do normalnej.
 
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:

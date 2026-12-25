@@ -93,9 +93,12 @@ Object.assign(GATUNKI, NOWE_GATUNKI);
 for (const [id, e] of Object.entries(NOWE_EWOLUCJE)) GATUNKI[id].ewo = e;
 for (const [id, l] of Object.entries(NOWE_NAUKI)) GATUNKI[id].ucz = [...GATUNKI[id].ucz, ...l];
 Object.assign(PRZEDMIOTY, NOWE_PRZEDMIOTY);
+import { LINA_I_TRZYMANE } from './przedmioty-trzymane.js';
+Object.assign(PRZEDMIOTY, LINA_I_TRZYMANE);
 // ---------------------------------------------------------------- nowe Kulfony (2.12)
 import { NOWE_GATUNKI_212, OZDOBY } from './kulfony-nowe.js';
 import { TPL, ozdob } from './szablony.js';
+import { WIELKOSCI } from './wielkosci.js';
 Object.assign(GATUNKI, NOWE_GATUNKI_212);
 
 // Która to forma (1 = podstawowa, 2 = po pierwszej ewolucji, 3 = po drugiej)?
@@ -109,7 +112,7 @@ export const SKALA_FORMY = { 1: 1, 2: 1.2, 3: 1.4 };
 for (const [id, g] of Object.entries(GATUNKI)) {
   let forma = 1, p = id; while (poprzednik[p]) { forma++; p = poprzednik[p]; }
   g.forma = forma;
-  g.skala = g.wielkosc || (g.lap <= 3 ? 1.45 : SKALA_FORMY[forma]);   // legendy (łatwość złapania 3) też są wielkie, a TYRANOKULFOS jeszcze większy
+  g.skala = WIELKOSCI[id] || (g.lap <= 3 ? 1.45 : SKALA_FORMY[forma]);   // własna wielkość każdego gatunku (wielkosci.js), a bez wpisu – według formy
   if (forma > 1) {
     const rodzaj = OZDOBY[id] || OZDOBA_TYPU[g.typ] || 'grzywa', klucz = g.szablon + '~' + rodzaj + forma + (jasnyAkcent(g.paleta[2]) ? 'b' : 'c');
     // kolor ozdoby: akcent palety, chyba że jest prawie biały (wtedy drugi kolor – biel ginie na niebie)
@@ -123,8 +126,8 @@ export function liniaEwolucji(id) {
   const l = [p]; while (GATUNKI[l[l.length - 1]].ewo) l.push(GATUNKI[l[l.length - 1]].ewo[1]);
   return l;
 }
-// Kulfony, które da się złapać (bez duchów, np. PYŚKA, i bez LOGOKULFONA mamy) – tylko one są w KULFODEKSIE i na liście prezentów taty.
-export const ZLAPALNE = Object.keys(GATUNKI).filter(id => !GATUNKI[id].duch && !GATUNKI[id].mamy);
+// Kulfony, które da się złapać (bez duchów, np. PYŚKA, bez LOGOKULFONA mamy i bez NERA, który jest zwykłym psem) – tylko one są w KULFODEKSIE i na liście prezentów taty.
+export const ZLAPALNE = Object.keys(GATUNKI).filter(id => !GATUNKI[id].duch && !GATUNKI[id].mamy && !GATUNKI[id].pies);
 DEKS.splice(0, DEKS.length, ...[...ZLAPALNE].sort((a, b) => GATUNKI[a].nr - GATUNKI[b].nr));
 // Ruch POPISOWY = najmocniejszy w swoim typie (np. OGIEŃ: RZEKA LAWY). Liczymy z danych, więc gdy kiedyś
 // dodamy mocniejszy ruch, to on przejmie wielką animację (src/grafika/popisowe.js) bez zmian w grafice.

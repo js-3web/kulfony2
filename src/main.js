@@ -12,20 +12,24 @@ import { walka2, menuWalki2, celeDla, automat, migawka, migawkaSlotow, graczKomp
 import { pojedynek, menuPojedynku, kopiaDruzyny } from './logika/pojedynek.js';
 import { RUCHY, czyPopisowy } from './dane/kulfony.js';
 import { nowyStan, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from './logika/stan.js';
-import { nawiedzona, ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne } from './logika/swiat.js';
+import { nawiedzona, ukryteNpc, KIER, kafel, moznaWejsc, przejscie, npcWidoczny, coPrzedGraczem, trenerWidzi, losujSpotkanie, drugiDziki, prowadzacy, slizgaSie, kulfonZaGraczem, towarzyszDostepny, najblizszeWolne, drugieLustro } from './logika/swiat.js';
 import { rozmowa, walkaZTrenerem, otworzSkrzynie, tabliczka, wyleczDruzyne, SKRYPTY } from './logika/fabula.js';
 import { kamilekWybiega } from './logika/fabula-upiorne.js';
 import { tyranWychodzi } from './logika/fabula-tyranokulfos.js';
+import { jolaSpaceruje } from './logika/fabula-jola.js';
 import { umiejetnosc, uzyjUmiejetnosci, wiatrPorwie, nosiPeleryne } from './logika/fabula-miluch.js';
 import { ustawLosowanie, wylecz, stworzKulfona } from './logika/kulfon.js';
 import { Online, przyjmijPrezent } from './online.js';
 import { nagrodaObowiazku, nagrodaTygodnia, prezentRodziny, stanObowiazku, dzienTygodnia, walkaTaty, poziomGracza, TRUDNOSCI, opisZapisu } from './logika/rodzina.js';
 import { ustawWydarzenia, aktywne } from './logika/wydarzenia.js';
-import { coDalej, biezacyKrok } from './logika/podpowiedzi.js';
+import { coDalej, skarbPoDrodze, biezacyKrok } from './logika/podpowiedzi.js';
 import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
 import { ZMIANY } from './dane/zmiany.js';
 import { noweZmiany } from './logika/zmiany.js';
 import { przeszukaj } from './logika/schowki.js';
+import { kierunekMyszy, kierunekKliku } from './logika/myszka.js';
+import { uzyjLiny } from './logika/lina.js';
+import { trzyma } from './logika/trzymane.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { arenaDla, sprawdzArene } from './logika/areny.js';
@@ -64,6 +68,7 @@ addEventListener('unhandledrejection', e => zglosBlad(e.reason));
 
 // ---------------------------------------------------------------- scena
 const scena = stworzScene($('ekran'), { onJakosc: (j, auto) => { pokazFps(); if (auto) dymekSystemowy('Gra działała wolno – jakość grafiki: ' + JAKOSCI[j].opis + '. Zmienisz w START → OPCJE.'); } });
+let pogodaWlaczona = mag.getItem('kulfony2_pogoda') !== '0'; scena.pogoda.ustaw({ wlaczona: pogodaWlaczona, naGrzmot: () => { if (scena.tryb !== 'walka') setTimeout(() => Dzwiek.efekt('grzmot'), 700); } });   // grzmot słychać chwilę po błysku, jak w naturze
 try { const j = mag.getItem('kulfony2_jakosc'); if (JAKOSCI[j]) scena.ustawJakosc(j, true); } catch (e) {}
 let fpsWidoczny = mag.getItem('kulfony2_fps') !== '0';
 
@@ -189,6 +194,8 @@ const port = {
     return new Promise(res => { const [x, y, wys] = punkty[0]; R.aktorzy[id] = { fx: x, fy: y, wys, kier: punkty[2][0] < x ? 'left' : 'right', idzie: true, trasa: [punkty[2]], res, lec: { punkty, czas, t: 0 } }; });
   },
   obroc(id, kier) { if (R.aktorzy[id]) R.aktorzy[id].kier = kier; },
+  // Jedna postać niesie drugą (babcia Jola i NERO): niesiona sama trzyma się niosącej, dopóki obie są na mapie
+  naRece(id, kto) { if (R.aktorzy[id]) Object.assign(R.aktorzy[id], { niesie: kto, idzie: false }); },
   zabierz(id) { delete R.aktorzy[id]; scena.usunPostac('aktor:' + id); },
   ryk(id) { Dzwiek.efekt('ryk'); return scena.polecenie('ryk', { id: 'aktor:' + id }); },
   kamera: o => scena.skupKamere(o),
@@ -238,8 +245,10 @@ const port = {
     if (wynik === 'wygrana' && opt.flagi) for (const f of opt.flagi) G.flagi[f] = 1;
     return wynik;
   },
+  przenies: (mapa, x, y) => { Dzwiek.efekt('drzwi'); return przenies(mapa, x, y); },   // np. lustra w DOMU LUSTER
   wyglad() { Online.zmienionoWyglad(); },   // np. MILUCH na ramionach – inni gracze też go widzą
   async leczenie() { Dzwiek.graj('leczenie'); $('blysk').classList.add('leczenie'); await new Promise(r => setTimeout(r, 1500)); $('blysk').classList.remove('leczenie'); Dzwiek.graj(muzykaMapy()); },
+  przenies: (mapa, x, y, kier) => przenies(mapa, x, y, kier),
   sklep: Okna.sklep,
   skrzynka: Okna.skrzynka,
   zapisz: () => zapiszGre(true),
@@ -299,11 +308,17 @@ function przesunAktorow(dt) {
     if (!przesun(a, x, y, dt * (a.szybkosc || 1.6))) continue;
     a.trasa.shift(); if (!a.trasa.length) { a.idzie = false; a.res(); }
   }
+  for (const a of Object.values(R.aktorzy || {})) {   // niesiony na rękach: zawsze tuż przed niosącym, w połowie jego wysokości
+    const k = a.niesie && R.aktorzy[a.niesie]; if (!k) continue;
+    const [dx, dy] = KIER[k.kier]; a.fx = k.fx + dx * 0.3; a.fy = k.fy + dy * 0.3 + 0.02; a.wys = 0.3; a.kier = k.kier;
+  }
 }
 
 function poKroku() {
   if (Online.bog || zajety) return;   // tata w trybie boga: bez walk
   if (wiatrPorwie(G)) return skrypt(() => SKRYPTY.wiatrMilucha(G, port));   // 2.14: wiatr porywa MILUCHA Franka
+  const lustro = drugieLustro(G.mapa, G.x, G.y);
+  if (lustro) return skrypt(() => SKRYPTY.lustro(G, port, lustro));   // DOM LUSTER
   const t = trenerWidzi(G);
   if (t) {
     const n = t.npc;
@@ -316,6 +331,7 @@ function poKroku() {
   }
   if (kamilekWybiega(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); await SKRYPTY.kamilek(G, port); });   // 2.20
   if (tyranWychodzi(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.tyranoScena(G, port, wyleczDruzyne); } finally { port.kamera(null); port.zabierz('tyran'); port.zabierz('mama'); } });   // 2.22
+  if (jolaSpaceruje(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.babciaJola(G, port); } finally { port.kamera(null); for (const id of ['jola', 'nero', 'labra']) port.zabierz(id); } });   // 2.23
   const dziki = losujSpotkanie(G);
   if (dziki) skrypt(() => port.walka({ dziki, trawa: true }));
 }
@@ -329,10 +345,12 @@ function interakcja() {
   if (co.typ === 'tabliczka') return skrypt(() => tabliczka(G, co.tekst, port));
   if (co.typ === 'schowek') return skrypt(() => przeszukaj(G, co.schowek, co.kafel, port));
   if (co.kafel === 'v') return skrypt(() => SKRYPTY.dzwignia(G, port, co.x, co.y));
+  if (co.kafel === 'x') return skrypt(() => SKRYPTY.kopiec(G, port, co.x, co.y));
   if (co.kafel === 'j') return skrypt(() => SKRYPTY.pochodnia(G, port, co.x, co.y));
   const opisy = { C: 'Pęknięta skała. Gdyby tak mieć KILOF…', Y: 'Zboże jest wyższe od ciebie! Bez ODZNAKI KŁOSA nie przejdziesz.', Z: G.mapa === 'lab1' ? 'Laserowa bariera! Brzęczy groźnie. Może te przyciski pod ścianami coś zmienią?' : 'Zawał! Gruz zasypał korytarz. Może te dźwignie coś pomogą?',
     i: 'Gładki jak szkło LÓD. Kto na niego wejdzie, ten jedzie, aż się w coś nie stuknie!',
     L: 'LAWA! Bulgocze i syczy. Lepiej nie podchodzić bliżej.',
+    Q: 'Kryształ świeci od środka i cichutko dzwoni.', U: 'Schody prowadzą w górę.',
     o: 'Szklana kapsuła. W środku śpi sklonowany Kulfon… Brrr.', R: 'Lita skała.', b: 'Czerwona boja.', '~': 'Woda jest czyściutka. Coś w niej pluska...', r: 'Półka pełna książek o Kulfonach.', s: 'Szafa. Same ubrania.', l: 'Łóżko. Ale jeszcze nie pora spać!',
     q: G.mapa === 'dom_babci' ? 'Garnek pełen pierogów. Pachnie jagodami!' : 'Kuchenka. Ktoś tu gotował zupę.', w: 'Stół z narzędziami. Młotki, śrubki, gwoździe…', h: 'Maszyna lecząca. Tylko pielęgniarka umie ją obsługiwać.',
     B: 'Ściana domu. Drzwi są obok.', F: 'Płot.', K: 'Wielki kamień. Nic pod nim nie ma.', P: 'Kwiat w doniczce. Pod doniczką nic nie ma.', g: 'Grządki babci. Rośnie marchewka i koperek.' };
@@ -355,7 +373,8 @@ function aktualizujGre(dt) {
   if (Online.tryb === 'podglad' && Online.sledzony) sledzKamera();
   if (zajety || Okna.otwarte() || R.idzie) return;
   if (zadania.length) return skrypt(async () => { while (zadania.length) await zadania.shift()(); });
-  const kier = Sterowanie.kierunek();
+  if (klikObok()) return interakcja();
+  const kier = Sterowanie.kierunek() || zMyszki();
   if (Sterowanie.wez('start')) return skrypt(menuStart);
   if (Sterowanie.wez('leczenie') && umiejetnosc(G)) return skrypt(() => uzyjUmiejetnosci(G, port));   // L – MILUCH / CHRUMAS
   if (Sterowanie.wez('emo')) { if (Online.aktywny) Online.emotka('♥'); }
@@ -374,6 +393,22 @@ function aktualizujGre(dt) {
   if (Sterowanie.wez('a')) { Sterowanie.wyczysc(); return interakcja(); }
   Sterowanie.wez('b');
   if (kier) sprobujIsc(kier);
+}
+
+// Trzymany przycisk myszy → kierunek kroku. Klawiatura i pad mają pierwszeństwo.
+let kierMyszy = null;
+function zMyszki() {
+  const m = Sterowanie.mysz, p = m && scena.podKursorem(m.x, m.y);
+  return kierMyszy = p ? kierunekMyszy(G, p.dx, p.dy, kierMyszy) : null;
+}
+
+// Kliknięcie osoby albo skrzyni tuż obok = odwróć się do niej i zrób to, co SPACJA.
+function klikObok() {
+  const m = Sterowanie.wezKlik(), p = m && scena.podKursorem(m.x, m.y);
+  const kier = p && kierunekKliku(G, p.dx, p.dy, (x, y) => Online.aktywny && !!Online.ktoNa(G.mapa, x, y));
+  if (!kier) return false;
+  G.kier = kier; Sterowanie.mysz = null;   // po rozmowie postać nie rusza sama, nawet gdy przycisk jest dalej wciśnięty
+  return true;
 }
 
 // regaty: zegar w dymku, meta = pole przy boi (albo na boi)
@@ -396,7 +431,7 @@ function stanDoRysowania() {
   const podglad = Online.tryb === 'podglad';
   const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: nosiPeleryne(G) } };
   if (R.kulfon && !podglad && !MAPY[G.mapa].morze) s.kulfon = { fx: R.kulfon.fx, fy: R.kulfon.fy, kier: R.kulfon.kier, idzie: R.kulfon.idzie, widoczny: !(R.kulfon.x === G.x && R.kulfon.y === G.y && !R.idzie) };
-  for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y + (n.dy || 0), kier: n.kierTeraz || n.kier, widoczny: npcWidoczny(n, G) };
+  for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y + (n.dy || 0), kier: n.kierTeraz || n.kier, ...(n.skrypt === 'sobowtor' ? { paleta: paletaGracza() } : {}), widoczny: npcWidoczny(n, G) };
   for (const [id, a] of Object.entries(R.aktorzy || {})) s['aktor:' + id] = a;
   return s;
 }
@@ -424,6 +459,7 @@ async function pomoc() {
   const u = umiejetnosc(G);
   await Okna.plansza(`<h1>POMOC – STEROWANIE</h1><ul class="pomoc">
     <li><b>STRZAŁKI</b> albo <b>W A S D</b> – chodzenie</li>
+    <li><b>MYSZKA</b> – trzymaj lewy przycisk, a postać idzie za kursorem; kliknij osobę lub skrzynię obok, żeby zagadać lub otworzyć; kółko – przybliżenie</li>
     <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A); przed szafą, kamieniem albo dziwnym drzewem – szukanie</li>
     <li><b>X</b>, <b>ESC</b> albo <b>BACKSPACE</b> – wstecz (przycisk B)</li>
     <li><b>ENTER</b> – menu START</li>
@@ -445,7 +481,9 @@ async function menuStart() {
     if (co === 'KULFONY') { await Okna.druzyna(G, 'pole'); const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); }
     if (co === 'PLECAK') {
       const r = await Okna.plecak(G, false);
-      if (r && PRZEDMIOTY[r.id].ozywia) {
+      if (r && PRZEDMIOTY[r.id].ucieczka) { if (await uzyjLiny(G, port)) return; }
+      else if (r && PRZEDMIOTY[r.id].trzymany) await Okna.dajITekst(G, G.druzyna[r.cel], r.id);
+      else if (r && PRZEDMIOTY[r.id].ozywia) {
         const m = G.druzyna[r.cel];
         if (m.pz > 0) await Okna.mow('OŻYWIACZ działa tylko na zemdlonego Kulfona.');
         else { G.plecak[r.id]--; m.pz = Math.max(1, Math.floor(m.maxpz * PRZEDMIOTY[r.id].ozywia)); Dzwiek.efekt('wyzej'); await Okna.mow(m.nazwa + ' budzi się!'); }
@@ -464,7 +502,7 @@ async function menuStart() {
       ? `<li class="ma">★ ${o.nazwa} <small>${o.lider}, ${o.miasto}</small></li>` : `<li>☆ ??? <small>${o.miasto}</small></li>`).join('')}</ul><p class="mrug">naciśnij A</p>`);
     if (co === 'GRACZE') await listaGraczy();
     if (co === 'OBOWIĄZKI') await ekranObowiazkow();
-    if (co === 'CO DALEJ?') await Okna.mow(coDalej(G));
+    if (co === 'CO DALEJ?') { await Okna.mow(coDalej(G)); const skarb = skarbPoDrodze(G); if (skarb) await Okna.mow(skarb); }
     if (co === 'SALA SŁAWY') await salaSlawy();
     if (co === 'POMOC') await pomoc();
     if (co === 'CZAT') await ekranCzatu();
@@ -474,13 +512,15 @@ async function menuStart() {
   }
 }
 
+const POGODA_OPIS = () => 'POGODA I PORY DNIA: ' + (pogodaWlaczona ? 'WŁ.' : 'WYŁ.');
 async function opcje_() {
   for (;;) {
     const kol = ['wysoka', 'srednia', 'niska'];
-    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, 'CO NOWEGO?', ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
-    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Lista zmian z ostatnich aktualizacji gry.', !konto ? '' : 'Wyloguj z gry online na tym komputerze.', ''][i] || '' });
+    const o = ['JAKOŚĆ GRAFIKI: ' + JAKOSCI[scena.jakosc].opis, 'DŹWIĘK: ' + (Dzwiek.wyciszony ? 'WYŁ.' : 'WŁ.'), 'LICZNIK FPS: ' + (fpsWidoczny ? 'WŁ.' : 'WYŁ.'), 'POBIERZ KOPIĘ ZAPISU', 'WYJDŹ DO EKRANU TYTUŁOWEGO', 'STRÓJ: ' + STROJE[G.stroj].nazwa, 'CO NOWEGO?', POGODA_OPIS(), ...(konto ? ['WYLOGUJ'] : []), 'WRÓĆ'];
+    const c = await Okna.wybierz(o, { tytul: 'OPCJE', klasa: 'szerokie', zapamietaj: 'opcje', info: i => ['Niższa jakość = płynniejsza gra na słabszym komputerze.', 'Skrót: klawisz M.', 'Skrót: klawisz F. Pokazuje klatki na sekundę (płynność).', 'Plik z zapisem – na wszelki wypadek.', 'Gra zapisze się przed wyjściem.', 'Kolor koszulki i czapki – żeby brat cię rozpoznał.', 'Lista zmian z ostatnich aktualizacji gry.', 'Deszcz, śnieg, zachód słońca i noc. Wyłączone = zawsze słoneczny dzień.', !konto ? '' : 'Wyloguj z gry online na tym komputerze.', ''][i] || '' });
     if (c < 0 || o[c] === 'WRÓĆ') return;
     if (c === 5) { G.stroj = (G.stroj + 1) % STROJE.length; zapiszGre(true); Online.zmienionoWyglad(); continue; }
+    if (o[c] === POGODA_OPIS()) { pogodaWlaczona = !pogodaWlaczona; mag.setItem('kulfony2_pogoda', pogodaWlaczona ? '1' : '0'); scena.pogoda.ustaw({ wlaczona: pogodaWlaczona }); continue; }
     if (o[c] === 'CO NOWEGO?') { await Okna.coNowego(ZMIANY.slice(0, 3)); continue; }
     if (o[c] === 'WYLOGUJ') { zapiszGre(true); await new Promise(r => setTimeout(r, 1700)); await konto.wyloguj(); location.reload(); return; }
     if (c === 0) { const j = kol[(kol.indexOf(scena.jakosc) + 1) % 3]; scena.ustawJakosc(j, true); mag.setItem('kulfony2_jakosc', j); pokazFps(); }
@@ -889,7 +929,7 @@ async function odbierzPrezent(p, od) {
 async function intro() {
   await Okna.mow('Wielka burza przeszła nad krainą. Rano wszystko lśniło od deszczu…');
   await Okna.mow('…a w KULFONOWIE zaczynała się nowa przygoda.');
-  await Okna.mow('Sterowanie: STRZAŁKI – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
+  await Okna.mow('Sterowanie: STRZAŁKI albo trzymana MYSZKA – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
 }
 
 function podajImie() {
@@ -922,7 +962,7 @@ function petla(teraz) {
       scena.ustawPostacie(stanDoRysowania()); if (Online.aktywny) scena.ustawInnych(Online.doRysowania(G));
     }
     else scena.ustawPostacie({ gracz: { fx: 9, fy: 9, kier: 'down', widoczny: false } });
-    scena.klatka(dt);
+    scena.klatka(dt, true); Dzwiek.deszcz(tryb === 'gra' && scena.tryb !== 'walka' ? scena.pogoda.stan().deszcz : 0);
     if ((licznikFps += dt) > 1) { licznikFps = 0; pokazFps(); pasekOnline(); }
   } catch (e) { zglosBlad(e); }
   requestAnimationFrame(petla);
@@ -939,8 +979,8 @@ async function zaprosDoDruzyny(o) {
 }
 
 // Wymiana Kulfonów: ja proponuję swojego, brat wybiera, którego da w zamian.
-const opisK = m => m.nazwa + ' Lv ' + m.lvl;
-const tenSam = (a, b) => a && b && a.id === b.id && a.lvl === b.lvl && a.pd === b.pd;
+const opisK = m => m.nazwa + ' Lv ' + m.lvl + (trzyma(m) ? ' (trzyma: ' + trzyma(m).nazwa + ')' : '');   // przedmiot idzie na wymianę razem z Kulfonem
+const tenSam = (a, b) => a && b && a.id === b.id && a.lvl === b.lvl && a.pd === b.pd && (a.przedmiot || '') === (b.przedmiot || '');   // przedmiot też – inaczej dałoby się go podwoić, zabierając go w trakcie wymiany
 async function wymiana(o) {
   if (G.druzyna.length < 2) return Okna.mow('Musisz mieć co najmniej 2 Kulfony, żeby jednego wymienić.');
   const i = await Okna.druzyna(G, 'cel', 'Którego Kulfona dajesz?');
@@ -1193,7 +1233,7 @@ function pasekOnline() {
 }
 
 // ---------------------------------------------------------------- start
-Sterowanie.podlacz();
+Sterowanie.podlacz(); Sterowanie.podlaczMysz($('ekran'));
 $('ekran').addEventListener('wheel', e => { e.preventDefault(); scena.przybliz(e.deltaY); }, { passive: false });
 $('wersja').textContent = 'wersja ' + WERSJA;
 requestAnimationFrame(petla);
