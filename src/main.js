@@ -26,7 +26,7 @@ import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
 import { ZMIANY } from './dane/zmiany.js';
 import { noweZmiany } from './logika/zmiany.js';
 import { przeszukaj } from './logika/schowki.js';
-import { kierunekMyszy } from './logika/myszka.js';
+import { kierunekMyszy, kierunekKliku } from './logika/myszka.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { arenaDla, sprawdzArene } from './logika/areny.js';
@@ -356,6 +356,7 @@ function aktualizujGre(dt) {
   if (Online.tryb === 'podglad' && Online.sledzony) sledzKamera();
   if (zajety || Okna.otwarte() || R.idzie) return;
   if (zadania.length) return skrypt(async () => { while (zadania.length) await zadania.shift()(); });
+  if (klikObok()) return interakcja();
   const kier = Sterowanie.kierunek() || zMyszki();
   if (Sterowanie.wez('start')) return skrypt(menuStart);
   if (Sterowanie.wez('leczenie') && umiejetnosc(G)) return skrypt(() => uzyjUmiejetnosci(G, port));   // L – MILUCH / CHRUMAS
@@ -382,6 +383,15 @@ let kierMyszy = null;
 function zMyszki() {
   const m = Sterowanie.mysz, p = m && scena.podKursorem(m.x, m.y);
   return kierMyszy = p ? kierunekMyszy(G, p.dx, p.dy, kierMyszy) : null;
+}
+
+// Kliknięcie osoby albo skrzyni tuż obok = odwróć się do niej i zrób to, co SPACJA.
+function klikObok() {
+  const m = Sterowanie.wezKlik(), p = m && scena.podKursorem(m.x, m.y);
+  const kier = p && kierunekKliku(G, p.dx, p.dy, (x, y) => Online.aktywny && !!Online.ktoNa(G.mapa, x, y));
+  if (!kier) return false;
+  G.kier = kier; Sterowanie.mysz = null;   // po rozmowie postać nie rusza sama, nawet gdy przycisk jest dalej wciśnięty
+  return true;
 }
 
 // regaty: zegar w dymku, meta = pole przy boi (albo na boi)
@@ -432,7 +442,7 @@ async function pomoc() {
   const u = umiejetnosc(G);
   await Okna.plansza(`<h1>POMOC – STEROWANIE</h1><ul class="pomoc">
     <li><b>STRZAŁKI</b> albo <b>W A S D</b> – chodzenie</li>
-    <li><b>MYSZKA</b> – trzymaj lewy przycisk, a postać idzie za kursorem; kółko – przybliżenie</li>
+    <li><b>MYSZKA</b> – trzymaj lewy przycisk, a postać idzie za kursorem; kliknij osobę lub skrzynię obok, żeby zagadać lub otworzyć; kółko – przybliżenie</li>
     <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A); przed szafą, kamieniem albo dziwnym drzewem – szukanie</li>
     <li><b>X</b>, <b>ESC</b> albo <b>BACKSPACE</b> – wstecz (przycisk B)</li>
     <li><b>ENTER</b> – menu START</li>

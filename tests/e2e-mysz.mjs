@@ -94,6 +94,23 @@ await najedz(4, 0); await S.mouse.down(); await S.keyboard.down('ArrowLeft'); s 
 ok(!!s, 'strzałka w lewo wygrywa z myszką w prawo (' + opis(s || await K()) + ')');
 await S.keyboard.up('ArrowLeft'); await S.mouse.up();
 
+// ---- 6. kliknięcie osoby albo skrzyni obok = SPACJA ----
+const klik = async (dx, dy) => S.mouse.click(...await piksel(dx, dy));   // szybkie: wciśnij i od razu puść
+const koniecRozmowy = async () => { for (let i = 0; i < 60 && (await K()).zajety; i++) { await S.keyboard.press('Space'); await czekaj(150); } await czekaj(300); return K(); };
+await ustaw('kulfonowo', 3, 7); await klik(-1, 0); s = await czekajNa(s => s.okna, 5000);
+ok(!!s && s.kier === 'left', 'klik w tatę obok → odwraca się i rozmawia (' + opis(s || await K()) + ')');
+s = await koniecRozmowy(); ok(s.x === 3 && s.y === 7 && !s.zajety, 'po rozmowie postać stoi, rozmowa nie zaczyna się od nowa (' + opis(s) + ')');
+await najedz(-1, 0); await S.mouse.down(); await czekajNa(s => s.okna, 5000); await koniecRozmowy(); await najedz(4, 0); await czekaj(600); s = await K(); await S.mouse.up();
+ok(s.x === 3 && !s.zajety, 'przycisk trzymany przez całą rozmowę → postać nie rusza sama (' + opis(s) + ')');
+await ustaw('kulfocentrum', 5, 3); await klik(0, -2); s = await czekajNa(s => s.okna, 5000);
+ok(!!s && s.kier === 'up', 'klik w pielęgniarkę za ladą → rozmowa (' + opis(s || await K()) + ')');
+await koniecRozmowy();
+await ustaw('droga', 34, 3); const kd = () => S.evaluate(() => JSON.stringify([window.KULFONY2.G.plecak, window.KULFONY2.G.kd, window.KULFONY2.G.flagi])); const przed = await kd();
+await klik(0, -1); s = await czekajNa(s => s.okna, 5000); await koniecRozmowy();
+ok(!!s && await kd() !== przed, 'klik w skrzynię obok → otwiera ją');
+await ustaw('kulfonowo', 5, 7); await klik(-3, 0); await czekaj(500); s = await K();
+ok(!s.okna && !s.zajety && s.y === 7, 'klik w tatę z daleka → bez rozmowy (' + opis(s) + ')');
+
 ok(bledyStrony.length === 0, 'brak błędów JavaScript' + (bledyStrony.length ? ': ' + bledyStrony.slice(0, 3).join(' | ') : ''));
 await przegladarka.close(); serwer.close();
 console.log(bledy ? `\nTEST MYSZKI: ${bledy} BŁĘDÓW` : '\nTEST MYSZKI: OK');

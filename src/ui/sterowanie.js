@@ -22,9 +22,11 @@ export const Sterowanie = {
     for (const f of this.sluchacze) f(k);
   },
   pusc(k) { this.trzymane = this.trzymane.filter(x => x !== k); },
+  klik: null,            // { x, y } – świeże wciśnięcie przycisku myszy, którego gra jeszcze nie obsłużyła
   wez(k) { if (this.wcisniete.has(k)) { this.wcisniete.delete(k); return true; } return false; },
   kierunek() { return this.trzymane[this.trzymane.length - 1] || null; },
-  wyczysc() { this.wcisniete.clear(); },
+  wezKlik() { const k = this.klik; this.klik = null; return k; },
+  wyczysc() { this.wcisniete.clear(); this.klik = null; },
   podlacz() {
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT') return;
@@ -56,7 +58,7 @@ export const Sterowanie = {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
       Dzwiek.odblokuj();
       ekran.setPointerCapture(e.pointerId);   // kursor „należy” do ekranu gry, także gdy wyjedzie poza jego brzeg
-      zapisz(e);
+      zapisz(e); this.klik = this.mysz;
     });
     ekran.addEventListener('pointermove', e => { if (!this.mysz || e.pointerType !== 'mouse') return; if (e.buttons & 1) zapisz(e); else this.mysz = null; });
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ekran.addEventListener(ev, () => { this.mysz = null; });

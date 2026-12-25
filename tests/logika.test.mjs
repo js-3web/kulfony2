@@ -12,7 +12,7 @@ import { nowyStan, napraw, zapisz, wczytaj, listaZapisow, doPliku, zPliku } from
 import { trenerWidzi, losujSpotkanie, coPrzedGraczem, moznaWejsc } from '../src/logika/swiat.js';
 import { ZMIANY } from '../src/dane/zmiany.js';
 import { noweZmiany, porownajWersje } from '../src/logika/zmiany.js';
-import { kierunekZaKursorem, kierunekMyszy } from '../src/logika/myszka.js';
+import { kierunekZaKursorem, kierunekMyszy, kierunekKliku } from '../src/logika/myszka.js';
 import { SKRYPTY, rozmowa, TRENER_JACEK } from '../src/logika/fabula.js';
 
 afterEach(() => ustawLosowanie());   // po każdym teście wracamy do prawdziwego losowania
@@ -1458,4 +1458,19 @@ test('myszka na prawdziwych mapach: obchodzenie przeszkód nie wprowadza w drzwi
     for (const p of m.przejscia) if (p.x === x && p.y === y) assert.equal(kierunekMyszy(G, W[p.kier][0] * 3, W[p.kier][1] * 3, null), p.kier);
   }
   assert.equal(drzwi, 0); assert.equal(lod, 0);
+});
+
+test('myszka: kliknięcie osoby lub skrzyni tuż obok działa, z daleka i w pustkę – nie', () => {
+  const G = nowyStan('FRANEK'), w = (mapa, x, y) => Object.assign(G, { mapa, x, y, kier: 'down' });
+  w('kulfonowo', 3, 7);   // TATA stoi na 2,7
+  assert.equal(kierunekKliku(G, -1, 0), 'left');
+  assert.equal(kierunekKliku(G, -1.1, -0.5), 'left', 'klik w głowę');
+  assert.equal(kierunekKliku(G, 1, 0), null, 'puste pole'); assert.equal(kierunekKliku(G, 0, 0), null, 'klik w siebie');
+  assert.equal(G.kier, 'down', 'samo sprawdzanie nie odwraca gracza');
+  w('kulfonowo', 5, 7); assert.equal(kierunekKliku(G, -3, 0), null, 'tata za daleko');
+  assert.equal(kierunekKliku(G, 1, 0, (x, y) => x === 6 && y === 7), 'right', 'brat obok (online)');
+  w('kulfocentrum', 5, 3); assert.equal(kierunekKliku(G, 0, -2), 'up', 'pielęgniarka za ladą');
+  assert.equal(kierunekKliku(G, 0, -1), 'up', 'lada przed pielęgniarką');
+  w('droga', 34, 3); assert.equal(kierunekKliku(G, 0, -1), 'up', 'skrzynia');
+  w('droga', 5, 7); assert.equal(kierunekKliku(G, 0, 1), null, 'tabliczka: tylko SPACJA');
 });

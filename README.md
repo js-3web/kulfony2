@@ -70,7 +70,7 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - **Profesor Gałązka** liczy KULFODEKS (pod koniec mówi, kogo brakuje). Za wszystkie Kulfony (od 2.12: 113): plansza KULFODEKS UKOŃCZONY i **ZŁOTA KULA ×3** (łapie każdego Kulfona za pierwszym razem).
 - Rodzina w Kulfonowie i Radzyniowie gratuluje Czempionowi.
 
-Strzałki/WASD – chodzenie · myszka: trzymaj lewy przycisk, a postać idzie za kursorem · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · O – obowiązki · T – czat · kółko myszy – przybliżenie.
+Strzałki/WASD – chodzenie · myszka: trzymaj lewy przycisk, a postać idzie za kursorem; kliknięcie osoby lub skrzyni tuż obok działa jak Spacja · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · O – obowiązki · T – czat · kółko myszy – przybliżenie.
 Na ekranie dotykowym pojawia się krzyżak i przyciski A/B/START.
 
 ## Etap 11 – tata jak w części 1
@@ -211,7 +211,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-drobne.mjs` – reszta przeglądu 2.15.2: bufory karty graficznej nie rosną przy zmianach mapy, CO DALEJ? i POMOC w menu, pad do gry, zapis w chmurze przy chowaniu karty, wymiana z potwierdzeniem, wyjście gospodarza walki 2 na 2, konsola bez narzędzi na zwykłej stronie.
 - `tests/e2e-walki-online.mjs` – walki online 2.17: drużyna w trawie walczy 2 na 2 z dwoma dzikimi (TYMEK łapie jednego KULFOKULĄ), pojedynek FRANEK–TYMEK po przyjęciu wyzwania (drużyny po sparingu bez zmian).
 - `tests/e2e-ruchy.mjs` – ruchy popisowe w prawdziwych walkach: SMOCZY ODDECH na dzikim Kulfonie, pojedynek z RZEKĄ LAWY i NURKOWANIEM (obaj bracia widzą te same animacje).
-- `tests/e2e-mysz.mjs` – sterowanie myszką: chodzenie za kursorem, puszczenie, obchodzenie przeszkód, drzwi, rozmowa, kursor poza oknem gry, pierwszeństwo klawiatury.
+- `tests/e2e-mysz.mjs` – sterowanie myszką: chodzenie za kursorem, puszczenie, obchodzenie przeszkód, drzwi, rozmowa, klikanie osób i skrzyń obok, kursor poza oknem gry, pierwszeństwo klawiatury.
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Mapa świata (2.16.0)
