@@ -139,40 +139,14 @@ Object.assign(TPL, {
   malpa: sym(['.....k.h', '....khkh', '...kkhhh', '...kaaaa', '.kkaaaaa', 'kbbkabbb', 'kbbkbwkb', '.kkkbkkb',
     '..kabbbb', '.kaakkbb', 'kaaabkkk', 'kaaaakcc', 'kaakabcc', 'kaakaabb', 'kbbkaaaa', '.kk.kkkk'])
 });
-// Wielkie Kulfony w 3D składamy z RÓŻNYCH plasterków (od przodu do tyłu), a nie z sześciu takich samych jak reszta:
-// dzięki temu TYRANOKULFOS ma wystający pysk, łapki, grzbiet i ogon. Plasterki mogą być szersze i wyższe niż 16 × 16.
-// PLASTERKI[szablon] = [[plasterek, ile razy, czy zostawić czarny obrys], …]; składa je modelKulfona w woksele.js.
-Object.assign(TPL, {
-  tyran_pysk: sym(['........', '........', '........', '........', '.....kkk', '...kkaaa', '...kakaa', '...kaaaa', '...kwcwc', '...kcccc', '...kcwcw', '...kaaaa', '....kkkk', '........', '........', '........', '........', '........', '........', '........']),
-  tyran_glowa: sym(['........', '...kkkkk', '.kkkdaaa', '.hhhhaaa', '.kwwkhha', '.kwwkaaa', '.kaaaaaa', '..kaaaaa', '..kaaacc', '..kaaacc', '..kaaacc', '...kaaaa', '....kkkk', '........', '........', '........', '........', '........', '........', '........']),
-  tyran_lapki: sym(['........', '........', '........', '....kkkk', '...kaaaa', '...kaaaa', '...kaaaa', '...kaaaa', '...kaaaa', '...kaaaa', '...kaaaa', '...kaaaa', '.kkkkkaa', 'kaaaakbb', 'kwkwkkbb', '....kbbb', '....kbbb', '.....kkk', 'kaaaak..', 'kwkwkw..']),
-  tyran_tulow: sym(['........', '........', '........', '......kh', '.....kaa', '....kaaa', '....kaaa', '....kaaa', '...kaaaa', '...kaaaa', '..kaaaaa', '..kaaabb', '..kaabbb', '.kkaabbb', 'kaaabbbb', 'kaaaabbb', 'kaaaabbb', 'kaaaakkk', 'kaaaak..', 'kaaaak..']),
-  tyran_plecy: sym(['........', '........', '........', '........', '........', '......kh', '......hh', '.....kaa', '....kaaa', '....kadd', '...kaaaa', '...kaadd', '...kaaaa', '..kkaadd', '.kaaaaaa', '.kaaaadd', '.kaaaaaa', '.kaakkkk', '.kaak...', '.kaaak..']),
-  tyran_kuper: sym(['........', '........', '........', '........', '........', '........', '........', '........', '........', '........', '......kh', '......hh', '....kaaa', '....kadd', '....kaaa', '....kadd', '.....kaa', '......kk', '........', '........']),
-  // ogon wystaje w bok (szerszy plasterek, bez odbicia)
-  tyran_ogon: ['', '', '', '', '', '', '', '.......................kk', '......................kak', '.....................kdak', '....................kaaak', '...................kaaak.', '......kkkkkk....kkkadak..', '.....kaaaaaakkkkaaaaak...', '.....kadaadaaaadaadak....', '.....kaaaaaaaaaaaakk.....', '......kaaaaaaaakkk.......', '.......kkkkkkkk..........', '', ''].map(r => r.padEnd(25, '.')),
-  malpa_buzia: sym(['........', '........', '........', '........', '........', '........', '........', '........', '....bbbb', '....kbbb', '....bkkk', '.....bcc', '......cc', '......cc', '........', '........']),
-  malpa_rece: sym(['........', '........', '........', '........', '........', '........', '........', '........', '....bbbb', '.kkkbbbb', 'kaaakbbb', 'kaaak.bb', 'kaaak...', 'kaaak...', 'kbbbk...', 'kbbbk...'])
-});
 // BABCIA JOLA (2.23) – NERO: mały czarny piesek z wielkimi przestraszonymi oczami i czerwoną obrożą (c).
 // LABRAPIESEŁ: wielki, biały i puchaty; bez czarnego obrysu (futro ma miękki brzeg w kolorze b), d = oklapnięte uszy, c = język.
 Object.assign(TPL, {
   nero: sym(['........', '........', '........', '.kk.kkkk', 'kaakaaaa', 'kaaaaaaa', 'kaawwwaa', 'kaawkwaa', '.kawwwaa', '..kaabbb',
     '..kabbkk', '...kabbb', '...kcccc', '..kaaaaa', '..kaakaa', '..kkk.kk']),
   labrapiesel: sym(['........', '....bbbb', '...baaaa', '.ddaaaaa', 'dddaaaaa', 'dddakkaa', 'dddakwaa', 'dddaaaab', '.ddaaabb', '..baabkk',
-    '..baaabb', '.baaaaak', 'baaaaacc', 'baaaaacc', 'baaabaaa', 'bbbb.bbb']),
-  labra_pysk: sym(['........', '........', '........', '........', '........', '........', '........', '.......b', '.....bkk', '....bbkk',
-    '....bbbb', '.....bbk', '......cc', '......cc', '........', '........']),
-  labra_tulow: sym(['........', '........', '........', '........', '........', '....aaaa', '...aaaaa', '.aaaaaaa', 'aaaaaaaa', 'aaaaaaaa',
-    'aaaaaaaa', 'aaaaaaaa', 'aaaaaaaa', 'aaaaaaaa', '.aaa.aaa', '.bbb....']),
-  labra_ogon: sym(['........', '......aa', '.....aaa', '.....aaa', '.....aaa', '......aa', '......aa', '......aa', '.....aaa', '...aaaaa',
-    '..aaaaaa', '..aaaaaa', '...aaaaa', '........', '........', '........'])
+    '..baaabb', '.baaaaak', 'baaaaacc', 'baaaaacc', 'baaabaaa', 'bbbb.bbb'])
 });
-export const PLASTERKI = {
-  tyran: [['tyran_pysk', 4], ['tyran_glowa', 1, true], ['tyran_glowa', 2], ['tyran_lapki', 1, true], ['tyran_tulow', 4], ['tyran_plecy', 2], ['tyran_kuper', 1], ['tyran_ogon', 2]],
-  malpa: [['malpa_buzia', 1], ['malpa_rece', 1], ['malpa', 1, true], ['malpa', 5]],
-  labrapiesel: [['labra_pysk', 2], ['labrapiesel', 1, true], ['labrapiesel', 3], ['labra_tulow', 5], ['labra_ogon', 2]]
-};
 
 export function ozdob(wzor, rodzaj, forma, kolor = 'c') {
   const R = wzor.map(r => [...r.padEnd(16, '.').slice(0, 16)]), W = 16, c = kolor;
