@@ -762,17 +762,17 @@ test('Rodzina w Supabase: nagrody, prezenty i wydarzenia tylko z tabel k2_* (oso
   assert.deepEqual(await rodzinaSupabase(brak, 'u1').wydarzenia(), []);
 });
 
-test('Nowe Kulfony 2.12 (+ CHRUMAS 2.13, świnki 2.20, TYRANOKULFOS 2.22): 119 gatunków (w tym duch i Kulfon mamy), formy 1–3, większe ewolucje z ozdobami, każda kraina ma nowe', async () => {
+test('Nowe Kulfony 2.12 (+ CHRUMAS 2.13, świnki 2.20, TYRANOKULFOS 2.22, LABRAPIESEŁ 2.23): 121 gatunków (w tym duch, Kulfon mamy i pies NERO), formy 1–3, większe ewolucje z ozdobami, każda kraina ma nowe', async () => {
   const { TPL } = await import('../src/dane/szablony.js');
   const { NOWE_SPOTKANIA } = await import('../src/dane/kulfony-nowe.js');
   const ids = Object.keys(GATUNKI);
-  assert.equal(ids.length, 119); assert.equal(ZLAPALNE.length, 117, 'ducha PYŚKA i LOGOKULFONA mamy nie ma w KULFODEKSIE');
-  assert.deepEqual([...new Set(ids.map(i => GATUNKI[i].nr))].length, 119, 'numery w KULFODEKSIE się nie powtarzają');
+  assert.equal(ids.length, 121); assert.equal(ZLAPALNE.length, 118, 'ducha PYŚKA, LOGOKULFONA mamy i pieska NERO nie ma w KULFODEKSIE');
+  assert.deepEqual([...new Set(ids.map(i => GATUNKI[i].nr))].length, 121, 'numery w KULFODEKSIE się nie powtarzają');
   // linie ewolucji: ile form ma każda linia
   const cel = new Set(ids.filter(i => GATUNKI[i].ewo).map(i => GATUNKI[i].ewo[1]));
   const dlugosc = id => { let n = 1; while (GATUNKI[id].ewo) { id = GATUNKI[id].ewo[1]; n++; } return n; };
   const linie = ids.filter(i => !cel.has(i)).map(dlugosc), ile = n => linie.filter(x => x === n).length;
-  assert.deepEqual([ile(1), ile(2), ile(3)], [35, 30, 8]);
+  assert.deepEqual([ile(1), ile(2), ile(3)], [37, 30, 8]);
   for (const [id, g] of Object.entries(GATUNKI)) {
     assert.equal(g.skala, g.wielkosc || (g.lap <= 3 ? 1.45 : { 1: 1, 2: 1.2, 3: 1.4 }[g.forma]), id);
     const t = TPL[g.szablon]; assert.ok(t && t.length <= 16 && t.every(r => r.length === 16), id + ': szablon 16 szeroki');
@@ -1440,4 +1440,64 @@ test('Modele 3D: każdy Kulfon ma własny kształt, stoi na ziemi, mieści się 
   TPL.test_nowy = TPL.zarus; assert.equal(maModel('test_nowy'), false); sprawdz(zbudujSiatke('test_nowy', ['#d8a860', '#f8e8c8', '#f08080']), 'zapasowy', 10000); delete TPL.test_nowy;
   // kolejne kopie korzystają z tej samej siatki (pamięć karty graficznej)
   const [a, b] = [1, 1.5].map(r => modelKulfona('zarus', GATUNKI.zarus.paleta, r)); assert.equal(a.geometry, b.geometry); assert.equal(b.scale.x, 1.5);
+});
+
+// ---------------- 2.23: babcia Jola, NERO i STAROŻYTNA KULFOKULA ----------------
+import { jolaSpaceruje, NAGRODA_KD } from '../src/logika/fabula-jola.js';
+import { prezentRodziny } from '../src/logika/rodzina.js';
+
+const naDrodze = (imie = 'TYMEK', lvl = 60) => {
+  const G = nowyStan(imie); G.flagi.starter = 'wydrus'; G.flagi.tyrano_spotkany = 1; Object.assign(G, { mapa: 'droga_zwyciezcow', x: 3, y: 20, kd: 19 }); G.druzyna = [stworzKulfona('wydrokrol', lvl), stworzKulfona('wielokulfonos', lvl)]; return G;
+};
+
+test('Babcia Jola: nie da się jej ominąć, a scena zaczyna się przed trawą i trenerami', () => {
+  const G = naDrodze(), byl = new Set(['0,20']), kol = [[0, 20]];
+  while (kol.length) { const [x, y] = kol.pop(); for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+    if (byl.has(a + ',' + b) || !moznaWejsc('droga_zwyciezcow', a, b, G)) continue;
+    G.x = a; G.y = b; assert.ok(!trenerWidzi(G) && MAPY.droga_zwyciezcow.kafle[b][a] !== ','); if (jolaSpaceruje(G)) continue; byl.add(a + ',' + b); kol.push([a, b]); } }
+  assert.ok(![...byl].some(k => +k.split(',')[1] < 16), 'do Ligi nie da się dojść bez spotkania babci');
+  G.x = 3; G.y = 20; for (const m of G.druzyna) m.pz = 0; assert.ok(!jolaSpaceruje(G), 'bez sprawnego Kulfona babcia czeka');
+});
+
+test('Babcia Jola: NERO panikuje, gracz wchodzi do tej samej walki, uciec się nie da, nagroda tylko raz', async () => {
+  ustawLosowanie(staly(0.5));
+  const G = naDrodze(), p = port(), zwykly = p.wybierz; p.G = G; let ucieczka = 0; const wys = [], ataki = [];
+  p.wybierz = async (o, op) => /Co zrobi/.test(op && op.tytul) && !ucieczka++ ? 3 : zwykly(o, op);   // pierwsza decyzja w walce: UCIEKAJ
+  p.anim = async (typ, d) => { if (typ === 'wyslij') wys.push(d.m ? d.m.id : 'gracz'); if (typ === 'powrot') wys.push('powrot'); if (typ === 'atak') ataki.push(d.strona + ':' + d.ruch); };
+  await SKRYPTY.babciaJola(G, p);
+  const t = p.teksty.join('\n'), kolej = [/wnusiu kochany! Właśnie wyprowadzam NERO/, /HAU!/, /NERO używa: STRACH I PANIKA!/, /Wnusiu, pomóż mojemu Nerusiowi!/, /Naprzód, WYDROKRÓL!/, /Nie możesz zostawić NERO/, /kup sobie coś ładnego/, /prababcia JADZIA/, /od swojej mamy/, /STAROŻYTNĄ KULFOKULĘ/, /na rączki/, /Wracamy do domu/].map(r => t.search(r));
+  assert.ok(kolej.every((v, i) => v >= 0 && (!i || v > kolej[i - 1])), 'kolejność scen: ' + kolej);
+  assert.deepEqual(wys.slice(0, 3), ['nero', 'powrot', 'gracz']); assert.deepEqual(ataki.slice(0, 2), ['e:szczek', 'p:panika']);
+  assert.equal(G.kd, 19 + NAGRODA_KD); assert.equal(G.plecak.starozytna, 1); assert.ok(G.flagi.jola_nagroda && !jolaSpaceruje(G));
+  assert.ok(!G.druzyna.some(m => m.id === 'nero') && !G.zlapane.nero, 'NERO zostaje psem babci');
+  assert.ok(!ZLAPALNE.includes('nero') && ZLAPALNE.includes('labrapiesel') && MAPY.droga_zwyciezcow.spotkania.lista.some(([g]) => g === 'labrapiesel'));
+});
+
+test('Babcia Jola: złapanie LABRAPIESŁA też się liczy, przegrana pozwala wrócić, tata nie jest wnusiem', async () => {
+  ustawLosowanie(staly(0));   // 0 = każda kula trafia
+  const G = naDrodze(), p = port(); p.G = G; G.plecak.kula = 1; p.plecak = async () => ({ id: 'kula' });
+  p.wybierz = async (o, op) => /Co zrobi/.test(op && op.tytul) ? 1 : 0;
+  await SKRYPTY.babciaJola(G, p); assert.ok(G.zlapane.labrapiesel && G.druzyna.some(m => m.id === 'labrapiesel') && G.flagi.jola_nagroda); assert.doesNotMatch(p.teksty.join(' '), /podkula ogon/);
+  ustawLosowanie(staly(0.5));
+  const S = naDrodze('FRANEK', 5), q = port(); q.G = S; await SKRYPTY.babciaJola(S, q);
+  assert.ok(!S.flagi.jola_nagroda && !S.plecak.starozytna && S.kd < 19 && jolaSpaceruje(S), 'po przegranej babcia czeka dalej');
+  assert.match(podpowiedzDalej(S), /BABCIA JOLA i NERO czekają/);
+  S.druzyna = [stworzKulfona('wydrokrol', 70)]; const q2 = port(); q2.G = S; await SKRYPTY.babciaJola(S, q2);
+  assert.doesNotMatch(q2.teksty.join(' '), /zebrać po nim kupy/); assert.equal(S.plecak.starozytna, 1); assert.doesNotMatch(podpowiedzDalej(S), /JOLA/);
+  const T = naDrodze('TATA', 70), r = port(); r.G = T; await SKRYPTY.babciaJola(T, r); assert.doesNotMatch(r.teksty.join(' '), /wnusi/i);
+});
+
+test('STAROŻYTNA KULFOKULA: 100% na każdego Kulfona, tylko jedna, nie do kupienia, gra pyta przed rzutem', async () => {
+  const P = PRZEDMIOTY.starozytna; assert.equal(P.cena, 0);
+  for (const id of ZLAPALNE) assert.equal(szansaZlapania(stworzKulfona(id, 100), P.lapie), 1, id + ' z pełnym PŻ');
+  const G = naDrodze(); G.plecak.starozytna = 7; assert.equal(napraw(JSON.parse(JSON.stringify(G))).G.plecak.starozytna, 1);
+  ustawLosowanie(staly(0.999)); G.plecak.starozytna = 1;
+  const p = port(), pytania = []; let tak = 0; p.G = G; p.plecak = async () => ({ id: 'starozytna' });
+  p.wybierz = async (o, op) => { if (/jedyna/.test(op.tytul)) { pytania.push(o[0]); return tak++; } return 1; };   // najpierw NIE, potem TAK
+  assert.equal(await walka(G, { dziki: stworzKulfona('tyranokulfos', 60), legenda: true }, p), 'zlapany');
+  assert.deepEqual(pytania, ['NIE, ZACHOWAM JĄ', 'NIE, ZACHOWAM JĄ']); assert.equal(G.plecak.starozytna, 0);
+  assert.equal(prezentRodziny(G, { kind: 'przedmiot', payload: { id: 'starozytna', n: 5 } }), null, 'nie da się jej dostać w prezencie');
+  // walka 2 na 2 pyta tak samo
+  const odp = [1, 0, 1, 1]; let q = 0; const p2 = { mow: async () => {}, plecak: async () => ({ id: 'starozytna' }), wybierz: async () => odp[q++] };
+  assert.deepEqual(await menuWalki2(G, G.druzyna[0], [{ s: 'e', nazwa: 'MRÓWEK', id: 'mrowek' }], p2, '', true), { t: 'kula', id: 'starozytna', cel: 'e' }); assert.equal(q, 4);
 });

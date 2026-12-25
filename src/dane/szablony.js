@@ -139,6 +139,14 @@ Object.assign(TPL, {
   malpa: sym(['.....k.h', '....khkh', '...kkhhh', '...kaaaa', '.kkaaaaa', 'kbbkabbb', 'kbbkbwkb', '.kkkbkkb',
     '..kabbbb', '.kaakkbb', 'kaaabkkk', 'kaaaakcc', 'kaakabcc', 'kaakaabb', 'kbbkaaaa', '.kk.kkkk'])
 });
+// BABCIA JOLA (2.23) – NERO: mały czarny piesek z wielkimi przestraszonymi oczami i czerwoną obrożą (c).
+// LABRAPIESEŁ: wielki, biały i puchaty; bez czarnego obrysu (futro ma miękki brzeg w kolorze b), d = oklapnięte uszy, c = język.
+Object.assign(TPL, {
+  nero: sym(['........', '........', '........', '.kk.kkkk', 'kaakaaaa', 'kaaaaaaa', 'kaawwwaa', 'kaawkwaa', '.kawwwaa', '..kaabbb',
+    '..kabbkk', '...kabbb', '...kcccc', '..kaaaaa', '..kaakaa', '..kkk.kk']),
+  labrapiesel: sym(['........', '....bbbb', '...baaaa', '.ddaaaaa', 'dddaaaaa', 'dddakkaa', 'dddakwaa', 'dddaaaab', '.ddaaabb', '..baabkk',
+    '..baaabb', '.baaaaak', 'baaaaacc', 'baaaaacc', 'baaabaaa', 'bbbb.bbb'])
+});
 export function ozdob(wzor, rodzaj, forma, kolor = 'c') {
   const R = wzor.map(r => [...r.padEnd(16, '.').slice(0, 16)]), W = 16, c = kolor;
   while (R.length < 16) R.unshift(Array(W).fill('.'));   // krótsze szablony z części 1 – stawiamy na ziemi

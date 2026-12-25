@@ -123,8 +123,8 @@ export function liniaEwolucji(id) {
   const l = [p]; while (GATUNKI[l[l.length - 1]].ewo) l.push(GATUNKI[l[l.length - 1]].ewo[1]);
   return l;
 }
-// Kulfony, które da się złapać (bez duchów, np. PYŚKA, i bez LOGOKULFONA mamy) – tylko one są w KULFODEKSIE i na liście prezentów taty.
-export const ZLAPALNE = Object.keys(GATUNKI).filter(id => !GATUNKI[id].duch && !GATUNKI[id].mamy);
+// Kulfony, które da się złapać (bez duchów, np. PYŚKA, bez LOGOKULFONA mamy i bez NERA, który jest zwykłym psem) – tylko one są w KULFODEKSIE i na liście prezentów taty.
+export const ZLAPALNE = Object.keys(GATUNKI).filter(id => !GATUNKI[id].duch && !GATUNKI[id].mamy && !GATUNKI[id].pies);
 DEKS.splice(0, DEKS.length, ...[...ZLAPALNE].sort((a, b) => GATUNKI[a].nr - GATUNKI[b].nr));
 // Ruch POPISOWY = najmocniejszy w swoim typie (np. OGIEŃ: RZEKA LAWY). Liczymy z danych, więc gdy kiedyś
 // dodamy mocniejszy ruch, to on przejmie wielką animację (src/grafika/popisowe.js) bez zmian w grafice.

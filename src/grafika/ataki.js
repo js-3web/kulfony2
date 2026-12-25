@@ -18,7 +18,7 @@
 import { PI2, V, losuj, wybierz, gladko, odcinek, luk, garb, zSkali, kol, OGNISTE, WODNE, ZIEMNE, LODOWE, SKALNE, TECZA, GLAZ } from './pomoc3d.js';
 
 // Litery 3×5 do okrzyków („HAU!”, „WRRR”): każda cyfra to jeden wiersz zapisany dwójkowo (4 = lewy klocek, 2 = środkowy, 1 = prawy)
-const LITERY = { A: [2, 5, 7, 5, 5], B: [6, 5, 6, 5, 6], E: [7, 4, 6, 4, 7], H: [5, 5, 7, 5, 5], F: [7, 4, 6, 4, 4], I: [2, 2, 2, 2, 2], L: [4, 4, 4, 4, 7], K: [5, 5, 6, 5, 5], M: [5, 7, 7, 5, 5], P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], U: [5, 5, 5, 5, 7], W: [5, 5, 7, 7, 5], '!': [2, 2, 2, 0, 2] };
+const LITERY = { A: [2, 5, 7, 5, 5], B: [6, 5, 6, 5, 6], E: [7, 4, 6, 4, 7], H: [5, 5, 7, 5, 5], F: [7, 4, 6, 4, 4], I: [2, 2, 2, 2, 2], L: [4, 4, 4, 4, 7], K: [5, 5, 6, 5, 5], M: [5, 7, 7, 5, 5], P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], U: [5, 5, 5, 5, 7], W: [5, 5, 7, 7, 5], '!': [2, 2, 2, 0, 2], '?': [6, 1, 2, 0, 2] };
 
 export function zwykleAtaki(Z) {
   const { T, stale, swiecace, klocek, belka, grupa, macierz, gwiazda, podrzuc, graj, ile, raz, pole, kamera } = Z;
@@ -412,6 +412,18 @@ export function zwykleAtaki(Z) {
       await graj(1.25, t => { const q = odcinek(t, 0.05, 1.1); S.atak.position.copy(S.poz(0.45 * (luk(odcinek(t, 0, 0.3)) + luk(odcinek(t, 0.4, 0.7))), 0, S.a0.y + 0.15 * luk(odcinek(t, 0, 0.3)))); faleDzwieku(S, t, 0.6, [kol('#a040f0'), kol('#ff3860')], { ileFal: 5, szer: 1.15, gr: 0.16 }); okrzyk(S, 'HAU!', q, 0.16, '#ff5070'); r('b', t > 0.6, () => T.wstrzas(0.4)); cofnij(S, t); });
     },
     // ================= ruchy bez obrażeń =================
+    async panika(S) {   // STRACH I PANIKA: NERO trzęsie się, biega w kółko, płacze i piszczy, a przeciwnik głupieje
+      const r = raz(), lza = ['#a0dcff', '#ffffff', '#60b8f0']; zbliz();
+      await graj(1.85, (t, dt) => {
+        const b = odcinek(t, 0.4, 1.55), R = 0.75 * Math.min(1, luk(b) * 2.5), a = gladko(b) * PI2 * 3;   // trzy kółka wokół własnego miejsca
+        S.atak.position.set(S.a0.x + Math.sin(a) * R + (t < 0.4 ? 0.07 * Math.sin(t * 80) : 0), S.a0.y + (b > 0 && b < 1 ? 0.16 * Math.abs(Math.sin(t * 26)) : 0), S.a0.z + (Math.cos(a) - 1) * R * 0.6);
+        S.atak.rotation.y = S.aKat + a; if (b > 0 && b < 1) kurzBiegu(S, dt, 40);
+        for (let i = ile(70, dt); i > 0; i--) T.dodaj(S.atak.position.clone().setY(S.A.y + 0.25), V(losuj(-1.6, 1.6), losuj(1.2, 2.6), losuj(-0.6, 1.2)), wybierz(lza), { g: 6, r: losuj(0.05, 0.1), zycie: 0.6 });
+        faleDzwieku(S, t, 0.7, [kol('#fff080'), kol('#ffffff')], { ileFal: 8, szer: 0.8, gr: 0.08 }); okrzyk(S, 'AAA!', odcinek(t, 0.05, 1.6), 0.13, '#fff080');
+        const z = odcinek(t, 0.75, 1.8); if (S.cel && z > 0 && z < 1) { const s = 0.17 * Math.min(1, z * 6) * Math.min(1, (1 - z) * 6); napis('???', V(S.C.x, S.C.y + 1.05 * S.skalaCelu + 0.05 * Math.sin(t * 9), S.C.z + 0.5), s, kol('#ffffff')); S.cel.rotation.z = 0.14 * Math.sin(t * 7) * luk(z); }
+        r('start', t > 0.4, () => T.wstrzas(0.2));
+      });
+    },
     async warkniecie(S) {   // WARKNIĘCIE: niskie, czerwone fale dźwięku i WRRR
       zbliz(); await graj(1.2, t => { S.atak.position.x = S.a0.x + 0.05 * Math.sin(t * 70) * (1 - odcinek(t, 0.8, 1)); faleDzwieku(S, t, 0.65, [kol('#ff7030'), kol('#d02828')], { ileFal: 4, gr: 0.17 }); okrzyk(S, 'WRRR', odcinek(t, 0.02, 1.05), 0.14, '#ff8040'); cofnij(S, t); });
     },
