@@ -173,10 +173,12 @@ ok(await T.strona.evaluate(() => window.KULFONY2.scena === 'swiat') && await F.s
 await T.teleport('droga', 6, 7); await F.teleport('droga', 5, 7); await F.czekaj(2500);
 await F.strona.evaluate(() => { window.KULFONY2.G.kier = 'right'; });
 await F.strona.bringToFront(); await F.strona.keyboard.press('Space'); await F.czekaj(500);
-await F.opcja('WYMIANA');
-await F.strona.keyboard.press('ArrowDown'); await F.czekaj(150); await F.strona.keyboard.press('Space'); await F.czekaj(1500);   // drugi Kulfon (KICAJEK)
-await T.strona.bringToFront(); await T.czekaj(800);
-await T.strona.keyboard.press('Space'); await T.czekaj(500);   // WYBIERZ, KOGO DASZ
+// czekamy na konkretne okna, a nie na stały czas – na wolnym komputerze stała pauza bywała za krótka
+const okno = (g, re) => g.strona.waitForFunction(r => { const k = window.KULFONY2, d = document.querySelector('.dymek-dalej'); return k.okna && new RegExp(r).test(document.getElementById('ui').innerText) && !(d && d.style.visibility === 'hidden'); }, re.source, { timeout: 30000 }).catch(() => console.log('  … nie widać okna ' + re));
+await F.opcja('WYMIANA'); await okno(F, /KICAJEK/);
+await F.strona.keyboard.press('ArrowDown'); await F.czekaj(150); await F.strona.keyboard.press('Space');   // drugi Kulfon (KICAJEK)
+await T.strona.bringToFront(); await okno(T, /WYBIERZ/); await T.czekaj(300);
+await T.strona.keyboard.press('Space'); await T.strona.waitForFunction(() => !/WYBIERZ/.test(document.getElementById('ui').innerText), null, { timeout: 30000 }); await okno(T, /ŻARUŚ/); await T.czekaj(300);   // WYBIERZ, KOGO DASZ
 await T.strona.keyboard.press('Space'); await T.czekaj(1500);  // pierwszy (ZARUŚ)
 await F.klikajA(); await T.klikajA();
 const dF = await F.strona.evaluate(() => window.KULFONY2.G.druzyna.map(m => m.id)), dT = await T.strona.evaluate(() => window.KULFONY2.G.druzyna.map(m => m.id));

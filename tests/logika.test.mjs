@@ -1450,6 +1450,22 @@ test('Światło: płynnie zmienia się przez całą dobę i nawet w nocy coś wi
   }
 });
 
+test('Klocek ma wszystkie sześć ścian także w prostej wersji (niska jakość)', async () => {
+  const { bryly, SZCZEGOLY } = await import('../src/grafika/ksztalty.js');
+  try {
+    for (const malo of [false, true]) {
+      SZCZEGOLY.malo = malo; const B = bryly({ calosc: true }); B.add(0, 0, 0, 0.2, 0.1, 0.3, '#ffffff'); const g = B.build(null)[0].geometry, p = g.attributes.position, t = g.index.array;
+      let pole = 0, obj = 0; const v = i => [p.getX(i), p.getY(i), p.getZ(i)];
+      for (let i = 0; i < t.length; i += 3) {
+        const [a, b, c] = [v(t[i]), v(t[i + 1]), v(t[i + 2])], u = b.map((x, k) => x - a[k]), w = c.map((x, k) => x - a[k]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        pole += Math.hypot(...n) / 2; obj += (a[0] * n[0] + a[1] * n[1] + a[2] * n[2]) / 6;   // objętość wychodzi dobrze tylko dla szczelnej bryły
+      }
+      if (malo) { assert.equal(t.length, 36, 'prosta wersja: 12 trójkątów'); assert.ok(Math.abs(obj - 0.006) < 1e-6 && Math.abs(pole - 0.22) < 1e-6, 'pełny klocek: objętość ' + obj + ', powierzchnia ' + pole); }
+      else assert.ok(obj > 0.004 && obj < 0.006 && pole > 0.14 && pole < 0.22, 'zaokrąglony jest trochę mniejszy: ' + obj + ', ' + pole);
+    }
+  } finally { SZCZEGOLY.malo = false; }
+});
+
 test('Każda mapa daje się zbudować: bez błędów, w budżecie i lżej przy niskiej jakości', async () => {
   const { zbudujMape } = await import('../src/grafika/swiat3d.js'), { SZCZEGOLY } = await import('../src/grafika/ksztalty.js');
   const policz = m => {

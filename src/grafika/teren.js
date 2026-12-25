@@ -9,7 +9,7 @@
 // Pola, po których się chodzi, zostają na wysokości 0 – logika gry niczego nie zauważa.
 // =====================================================================
 import * as THREE from '../../vendor/three/three.module.js';
-import { POKRETLA, ozyw } from './ksztalty.js';
+import { POKRETLA, SZCZEGOLY, ozyw } from './ksztalty.js';
 import { szum } from './woksele.js';
 
 const G = 4;               // tyle punktów maski na jedno pole
@@ -94,12 +94,14 @@ export function zbudujTeren(m, kafel, opis) {
   const K = KOLORY[opis.teren] || KOLORY.trawa, SC = SCIEZKI[opis.teren] || SCIEZKI.trawa, kol = c => ({ value: new THREE.Color(c) });
   const wspolne = { u_mA: { value: mA }, u_mB: { value: mB }, u_obszar: { value: new THREE.Vector4(x0 - 0.5, y0 - 0.5, 1 / W, 1 / H) } };
   const uz = { ...wspolne, u_k1: kol(K[0]), u_k2: kol(K[1]), u_k3: kol(lawa ? '#2c211d' : K[2]), u_s1: kol(SC[0]), u_s2: kol(SC[1]), u_trawa: { value: opis.teren === 'trawa' ? 1 : 0 } };
-  const matZ = ozyw(new THREE.MeshLambertMaterial(), 'teren', s => {
+  const prosty = SZCZEGOLY.malo;   // niska jakość: mniej odczytów tekstury na każdy piksel ziemi
+  const matZ = ozyw(new THREE.MeshLambertMaterial(), prosty ? 'teren-prosty' : 'teren', s => {
     Object.assign(s.uniforms, uz);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#define BEZ_SNIEGU\nuniform sampler2D u_mA, u_mB; uniform vec4 u_obszar; uniform vec3 u_k1, u_k2, u_k3, u_s1, u_s2; uniform float u_trawa;\n' + KREGI)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#define BEZ_SNIEGU\n' + (prosty ? '#define PROSTY\n' : '') + 'uniform sampler2D u_mA, u_mB; uniform vec4 u_obszar; uniform vec3 u_k1, u_k2, u_k3, u_s1, u_s2; uniform float u_trawa;\n' + KREGI)
       .replace('#include <color_fragment>', KOLOR_ZIEMI);
   });
   const ziemia = new THREE.Mesh(geo(p, t, n), matZ); ziemia.receiveShadow = true; ziemia.matrixAutoUpdate = false;
+  ziemia.renderOrder = 1;   // ziemię rysujemy po drzewach i domach: pikseli, które one zasłaniają, karta już nie liczy
 
   let tafla = null;
   if (wt.length) {
@@ -119,7 +121,12 @@ float kregi(vec2 p, float t) { float s = 0.0; for (int i = 0; i < 2; i++) { vec2
 const KOLOR_ZIEMI = `
   vec2 uvM = (vSwiat.xz - u_obszar.xy) * u_obszar.zw;
   vec4 A = texture2D(u_mA, uvM), Bm = texture2D(u_mB, uvM);
-  vec4 sz = texture2D(u_szum, vSwiat.xz * 0.045), drobny = texture2D(u_szum, vSwiat.xz * 0.31), mikro = texture2D(u_szum, vSwiat.xz * vec2(0.9, 0.5));
+  vec4 sz = texture2D(u_szum, vSwiat.xz * 0.045), drobny = texture2D(u_szum, vSwiat.xz * 0.31);
+  #ifdef PROSTY
+    vec4 mikro = drobny; float kamyki = 0.0;
+  #else
+    vec4 mikro = texture2D(u_szum, vSwiat.xz * vec2(0.9, 0.5)); float kamyki = texture2D(u_szum, vSwiat.xz * 0.62).a;
+  #endif
   float nier = (drobny.g - 0.5) * 0.26 + (mikro.a - 0.5) * 0.1;
   vec3 K = mix(u_k1, u_k2, smoothstep(0.2, 0.8, sz.r * 0.6 + drobny.r * 0.4));
   K *= 0.93 + 0.14 * mikro.a;
@@ -131,18 +138,19 @@ const KOLOR_ZIEMI = `
   // ścieżka: jasny środek, ciemniejszy, miękki brzeg i kamyki
   float sc = A.r + nier, sciez = smoothstep(0.43, 0.52, sc);
   vec3 ks = mix(u_s2, u_s1, smoothstep(0.46, 0.8, sc)) * (0.92 + 0.16 * drobny.a);
-  float kam = smoothstep(0.74, 0.79, texture2D(u_szum, vSwiat.xz * 0.62).a); ks = mix(ks, ks * 0.8 + 0.12, kam * 0.8);
+  float kam = smoothstep(0.74, 0.79, kamyki); ks = mix(ks, ks * 0.8 + 0.12, kam * 0.8);
   K = mix(K, ks, sciez);
   K *= 1.0 - 0.16 * smoothstep(0.3, 0.45, sc) * (1.0 - sciez);                                       // cień trawy przy krawędzi
   // grządka: ciemna ziemia w bruzdach
-  float gr = smoothstep(0.42, 0.52, Bm.g + nier * 0.7); K = mix(K, mix(vec3(0.13, 0.062, 0.028), vec3(0.26, 0.135, 0.065), 0.5 + 0.5 * sin(vSwiat.z * 12.566)) * (0.85 + 0.3 * drobny.a), gr);
+  if (Bm.g > 0.01) { float gr = smoothstep(0.42, 0.52, Bm.g + nier * 0.7); K = mix(K, mix(vec3(0.13, 0.062, 0.028), vec3(0.26, 0.135, 0.065), 0.5 + 0.5 * sin(vSwiat.z * 12.566)) * (0.85 + 0.3 * drobny.a), gr); }
   // miasto: płyty chodnika i asfalt z krawężnikiem
-  vec2 pl = abs(fract(vSwiat.xz + 0.0) - 0.5); float fuga = smoothstep(0.03, 0.012, min(pl.x, pl.y)); vec2 nrP = floor(vSwiat.xz);
+  float asf = 0.0;
+  if (Bm.r + Bm.a > 0.01) { vec2 pl = abs(fract(vSwiat.xz + 0.0) - 0.5); float fuga = smoothstep(0.03, 0.012, min(pl.x, pl.y)); vec2 nrP = floor(vSwiat.xz);
   float ch = smoothstep(0.47, 0.53, Bm.r); K = mix(K, vec3(0.50, 0.50, 0.47) * (0.9 + 0.2 * los(nrP)) * (0.94 + 0.12 * drobny.a) * (1.0 - 0.38 * fuga), ch);
-  float asf = smoothstep(0.48, 0.52, Bm.a); K = mix(K, vec3(0.14, 0.15, 0.17) * (0.85 + 0.3 * mikro.a), asf);
-  K = mix(K, vec3(0.72, 0.72, 0.68), smoothstep(0.38, 0.41, Bm.a) * (1.0 - smoothstep(0.49, 0.52, Bm.a)));
+  asf = smoothstep(0.48, 0.52, Bm.a); K = mix(K, vec3(0.14, 0.15, 0.17) * (0.85 + 0.3 * mikro.a), asf);
+  K = mix(K, vec3(0.72, 0.72, 0.68), smoothstep(0.38, 0.41, Bm.a) * (1.0 - smoothstep(0.49, 0.52, Bm.a))); }
   // lód z białymi rysami
-  float ld = smoothstep(0.42, 0.52, Bm.b + nier * 0.6); K = mix(K, mix(vec3(0.36, 0.66, 0.86), vec3(0.68, 0.88, 0.97), drobny.r) + 0.25 * smoothstep(0.02, 0.0, abs(sz.g - 0.5)), ld);
+  float ld = 0.0; if (Bm.b > 0.01) { ld = smoothstep(0.42, 0.52, Bm.b + nier * 0.6); K = mix(K, mix(vec3(0.36, 0.66, 0.86), vec3(0.68, 0.88, 0.97), drobny.r) + 0.25 * smoothstep(0.02, 0.0, abs(sz.g - 0.5)), ld); }
   // brzeg wody: najpierw mokry piasek, głębiej dno
   float brz = smoothstep(0.2, 0.36, A.b + nier * 0.8); K = mix(K, u_k3 * (0.86 + 0.28 * drobny.r), brz); K *= 1.0 - 0.45 * smoothstep(0.42, 0.8, A.b);
   // świeży śnieg i mokra ziemia po deszczu

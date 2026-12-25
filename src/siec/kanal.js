@@ -70,7 +70,8 @@ export function kanalLokalny(nazwa, klucz) {
       };
       zegar = setInterval(() => {
         serce();
-        for (const [k, s] of znani) if (Date.now() - s.czas > 3500) { znani.delete(k); h.odszedl(k); }
+        // 10 s ciszy = wyszedł. Krócej nie można: karta, która akurat wczytuje grafikę, milczy kilka sekund (tylko tryb testowy ?siec=lokalna)
+        for (const [k, s] of znani) if (Date.now() - s.czas > 10000) { znani.delete(k); h.odszedl(k); }
       }, 1000);
       return true;
     },
