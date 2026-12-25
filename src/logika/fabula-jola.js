@@ -55,6 +55,7 @@ export const SKRYPTY_JOLA = {
     const pierwszy = !G.flagi.jola_spotkana, babcia = [x + 2, y], nero = [x + 1, y];
     G.kier = 'right';
     if (jest) {
+      port.kamera({ x: x + 2, y: y + 0.5, dyst: 9.5 });   // z bliska – NERO jest naprawdę malutki; oddala ją z powrotem main.js
       await Promise.all([port.biegnij('jola', 'babcia_jola', [[x + 8, DROGA], [x + 2, DROGA], babcia], 0.75),
         port.biegnij('nero', { gatunek: 'nero', rozmiar: 0.62, lekki: true }, [[x + 7, DROGA], [x + 1, DROGA], nero], 0.75)]);
       port.obroc('jola', 'left'); port.obroc('nero', 'left');
@@ -102,7 +103,7 @@ export const SKRYPTY_JOLA = {
     await mowWszystko(port, ['BABCIA JOLA: No chodź, Nerusiu, na rączki. Już po strachu.', 'BABCIA JOLA: Wracamy do domu. Pa, ' + wnusiu + '! I wpadnij na obiad!']);
     if (jest) {   // obchodzi gracza dołem i wychodzi na lewo, do GNIAZDOWA
       const droga = port.biegnij('jola', null, [babcia, [x + 2, DROGA + 1], [1, DROGA + 1], [1, DROGA], [-2, DROGA]], 0.9);
-      G.kier = 'down'; await droga; G.kier = 'left'; port.zabierz('nero'); port.zabierz('jola');
+      port.kamera({ x, y, dyst: 11 }); G.kier = 'down'; await droga; G.kier = 'left'; port.zabierz('nero'); port.zabierz('jola');
     }
     port.zapisz();
   }

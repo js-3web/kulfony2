@@ -27,6 +27,9 @@ import { odwiedz, danePlanszy } from './logika/mapa-swiata.js';
 import { ZMIANY } from './dane/zmiany.js';
 import { noweZmiany } from './logika/zmiany.js';
 import { przeszukaj } from './logika/schowki.js';
+import { kierunekMyszy, kierunekKliku } from './logika/myszka.js';
+import { uzyjLiny } from './logika/lina.js';
+import { trzyma } from './logika/trzymane.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
 import { napraw, naprawKulfona } from './logika/stan.js';
 import { arenaDla, sprawdzArene } from './logika/areny.js';
@@ -243,6 +246,7 @@ const port = {
   },
   wyglad() { Online.zmienionoWyglad(); },   // np. MILUCH na ramionach – inni gracze też go widzą
   async leczenie() { Dzwiek.graj('leczenie'); $('blysk').classList.add('leczenie'); await new Promise(r => setTimeout(r, 1500)); $('blysk').classList.remove('leczenie'); Dzwiek.graj(muzykaMapy()); },
+  przenies: (mapa, x, y, kier) => przenies(mapa, x, y, kier),
   sklep: Okna.sklep,
   skrzynka: Okna.skrzynka,
   zapisz: () => zapiszGre(true),
@@ -323,7 +327,7 @@ function poKroku() {
   }
   if (kamilekWybiega(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); await SKRYPTY.kamilek(G, port); });   // 2.20
   if (tyranWychodzi(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.tyranoScena(G, port, wyleczDruzyne); } finally { port.kamera(null); port.zabierz('tyran'); port.zabierz('mama'); } });   // 2.22
-  if (jolaSpaceruje(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.babciaJola(G, port); } finally { for (const id of ['jola', 'nero', 'labra']) port.zabierz(id); } });   // 2.23
+  if (jolaSpaceruje(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.babciaJola(G, port); } finally { port.kamera(null); for (const id of ['jola', 'nero', 'labra']) port.zabierz(id); } });   // 2.23
   const dziki = losujSpotkanie(G);
   if (dziki) skrypt(() => port.walka({ dziki, trawa: true }));
 }
@@ -363,7 +367,8 @@ function aktualizujGre(dt) {
   if (Online.tryb === 'podglad' && Online.sledzony) sledzKamera();
   if (zajety || Okna.otwarte() || R.idzie) return;
   if (zadania.length) return skrypt(async () => { while (zadania.length) await zadania.shift()(); });
-  const kier = Sterowanie.kierunek();
+  if (klikObok()) return interakcja();
+  const kier = Sterowanie.kierunek() || zMyszki();
   if (Sterowanie.wez('start')) return skrypt(menuStart);
   if (Sterowanie.wez('leczenie') && umiejetnosc(G)) return skrypt(() => uzyjUmiejetnosci(G, port));   // L – MILUCH / CHRUMAS
   if (Sterowanie.wez('emo')) { if (Online.aktywny) Online.emotka('♥'); }
@@ -382,6 +387,22 @@ function aktualizujGre(dt) {
   if (Sterowanie.wez('a')) { Sterowanie.wyczysc(); return interakcja(); }
   Sterowanie.wez('b');
   if (kier) sprobujIsc(kier);
+}
+
+// Trzymany przycisk myszy → kierunek kroku. Klawiatura i pad mają pierwszeństwo.
+let kierMyszy = null;
+function zMyszki() {
+  const m = Sterowanie.mysz, p = m && scena.podKursorem(m.x, m.y);
+  return kierMyszy = p ? kierunekMyszy(G, p.dx, p.dy, kierMyszy) : null;
+}
+
+// Kliknięcie osoby albo skrzyni tuż obok = odwróć się do niej i zrób to, co SPACJA.
+function klikObok() {
+  const m = Sterowanie.wezKlik(), p = m && scena.podKursorem(m.x, m.y);
+  const kier = p && kierunekKliku(G, p.dx, p.dy, (x, y) => Online.aktywny && !!Online.ktoNa(G.mapa, x, y));
+  if (!kier) return false;
+  G.kier = kier; Sterowanie.mysz = null;   // po rozmowie postać nie rusza sama, nawet gdy przycisk jest dalej wciśnięty
+  return true;
 }
 
 // regaty: zegar w dymku, meta = pole przy boi (albo na boi)
@@ -432,6 +453,7 @@ async function pomoc() {
   const u = umiejetnosc(G);
   await Okna.plansza(`<h1>POMOC – STEROWANIE</h1><ul class="pomoc">
     <li><b>STRZAŁKI</b> albo <b>W A S D</b> – chodzenie</li>
+    <li><b>MYSZKA</b> – trzymaj lewy przycisk, a postać idzie za kursorem; kliknij osobę lub skrzynię obok, żeby zagadać lub otworzyć; kółko – przybliżenie</li>
     <li><b>SPACJA</b> albo <b>Z</b> – rozmowa, wybór (przycisk A); przed szafą, kamieniem albo dziwnym drzewem – szukanie</li>
     <li><b>X</b>, <b>ESC</b> albo <b>BACKSPACE</b> – wstecz (przycisk B)</li>
     <li><b>ENTER</b> – menu START</li>
@@ -453,7 +475,9 @@ async function menuStart() {
     if (co === 'KULFONY') { await Okna.druzyna(G, 'pole'); const k = prowadzacy(G); scena.ustawKulfona(kulfonZaGraczem(G)); }
     if (co === 'PLECAK') {
       const r = await Okna.plecak(G, false);
-      if (r && PRZEDMIOTY[r.id].ozywia) {
+      if (r && PRZEDMIOTY[r.id].ucieczka) { if (await uzyjLiny(G, port)) return; }
+      else if (r && PRZEDMIOTY[r.id].trzymany) await Okna.dajITekst(G, G.druzyna[r.cel], r.id);
+      else if (r && PRZEDMIOTY[r.id].ozywia) {
         const m = G.druzyna[r.cel];
         if (m.pz > 0) await Okna.mow('OŻYWIACZ działa tylko na zemdlonego Kulfona.');
         else { G.plecak[r.id]--; m.pz = Math.max(1, Math.floor(m.maxpz * PRZEDMIOTY[r.id].ozywia)); Dzwiek.efekt('wyzej'); await Okna.mow(m.nazwa + ' budzi się!'); }
@@ -897,7 +921,7 @@ async function odbierzPrezent(p, od) {
 async function intro() {
   await Okna.mow('Wielka burza przeszła nad krainą. Rano wszystko lśniło od deszczu…');
   await Okna.mow('…a w KULFONOWIE zaczynała się nowa przygoda.');
-  await Okna.mow('Sterowanie: STRZAŁKI – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
+  await Okna.mow('Sterowanie: STRZAŁKI albo trzymana MYSZKA – chodzenie, SPACJA – rozmowa, ENTER – menu. Wszystkie klawisze: ENTER → POMOC.');
 }
 
 function podajImie() {
@@ -947,8 +971,8 @@ async function zaprosDoDruzyny(o) {
 }
 
 // Wymiana Kulfonów: ja proponuję swojego, brat wybiera, którego da w zamian.
-const opisK = m => m.nazwa + ' Lv ' + m.lvl;
-const tenSam = (a, b) => a && b && a.id === b.id && a.lvl === b.lvl && a.pd === b.pd;
+const opisK = m => m.nazwa + ' Lv ' + m.lvl + (trzyma(m) ? ' (trzyma: ' + trzyma(m).nazwa + ')' : '');   // przedmiot idzie na wymianę razem z Kulfonem
+const tenSam = (a, b) => a && b && a.id === b.id && a.lvl === b.lvl && a.pd === b.pd && (a.przedmiot || '') === (b.przedmiot || '');   // przedmiot też – inaczej dałoby się go podwoić, zabierając go w trakcie wymiany
 async function wymiana(o) {
   if (G.druzyna.length < 2) return Okna.mow('Musisz mieć co najmniej 2 Kulfony, żeby jednego wymienić.');
   const i = await Okna.druzyna(G, 'cel', 'Którego Kulfona dajesz?');
@@ -1201,7 +1225,7 @@ function pasekOnline() {
 }
 
 // ---------------------------------------------------------------- start
-Sterowanie.podlacz();
+Sterowanie.podlacz(); Sterowanie.podlaczMysz($('ekran'));
 $('ekran').addEventListener('wheel', e => { e.preventDefault(); scena.przybliz(e.deltaY); }, { passive: false });
 $('wersja').textContent = 'wersja ' + WERSJA;
 requestAnimationFrame(petla);

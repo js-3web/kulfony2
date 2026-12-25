@@ -1,7 +1,7 @@
 // =====================================================================
 // TEST SCENY Z BABCIĄ JOLĄ I NERO W PRZEGLĄDARCE (2.23)
 //   wejście na DROGĘ ZWYCIĘZCÓW → babcia z pieskiem → atak LABRAPIESŁA → STRACH I PANIKA → wchodzi drużyna gracza
-//   → nagroda → babcia odchodzi z NERO na rękach → STAROŻYTNA KULFOKULA pyta przed rzutem i łapie TYRANOKULFOSA.
+//   → nagroda → babcia odchodzi z NERO na rękach → STAROŻYTNA KULFOKULA: gra pyta przed rzutem i łapie TYRANOKULFOSA.
 // Uruchom:  node tests/e2e-jola.mjs     (SKALA=2 – ostrzejsze zrzuty)
 // =====================================================================
 import { createRequire } from 'node:module';
@@ -90,7 +90,7 @@ await klawisz('ArrowDown'); await klawisz('Space', 1, 300); await klawisz('Space
 await strona.fill('#imie', 'TYMEK'); await strona.click('#imie-forma button[type=submit]');
 await strona.waitForFunction(() => window.KULFONY2.G);
 await klikajA();
-await strona.evaluate(() => { const k = window.KULFONY2; k.dodajKulfona('wydrokrol', 62); k.dodajKulfona('wielokulfonos', 50); Object.assign(k.G.flagi, { starter: 'wydrus', lab_zamkniety: 1, tyrano_spotkany: 1, pokonany_klonowski: 1 }); k.G.kd = 19; k.ustawLosowanie(() => 0.5);
+await strona.evaluate(() => { const k = window.KULFONY2; k.dodajKulfona('wydrokrol', 62); k.dodajKulfona('wielokulfonos', 50); Object.assign(k.G.flagi, { starter: 'wydrus', lab_zamkniety: 1, tyrano_spotkany: 1, pokonany_klonowski: 1 }); k.G.kd = 19; k.G.druzyna[0].ruchy = [{ id: 'tsunami', pp: 5 }]; k.ustawLosowanie(() => 0.5);
   const s = k.scena3d, org = s.polecenie; window.__ataki = []; s.polecenie = (typ, d) => { if (typ === 'atak') window.__ataki.push(d.ruch); return org(typ, d); }; });
 const doAtaku = async id => { for (let i = 0; i < 300; i++) { if ((await strona.evaluate(() => window.__ataki)).includes(id)) return true; if (i % 12 === 11) await strona.keyboard.press('Space'); await czekaj(100); } return false; };
 

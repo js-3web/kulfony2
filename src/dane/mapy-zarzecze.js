@@ -211,6 +211,7 @@ export const MAPY_ZARZECZA = {
   centrum_skalkowo: centrum('KULFOCENTRUM W SKAŁKOWIE'),
   dom_skalkowo: domek('DOM GÓRNIKÓW', [{ id: 'gornikowa', x: 5, y: 2, kier: 'down', wyglad: 'mama', skrypt: 'gornikowa' }], '#d8d0c8'),
   kopalnia: {
+    lina: true,
     nazwa: 'KOPALNIA SKAŁKOWO', arena: 'jaskinia', wnetrze: true, muzyka: 'droga', sciany: '#4a4038', podloga: '#6a5a48',
     kafle: [
       '#############',
@@ -383,6 +384,7 @@ export const MAPY_ZARZECZA = {
   },
   centrum_wyspa: centrum('KULFOCENTRUM NA WYSPIE MGIEŁ'),
   stacja: {
+    lina: true,
     nazwa: 'STACJA BADAWCZA NOWOKULF', arena: 'laboratorium', wnetrze: true, muzyka: 'trener', sciany: '#a8b0b8', podloga: '#707880',
     kafle: ['###########', '#rr_v_v_rr#', '#_________#', '#_t_____t_#', '#_________#', '#_________#', '#_________#', '#####E#####'],
     wyjscie: [5, 7],
@@ -395,6 +397,7 @@ export const MAPY_ZARZECZA = {
         poWalce: ['LABORANTKA: Myślisz, że wygrałeś? Doktor ma w laboratorium Kulfona, którego nikt nie pokona…'] }]
   },
   latarnia: {
+    lina: true,
     nazwa: 'LATARNIA', wnetrze: true, muzyka: 'centrum', sciany: '#e8e0d0', podloga: '#a09080',
     kafle: ['#########', '#r__h__r#', '#_______#', '#_t___t_#', '#_______#', '#P_____P#', '#_______#', '####E####'],
     wyjscie: [4, 7],

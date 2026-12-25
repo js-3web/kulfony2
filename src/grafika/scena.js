@@ -434,6 +434,16 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     renderer.render(swiat, kamera);
   }
 
+  // Które miejsce mapy wskazuje kursor? Z kamery przez kursor biegnie promień; szukamy, gdzie przecina
+  // poziomą płaszczyznę na wysokości tułowia postaci (0,4 – tam patrzy kamera). Wynik: przesunięcie w polach
+  // od środka kadru, czyli od gracza. Liczymy od kadru, a nie od samej postaci, bo kamera dogania gracza
+  // z lekkim opóźnieniem i przy nieruchomym kursorze kierunek by skakał.
+  const promien = new THREE.Raycaster(), tulow = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4), trafienie = new THREE.Vector3(), kursor = new THREE.Vector2();
+  function podKursorem(x, y) {
+    promien.setFromCamera(kursor.set(x, y), kamera);
+    return promien.ray.intersectPlane(tulow, trafienie) ? { dx: trafienie.x - cel.x, dy: trafienie.z - cel.z } : null;
+  }
+
   function info() {
     const i = renderer.info.render;
     let gpu = 'nieznana';
@@ -446,6 +456,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     ustawMape, dodajPostac, usunPostac, skupKamere, ustawPostacie, ustawKulfona, skokKamery, ustawInnych, emotka, polecenie, klatka, info,
     ustawJakosc, get jakosc() { return jakosc; }, get reczna() { return reczna; },
     przybliz(z) { kam.dystCel = Math.min(24, Math.max(8, kam.dystCel * (z > 0 ? 1.1 : 0.9))); },
+    podKursorem,
     get tryb() { return tryb; },
     przejscia: () => przejscia ? przejscia.opis() : [],   // co stoi przy wyjściach z mapy (do testów)
     get arena() { return tlo && tlo.rodzaj; },   // które tło walki stoi na scenie (do testów)

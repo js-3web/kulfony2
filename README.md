@@ -70,7 +70,7 @@ Część 1 (Game Boy 2D) żyje dalej osobno: [js-3web/kulfony](https://github.co
 - **Profesor Gałązka** liczy KULFODEKS (pod koniec mówi, kogo brakuje). Za wszystkie Kulfony (od 2.12: 113): plansza KULFODEKS UKOŃCZONY i **ZŁOTA KULA ×3** (łapie każdego Kulfona za pierwszym razem).
 - Rodzina w Kulfonowie i Radzyniowie gratuluje Czempionowi.
 
-Strzałki/WASD – chodzenie · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · O – obowiązki · T – czat · kółko myszy – przybliżenie.
+Strzałki/WASD – chodzenie · myszka: trzymaj lewy przycisk, a postać idzie za kursorem; kliknięcie osoby lub skrzyni tuż obok działa jak Spacja · Spacja/Z – A (rozmowa, wybór) · X/Esc – B (wróć) · Enter – menu START · M – dźwięk · F – licznik klatek (FPS) · O – obowiązki · T – czat · kółko myszy – przybliżenie.
 Na ekranie dotykowym pojawia się krzyżak i przyciski A/B/START.
 
 ## Etap 11 – tata jak w części 1
@@ -225,6 +225,7 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - `tests/e2e-drobne.mjs` – reszta przeglądu 2.15.2: bufory karty graficznej nie rosną przy zmianach mapy, CO DALEJ? i POMOC w menu, pad do gry, zapis w chmurze przy chowaniu karty, wymiana z potwierdzeniem, wyjście gospodarza walki 2 na 2, konsola bez narzędzi na zwykłej stronie.
 - `tests/e2e-walki-online.mjs` – walki online 2.17: drużyna w trawie walczy 2 na 2 z dwoma dzikimi (TYMEK łapie jednego KULFOKULĄ), pojedynek FRANEK–TYMEK po przyjęciu wyzwania (drużyny po sparingu bez zmian).
 - `tests/e2e-ruchy.mjs` – ruchy popisowe w prawdziwych walkach: SMOCZY ODDECH na dzikim Kulfonie, pojedynek z RZEKĄ LAWY i NURKOWANIEM (obaj bracia widzą te same animacje).
+- `tests/e2e-mysz.mjs` – sterowanie myszką: chodzenie za kursorem, puszczenie, obchodzenie przeszkód, drzwi, rozmowa, klikanie osób i skrzyń obok, kursor poza oknem gry, pierwszeństwo klawiatury.
 - GitHub Actions uruchamia szybkie testy przy każdym PR (`.github/workflows/testy.yml`).
 
 ## Mapa świata (2.16.0)
@@ -249,6 +250,24 @@ node tests/sprawdz.mjs --e2e    # + przejście etapu 1, testy rozdziałów 1–9
 - Schowki leżą tylko na kaflach, które już wcześniej blokowały drogę, więc stare zapisy działają bez zmian. Znalezione zapisują się jako flagi `skarb_<id>`.
 - **Nowy schowek** = jedna linijka w `src/dane/schowki.js` (mapa, współrzędne, przedmiot, ile). Walidator map sprawdza, czy da się przed nim stanąć. Zasady: `src/logika/schowki.js`.
 - `tests/e2e-schowki.mjs` – szafa, drzewo, kamień i skała w przeglądarce, zapis w chmurze, osobne skarby braci.
+
+## Lina awaryjna i przedmioty trzymane
+
+- **LINA AWARYJNA** (300 KD, w sklepach od zbudowania tratwy): START → PLECAK → LINA wyprowadza prosto na dwór z jaskini, laboratorium, latarni, kaldery, legowiska… Działa raz. Gdzie nie ma z czego uciekać (zwykłe drogi, domy, Liga), gra odmawia i lina się nie zużywa. W walce liny użyć się nie da.
+- **Przedmioty trzymane:** jeden Kulfon trzyma jeden przedmiot. START → KULFONY → wybierz Kulfona → PRZEDMIOT (albo START → PLECAK → przedmiot). Przedmiot się nie zużywa, można go zabrać lub zamienić, idzie z Kulfonem do SKRZYNKI i na wymianę.
+
+| Przedmiot | Co daje | Skąd |
+|---|---|---|
+| CZERWONA OPASKA | ATAK +15% | sklep po ODZNACE KŁOSA, 1500 KD |
+| DREWNIANA TARCZA | OBRONA +15% | wujek Jacek (raz), sklep po ODZNACE KAMIENIA, 1500 KD |
+| SZYBKIE TRAMPKI | SZYBKOŚĆ +20% | sklep po ODZNACE FALI, 1500 KD |
+| TERMOS Z ZUPĄ | co turę walki leczy 1/16 PŻ | babcia Danusia (raz, po zbudowaniu tratwy), sklep po ODZNACE WIATRU, 2500 KD |
+| MĄDRA KSIĄŻKA | +50% PD | profesor za 10 złapanych gatunków (raz), sklep po ODZNACE METROPOLII, 4000 KD |
+| CZTEROLISTNA KONICZYNA | raz na walkę ratuje przed zemdleniem (1 PŻ) | profesor za 30 złapanych gatunków |
+
+- Bonusy do statystyk liczy `przelicz()` w `src/logika/kulfon.js`, więc działają tak samo w walce 1 na 1, 2 na 2, w pojedynku i na karcie Kulfona.
+- **Nowy przedmiot** = wpis w `src/dane/przedmioty-trzymane.js`. **Nowa mapa, z której ma wyprowadzać lina** = pole `lina: true` (wnętrze z drzwiami) albo `lina: { mapa, x, y, kier }`; dobre pole wyjścia sprawdza walidator map.
+- Pliki: `src/logika/trzymane.js`, `src/logika/lina.js`. Test: `node tests/e2e-przedmioty.mjs`.
 
 ## Ścieżki i przejścia
 - **Ścieżki** mają ciemny brzeg i kamyki, więc widać je także na piasku, śniegu i popiele; w mieście to asfalt z białymi kreskami. Na każdej mapie droga łączy wszystkie wyjścia i drzwi domów (pilnuje tego test logiki). Przez wysoką trawę w poprzek drogi prowadzi wydeptany pas – dzikie Kulfony dalej tam siedzą.
@@ -280,6 +299,17 @@ Scena fabularna na DYMNYCH PUSTKOWIACH (pierwsza droga po laboratorium w Hrubies
 - **Wygląd** obu olbrzymów to modele `tyran` i `malpa` w `src/grafika/modele-inne.js` (patrz „Gładkie Kulfony 3D”).
 
 Pliki: `src/logika/fabula-tyranokulfos.js` (scena i walka mamy), `src/dane/mapy-tyran.js` (dolina), nowe ataki na końcu `src/grafika/ataki.js`. Test: `node tests/e2e-tyranokulfos.mjs`.
+
+## Babcia Jola i NERO (2.23.0)
+
+Scena na początku DROGI ZWYCIĘZCÓW (trzy kroki za wejściem z Gniazdowa, nie da się jej ominąć). Raz w grze dla każdego gracza.
+
+- **Przebieg:** babcia Jola spaceruje z NERO i prosi o pomoc w sprzątaniu, rozmowę przerywa LABRAPIESEŁ. Na arenie najpierw stoi NERO i używa ruchu STRACH I PANIKA, potem do tej samej walki wchodzi drużyna gracza.
+- **NERO to pies, nie Kulfon** (pole `pies: true`): nie da się go złapać i nie ma go w KULFODEKSIE. Jest w tabeli gatunków tylko dlatego, że staje na arenie.
+- **LABRAPIESEŁ** (poziom 52) to zwykły nowy Kulfon: można go złapać w tej walce albo później w trawie na DRODZE ZWYCIĘZCÓW. Z walki o NERO nie można uciec. Po przegranej babcia czeka dalej.
+- **Nagroda:** 5000 KD i **STAROŻYTNA KULFOKULA**. Łapie każdego dzikiego Kulfona na 100%, nie da się jej kupić ani dostać w prezencie, w plecaku może być najwyżej jedna (pole `jedyna: true`), a gra pyta przed rzutem.
+
+Pliki: `src/logika/fabula-jola.js` (scena), opcje `wstep` i `bezUcieczki` w `src/logika/walka.js`. Test: `node tests/e2e-jola.mjs`.
 
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:

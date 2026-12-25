@@ -196,3 +196,7 @@ canvas.portret { display: block; flex: none; }
 .nowosc-ikona { font-size: 1.7em; width: 1.4em; text-align: center; flex: none; }
 .nowosc b { display: block; color: #ffe9a0; }
 .nowosc span { font-size: 0.85em; }
+/* przedmiot trzymany przez Kulfona – na karcie i w INFO */
+.karta-prawa > .karta-trzyma { color: #2a6a3a; font-weight: bold; white-space: normal; }
+.info-trzyma { margin-top: 6px; color: #2a6a3a; font-weight: bold; }
+.info-pd { margin-top: 6px; }   /* wcześniej klasa „pd” (pasek z walki, 6 px wysokości) ucinała ten napis */

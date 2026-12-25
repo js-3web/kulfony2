@@ -14,6 +14,7 @@ import { MAPY, SOLIDNE, START, DOM } from '../src/dane/mapy.js';
 import { GATUNKI, RUCHY, PRZEDMIOTY, ZLAPALNE } from '../src/dane/kulfony.js';
 import { SCHOWKI, GDZIE, PUSTE } from '../src/dane/schowki.js';
 import { DROGA } from '../src/logika/drogi.js';
+import { celLiny } from '../src/logika/lina.js';
 import { TPL } from '../src/dane/szablony.js';
 import { STARTERY, PREZENTY_FABULY, JESZCZE_NIEDOSTEPNE } from '../src/logika/fabula-dane.js';
 
@@ -68,6 +69,7 @@ for (const [id, m] of Object.entries(MAPY)) {
   }
   for (const k of Object.keys(m.skrzynie)) { const [x, y] = k.split(',').map(Number); ok(kafel(m, x, y) === 'c', `${id}: skrzynia bez kafla c na ${k}`); }
   m.kafle.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'c') ok(m.skrzynie[x + ',' + y], `${id}: kafel skrzyni bez zawartości (${x},${y})`); if (c === 'S') ok(m.tabliczki[x + ',' + y], `${id}: tabliczka bez napisu (${x},${y})`); }));
+  for (const [k, s] of Object.entries(m.skrzynie)) ok(!s.przedmiot || PRZEDMIOTY[s.przedmiot], `${id}: skrzynia ${k} ma nieznany przedmiot ${s.przedmiot}`);
   if (m.spotkania) for (const [g, a, b] of m.spotkania.lista) { ok(GATUNKI[g] && a <= b, `${id}: złe spotkanie ${g}`); ok(m.kafle.some(r => r.includes(m.spotkania.woda ? '~' : ',')), `${id}: spotkania bez wysokiej trawy`); }
 }
 
@@ -88,6 +90,14 @@ for (const [id, m] of Object.entries(MAPY)) {
   ok(m.przejscia.every(p => odw.has(id + ':' + p.x + ',' + p.y)), `${id}: nie da się dojść do któregoś przejścia`);
   for (const n of m.npc) ok(sasiad(id, n.x, n.y), `${id}: nie da się podejść do ${n.id}`);
   for (const k of [...Object.keys(m.skrzynie), ...Object.keys(m.tabliczki)]) { const [x, y] = k.split(',').map(Number); ok(sasiad(id, x, y), `${id}: nie da się podejść do ${k}`); }
+}
+// LINA AWARYJNA: wychodzi na wolne, osiągalne pole na mapie, z której już nie trzeba uciekać
+for (const [id, m] of Object.entries(MAPY)) {
+  if (!m.lina) continue;
+  const c = celLiny(id);
+  ok(c && MAPY[c.mapa], `${id}: lina prowadzi donikąd (lina: true działa tylko we wnętrzu z drzwiami)`); if (!c || !MAPY[c.mapa]) continue;
+  ok(odw.has(c.mapa + ':' + c.x + ',' + c.y), `${id}: lina wyprowadza na złe pole ${c.mapa} (${c.x},${c.y})`);
+  ok(!MAPY[c.mapa].lina && !MAPY[c.mapa].wnetrze, `${id}: lina nie wyprowadza na zewnątrz (${c.mapa})`);
 }
 ok(odw.has(DOM.mapa + ':' + DOM.x + ',' + DOM.y), 'pole DOM (powrót po przegranej) jest nieosiągalne');
 

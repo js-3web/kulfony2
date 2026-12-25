@@ -12,7 +12,8 @@
 import { GATUNKI, RUCHY, PRZEDMIOTY, skutecznosc } from '../dane/kulfony.js';
 import { MAPY } from '../dane/mapy.js';
 import { nawiedzona } from './swiat.js';
-import { stworzKulfona, przelicz, rnd, losInt, pdZaWygrana, dodajPD, ewolucjaGotowa, ewoluuj, wylecz } from './kulfon.js';
+import { stworzKulfona, przelicz, rnd, losInt, pdZaWygrana, pdDla, dodajPD, ewolucjaGotowa, ewoluuj, wylecz } from './kulfon.js';
+import { zadajObrazenia, tekstRatunku, koniecTury } from './trzymane.js';
 
 export const ozyw = (m, czesc) => { m.pz = Math.max(1, Math.floor(m.maxpz * czesc)); };
 const mnoznik = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);   // stopnie wzmocnienia −6…+6
@@ -107,6 +108,7 @@ async function petla(G, W, port, opt = {}) {
     } else await atak(W, 'e', ruchWroga(W), port);
     if (W.E.pz <= 0) { const r = await wrogMdleje(G, W, port); if (r) return r; }
     if (W.P.pz <= 0) { const r = await graczMdleje(G, W, port); if (r) return r; }
+    await koniecTury(W, [['p', W.P]], port);
     W.runda++;
   }
 }
@@ -163,7 +165,9 @@ async function menuWalki(G, W, port) {
 // Kula, która jest tylko jedna w grze: pytamy, zanim poleci. Pierwsza odpowiedź to NIE, żeby nie wyrzucić jej, klikając za szybko.
 export async function naPewnoRzucic(port, id, nazwa) {
   const p = PRZEDMIOTY[id];
-  return !p.jedyna || await port.wybierz(['NIE, ZACHOWAM JĄ', 'TAK, RZUCAM!'], { tytul: 'To jedyna ' + p.nazwa + ' w grze! Rzucić ją w ' + nazwa + '?' }) === 1;
+  if (!p.jedyna) return true;
+  await port.mow('To jedyna ' + p.nazwa + ' w całej grze! Na pewno chcesz ją rzucić w ' + nazwa + '?');
+  return await port.wybierz(['NIE, ZACHOWAM JĄ', 'TAK, RZUCAM!'], { tytul: 'Rzucić ją teraz?' }) === 1;
 }
 
 export function opisRuchu(slot, cel) {
@@ -218,8 +222,9 @@ async function atak(W, s, idx, port) {
   if (e === 0) { await port.mow('To nie działa na ' + D.nazwa + '...'); return; }
   await port.anim('trafienie', { strona: sD, e, kryt, typ: r.typ });
   if (r.wariat && A.pz * 3 < A.maxpz) await port.mow(A.nazwa + ' jest mały, ale WARIAT! Bije podwójnie!');
-  D.pz = Math.max(0, D.pz - obr);
+  const uratowany = zadajObrazenia(W, D, obr);
   await port.anim('pz', { strona: sD });
+  if (uratowany) await port.mow(tekstRatunku(D));
   if (kryt) await port.mow('Trafienie krytyczne!');
   if (e > 1) await port.mow('To bardzo skuteczne!'); else if (e < 1) await port.mow('To niezbyt skuteczne...');
   await przestrasz(W, sD, D, r, port);
@@ -279,7 +284,7 @@ async function wrogMdleje(G, W, port) {
   if (widzowie.length) {
     const pol = Math.max(1, Math.floor(cale / 2));
     await port.mow('Reszta drużyny patrzy i uczy się: +' + pol + ' PD dla każdego!');
-    for (const m of widzowie) await dajPD(m, pol, port, W, true);
+    for (const m of widzowie) await dajPD(m, pol, port, W, pdDla(m, pol) === pol);   // z KSIĄŻKĄ dostaje więcej – wtedy osobny napis
   }
   W.uczestnicy = new Set([W.pi]);
   if (!W.dziki) {
@@ -297,7 +302,8 @@ async function wrogMdleje(G, W, port) {
   return 'wygrana';
 }
 
-async function dajPD(m, ile, port, W, cicho = false) {
+async function dajPD(m, ile0, port, W, cicho = false) {
+  const ile = pdDla(m, ile0);
   if (!cicho) await port.mow(m.nazwa + ' zdobywa ' + ile + ' pkt. doświadczenia!');
   for (const z of dodajPD(m, ile)) {
     if (z.typ === 'poziom') { if (m === W.P) await port.anim('pz', { strona: 'p' }); await port.anim('poziom', {}); await port.mow(m.nazwa + ' awansuje na poziom ' + z.lvl + '!'); }
