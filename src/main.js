@@ -323,7 +323,7 @@ function poKroku() {
   }
   if (kamilekWybiega(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); await SKRYPTY.kamilek(G, port); });   // 2.20
   if (tyranWychodzi(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.tyranoScena(G, port, wyleczDruzyne); } finally { port.kamera(null); port.zabierz('tyran'); port.zabierz('mama'); } });   // 2.22
-  if (jolaSpaceruje(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.babciaJola(G, port); } finally { for (const id of ['jola', 'nero', 'labra']) port.zabierz(id); } });   // 2.23
+  if (jolaSpaceruje(G)) return skrypt(async () => { await scena.polecenie('wykrzyknik', { id: 'gracz' }); try { await SKRYPTY.babciaJola(G, port); } finally { port.kamera(null); for (const id of ['jola', 'nero', 'labra']) port.zabierz(id); } });   // 2.23
   const dziki = losujSpotkanie(G);
   if (dziki) skrypt(() => port.walka({ dziki, trawa: true }));
 }

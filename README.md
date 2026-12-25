@@ -267,6 +267,17 @@ Scena fabularna na DYMNYCH PUSTKOWIACH (pierwsza droga po laboratorium w Hrubies
 
 Pliki: `src/logika/fabula-tyranokulfos.js` (scena i walka mamy), `src/dane/mapy-tyran.js` (dolina), nowe ataki na końcu `src/grafika/ataki.js`. Test: `node tests/e2e-tyranokulfos.mjs`.
 
+## Babcia Jola i NERO (2.23.0)
+
+Scena na początku DROGI ZWYCIĘZCÓW (trzy kroki za wejściem z Gniazdowa, nie da się jej ominąć). Raz w grze dla każdego gracza.
+
+- **Przebieg:** babcia Jola spaceruje z NERO i prosi o pomoc w sprzątaniu, rozmowę przerywa LABRAPIESEŁ. Na arenie najpierw stoi NERO i używa ruchu STRACH I PANIKA, potem do tej samej walki wchodzi drużyna gracza.
+- **NERO to pies, nie Kulfon** (pole `pies: true`): nie da się go złapać i nie ma go w KULFODEKSIE. Jest w tabeli gatunków tylko dlatego, że staje na arenie.
+- **LABRAPIESEŁ** (poziom 52) to zwykły nowy Kulfon: można go złapać w tej walce albo później w trawie na DRODZE ZWYCIĘZCÓW. Z walki o NERO nie można uciec. Po przegranej babcia czeka dalej.
+- **Nagroda:** 5000 KD i **STAROŻYTNA KULFOKULA**. Łapie każdego dzikiego Kulfona na 100%, nie da się jej kupić ani dostać w prezencie, w plecaku może być najwyżej jedna (pole `jedyna: true`), a gra pyta przed rzutem.
+
+Pliki: `src/logika/fabula-jola.js` (scena), opcje `wstep` i `bezUcieczki` w `src/logika/walka.js`. Test: `node tests/e2e-jola.mjs`.
+
 ## Uruchomienie u siebie
 Moduły JavaScript nie działają po dwukliku w plik (adres `file://`), potrzebny jest mały serwer:
 `python -m http.server 8000` w folderze gry, potem w przeglądarce `http://localhost:8000`.

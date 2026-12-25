@@ -1474,7 +1474,7 @@ test('STAROŻYTNA KULFOKULA: 100% na każdego Kulfona, tylko jedna, nie do kupie
   const G = naDrodze(); G.plecak.starozytna = 7; assert.equal(napraw(JSON.parse(JSON.stringify(G))).G.plecak.starozytna, 1);
   ustawLosowanie(staly(0.999)); G.plecak.starozytna = 1;
   const p = port(), pytania = []; let tak = 0; p.G = G; p.plecak = async () => ({ id: 'starozytna' });
-  p.wybierz = async (o, op) => { if (/jedyna/.test(op.tytul)) { pytania.push(o[0]); return tak++; } return 1; };   // najpierw NIE, potem TAK
+  p.wybierz = async (o, op) => { if (/Rzucić ją/.test(op.tytul)) { pytania.push(o[0]); return tak++; } return 1; };   // najpierw NIE, potem TAK
   assert.equal(await walka(G, { dziki: stworzKulfona('tyranokulfos', 60), legenda: true }, p), 'zlapany');
   assert.deepEqual(pytania, ['NIE, ZACHOWAM JĄ', 'NIE, ZACHOWAM JĄ']); assert.equal(G.plecak.starozytna, 0);
   assert.equal(prezentRodziny(G, { kind: 'przedmiot', payload: { id: 'starozytna', n: 5 } }), null, 'nie da się jej dostać w prezencie');

@@ -163,7 +163,9 @@ async function menuWalki(G, W, port) {
 // Kula, która jest tylko jedna w grze: pytamy, zanim poleci. Pierwsza odpowiedź to NIE, żeby nie wyrzucić jej, klikając za szybko.
 export async function naPewnoRzucic(port, id, nazwa) {
   const p = PRZEDMIOTY[id];
-  return !p.jedyna || await port.wybierz(['NIE, ZACHOWAM JĄ', 'TAK, RZUCAM!'], { tytul: 'To jedyna ' + p.nazwa + ' w grze! Rzucić ją w ' + nazwa + '?' }) === 1;
+  if (!p.jedyna) return true;
+  await port.mow('To jedyna ' + p.nazwa + ' w całej grze! Na pewno chcesz ją rzucić w ' + nazwa + '?');
+  return await port.wybierz(['NIE, ZACHOWAM JĄ', 'TAK, RZUCAM!'], { tytul: 'Rzucić ją teraz?' }) === 1;
 }
 
 export function opisRuchu(slot, cel) {
