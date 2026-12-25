@@ -9,7 +9,7 @@ import { npcWidoczny } from './swiat.js';
 import { MAPY } from '../dane/mapy.js';
 
 const KROK = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-export const ZA_MAPA = 4;   // tyle pól za krawędzią mapy jeszcze rysujemy (OBRZEZE w swiat3d.js)
+export const ZA_MAPA = 10;   // tyle pól za krawędzią mapy ciągnie się jeszcze droga (tyle samo krajobrazu rysuje grafika/teren.js – DAL)
 
 // Pola, po których „idzie droga”: ścieżka, most, pomost, chodnik.
 export const DROGA = new Set(['=', 'm', 'd', 'a']);
