@@ -189,7 +189,10 @@ Jeśli w Chrome jest bardzo wolno: Ustawienia → System → „Używaj akcelera
 | `src/grafika/popisowe.js` | wielkie animacje najmocniejszych ruchów każdego typu (ocean ognia, wielka fala, głowa smoka…) |
 | `src/logika/areny.js`, `src/grafika/areny.js` | tła walki: wybór według terenu i rysowanie |
 | `src/dane/mapy-miejsca.js`, `src/logika/fabula-miejsca.js` | miejsca z nagrodami: mapy i przebieg |
-| `src/dzwiek.js` | muzyka i efekty w stylu Game Boya (syntezator z części 1, nowe melodie) |
+| `src/dzwiek.js` | kiedy i co gra: muzyka z wyprzedzeniem 0,7 s, efekty w stylu Game Boya |
+| `src/dane/piosenki.js` | nuty, akordy i aranżacje (kto co gra) oraz brzmienia miejsc: łąka, śnieg, jaskinia, ogień, morze |
+| `src/logika/aranz.js` | układa z tego listę nut dla każdego instrumentu; `miejsceMapy()` wybiera brzmienie mapy (pole `brzmienie` albo teren) |
+| `src/orkiestra.js` | instrumenty liczone na żywo, bez plików z nagraniami |
 | `src/logika/walka2.js` | walka 2 na 2 (bracia przeciw trenerowi albo dwóm dzikim) – sama logika, testowana w Node |
 | `src/dane/zmiany.js`, `src/logika/zmiany.js` | lista zmian (okno CO NOWEGO?) i numer wersji gry |
 | `src/logika/pojedynek.js` | pojedynek braci 1 na 1 (sparing na kopiach drużyn) – sama logika |

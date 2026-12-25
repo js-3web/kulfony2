@@ -1795,3 +1795,38 @@ test('Gładki świat: klocek bez zaokrągleń ma wszystkie 6 ścian (podłogi, l
     assert.equal(sciany.size, 6, 'zaokrąglenie ' + r + ': ' + [...sciany].join(' | '));
   }
 });
+
+test('Muzyka: każda piosenka ma równe takty, a wszystkie głosy i mapy używają znanych piosenek, brzmień i instrumentów', async () => {
+  const { PIOSENKI, BRZMIENIA } = await import('../src/dane/piosenki.js'), { rozpisz, nuty, akordy, miejsceMapy, KROKI_TAKTU } = await import('../src/logika/aranz.js'), { INSTRUMENTY } = await import('../src/orkiestra.js');
+  const dl = l => l.at(-1).k + l.at(-1).dl;
+  for (const [nazwa, p] of Object.entries(PIOSENKI)) {
+    assert.equal(dl(nuty(p.melodia)), dl(nuty(p.bas)), nazwa + ': melodia i bas tej samej długości'); assert.equal(dl(akordy(p.akordy)), dl(nuty(p.bas)), nazwa + ': akordy na całą piosenkę');
+    if (p.petla) for (const takt of [...p.melodia.split('|'), ...p.bas.split('|')]) assert.equal(dl(nuty(takt)), KROKI_TAKTU, nazwa + ': takt „' + takt + '”');
+    for (const s of p.przebiegi) for (const w of [s.bebny, s.wejscie, s.zakonczenie]) assert.ok(!w || w.length % 8 === 0, nazwa + ': bębny po 8 znaków na takt');
+    for (const m of Object.keys(BRZMIENIA)) { const roz = rozpisz(p, m); for (const e of roz.przebiegi.flat()) { assert.ok(INSTRUMENTY.includes(e.i), nazwa + '/' + m + ': instrument ' + e.i); assert.ok(e.k >= 0 && e.k + e.dl <= roz.kroki + 0.2 && e.v > 0, nazwa + ': zdarzenie w granicach piosenki'); } }
+  }
+  for (const [id, m] of Object.entries(MAPY)) { assert.ok(PIOSENKI[m.muzyka], id + ': piosenka ' + m.muzyka); assert.ok(BRZMIENIA[miejsceMapy(m)], id + ': brzmienie'); }
+  assert.deepEqual(['kulfonowo', 'mroznica', 'kopalnia', 'wulkanowo', 'portowo', 'rejs'].map(id => miejsceMapy(MAPY[id])), ['laka', 'snieg', 'jaskinia', 'ogien', 'morze', 'morze']);
+});
+
+test('Muzyka: melodia nie zniknęła w żadnym przebiegu, a drugi głos zawsze pasuje do akordu', async () => {
+  const { PIOSENKI } = await import('../src/dane/piosenki.js'), { rozpisz, nuty, akordy } = await import('../src/logika/aranz.js');
+  for (const [nazwa, p] of Object.entries(PIOSENKI)) {
+    const mel = nuty(p.melodia).filter(o => o.n !== null), ak = akordy(p.akordy);
+    rozpisz(p).przebiegi.forEach((lista, nr) => {
+      for (const o of mel) assert.ok(lista.some(e => e.k === o.k && e.n === o.n && e.dl === o.dl && e.i === p.przebiegi[nr].mel[0]), nazwa + ' ' + nr + ': brak nuty melodii w kroku ' + o.k);
+    });
+    const glos = rozpisz({ ...p, przebiegi: [{ druga: ['flet', 1] }] }).przebiegi[0]; assert.ok(glos.length > mel.length * 0.9, nazwa + ': drugi głos gra prawie zawsze');
+    for (const e of glos) { assert.ok(ak.find(a => e.k >= a.k && e.k < a.k + a.dl).n.some(x => (x - e.n) % 12 === 0), nazwa + ': drugi głos w akordzie, krok ' + e.k); assert.ok(e.n < mel.find(o => o.k === e.k).n, nazwa + ': drugi głos pod melodią'); }
+  }
+});
+
+test('Muzyka: struny gitary i harfy stroją (błąd do 4 setnych półtonu)', async () => {
+  const { struna } = await import('../src/orkiestra.js'), { czestotliwosc } = await import('../src/logika/aranz.js');
+  for (const sr of [44100, 48000]) for (let n = 55; n <= 67; n += 3) {
+    const f = czestotliwosc(n), x = struna(sr, f, { jasno: 3, trwa: 2.2 }), dl = Math.round(sr * 0.15), co = Math.round(sr * 0.02);
+    const faza = od => { let a = 0, b = 0; for (let i = 0; i < dl; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / dl), t = 2 * Math.PI * f * (od + i) / sr; a += w * x[od + i] * Math.cos(t); b -= w * x[od + i] * Math.sin(t); } return Math.atan2(b, a); };
+    let d = 0, p = faza(co); for (let j = 1; j <= 10; j++) { const q = faza(co * (j + 1)); let r = q - p; r -= 2 * Math.PI * Math.round(r / 2 / Math.PI); d += r; p = q; }
+    const setne = 1200 * Math.log2(1 + d / (2 * Math.PI * 10 * co / sr) / f); assert.ok(Math.abs(setne) < 4, 'nuta ' + n + ' przy ' + sr + ' Hz: ' + setne.toFixed(1));
+  }
+});

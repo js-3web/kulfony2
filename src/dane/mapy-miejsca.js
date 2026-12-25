@@ -116,7 +116,7 @@ export const MAPY_MIEJSC = {
 
   // ------------------------------------------------------------------ 3
   wyspa_skarbow: {
-    nazwa: 'WYSPA SKARBÓW', muzyka: 'wioska', niebo: '#90d8f8', pogoda: 'slonce', obrzeze: '~', drzewa: 'palmy', lina: { mapa: 'portowo', x: 20, y: 8 },
+    nazwa: 'WYSPA SKARBÓW', brzmienie: 'morze', muzyka: 'wioska', niebo: '#90d8f8', pogoda: 'slonce', obrzeze: '~', drzewa: 'palmy', lina: { mapa: 'portowo', x: 20, y: 8 },
     kafle: [
       '~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~ppppppppppppp~~~~',
