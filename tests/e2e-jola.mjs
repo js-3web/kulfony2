@@ -95,6 +95,7 @@ await strona.evaluate(() => { const k = window.KULFONY2; k.dodajKulfona('wydrokr
 const doAtaku = async id => { for (let i = 0; i < 300; i++) { if ((await strona.evaluate(() => window.__ataki)).includes(id)) return true; if (i % 12 === 11) await strona.keyboard.press('Space'); await czekaj(100); } return false; };
 
 // --- 1. spotkanie ---
+await strona.evaluate(() => window.KULFONY2.scena3d.pogoda.wymus({ rodzaj: 'slonce', godzina: 12 }));   // zawsze słoneczne południe – zrzuty nie zależą od pory dnia w grze
 await teleport('droga_zwyciezcow', 0, 20); await czekaj(1500);
 let s = await K(); for (let i = 0; i < 5 && !s.zajety; i++) s = await krok('right', 1);
 ok(s.zajety && s.x === 3, 'scena zaczyna się trzy kroki za wejściem (' + s.x + ',' + s.y + ')');

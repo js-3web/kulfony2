@@ -93,6 +93,7 @@ await strona.waitForFunction(() => window.KULFONY2.G);
 await klikajA();
 await strona.evaluate(() => { const k = window.KULFONY2; k.dodajKulfona('zarus', 25); k.ustawLosowanie(() => 0.99);   // 0.99 = bez dzikich Kulfonów po drodze
   for (const o of ['odznaka_klosa', 'odznaka_kamienia', 'tratwa', 'jacek_pokonany', 'kilof', 'zawal_usuniety']) k.G.flagi[o] = 1;
+  k.G.flagi.kamilek = 1;   // bez sceny z KAMILKIEM (2.20), która wybiega w tym samym miejscu i zasłaniała klawisz L
   k.G.flagi.starter = 'zarus'; k.G.zlapane.zarus = 1; k.G.plecak = { kula: 5 }; });
 
 // --- 1. wiatr na Szlaku Nadmorskim ---
