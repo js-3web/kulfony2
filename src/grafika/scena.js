@@ -212,8 +212,7 @@ export function stworzScene(canvas, { onJakosc } = {}) {
     p.root.children[1].visible = !(s.wys > 0.2);                            // cień stóp nie lata razem z postacią
     p.cialo.position.y = p.olbrzym ? (s.idzie ? Math.abs(Math.sin(czas * 7)) * 0.35 : 0) : s.idzie && !s.lot ? Math.abs(Math.sin(czas * 13)) * 0.045 : Math.sin(czas * 2 + s.fx) * 0.01;
     if (p.duch) p.cialo.position.y = 0.35 + Math.sin(czas * 1.8) * 0.12;   // duch unosi się nad ziemią
-    let kat = KAT[s.kier];
-    if (s.ukos) { const k2 = KAT[s.ukos]; kat = Math.atan2(Math.sin(kat) + Math.sin(k2), Math.cos(kat) + Math.cos(k2)); }   // idzie na ukos: patrzy pomiędzy oba kierunki
+    const kat = KAT[s.kier];
     if (p.kat === undefined) p.kat = kat;
     p.kat += Math.atan2(Math.sin(kat - p.kat), Math.cos(kat - p.kat)) * 0.3; p.cialo.rotation.y = p.kat;   // płynny obrót najkrótszą drogą
     if (p.czlowiek) { const u = p.czlowiek.userData.krok, c = s.lot ? 0.35 : s.idzie ? Math.sin(czas * 13) * 0.75 : 0; u.value += (c - u.value) * 0.35; }   // wymach nóg i rąk
