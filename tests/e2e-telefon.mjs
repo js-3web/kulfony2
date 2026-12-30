@@ -1,7 +1,7 @@
 // =====================================================================
 // TEST TELEFONU – w przeglądarce udającej telefon (Playwright), prawdziwymi zdarzeniami dotyku:
 //  • gra zajmuje cały ekran poziomo i pionowo, a okna nie chowają się pod gałką i przyciskami,
-//  • gałka: ślizganie palca zmienia kierunek bez odrywania, ukos, sunięcie wzdłuż ściany, menu,
+//  • gałka: ślizganie palca zmienia kierunek bez odrywania, tylko linie proste, menu,
 //  • dwa palce naraz (gałka + A), pełny ekran na Androidzie i instrukcja na iPhonie.
 // Zrzuty ekranu: node tests/e2e-telefon.mjs KATALOG
 // =====================================================================
@@ -76,14 +76,15 @@ async function telefon(nazwa, viewport, konto, iphone) {
   await przesun(1, ...wychyl(-1.9, 0.1)); const x0 = (await K()).x; s = await czekajNa(s => s.x < x0); ok(!!s, 'palec wyjechał poza kółko w lewo → idzie w lewo (' + opis(s) + ')');
   await przesun(1, ...wychyl(0.02, 0.05)); await czekajNa(s => !s.idzie); s = await K(); await czekaj(400); let p = await K(); ok(p.x === s.x && p.y === s.y, 'palec na środku kółka → stoi');
   await podnies(1);
-  await ustaw('kulfonowo', 8, 12); await poloz(1, ...wychyl(-0.6, 0.6)); await S.evaluate(() => { window.slad = []; const k = window.KULFONY2; window.sladBudzik = setInterval(() => { const t = k.G.x + ',' + k.G.y; if (window.slad.at(-1) !== t) window.slad.push(t); }, 5); });
-  await przesun(1, ...wychyl(0.6, 0.6)); await czekajNa(s => s.y >= 15); await podnies(1); await czekajNa(s => !s.idzie);
-  const slad = await S.evaluate(() => { clearInterval(window.sladBudzik); return window.slad; }), kroki = slad.slice(1).map((a, i) => { const [x, y] = a.split(',').map(Number), [u, v] = slad[i].split(',').map(Number); return Math.abs(x - u) + Math.abs(y - v); });
-  ok(kroki.filter(k => k === 2).length >= 2, 'gałka na ukos → kroki po przekątnej (' + slad.join(' → ') + ')');
+  // palec na skos (45°) i drgający wokół przekątnej: postać idzie jedną prostą, bez kroków po przekątnej i bez schodków
+  await S.evaluate(() => { const k = window.KULFONY2; window.nagraj = () => { window.slad = []; window.sladBudzik = setInterval(() => { const t = k.G.x + ',' + k.G.y; if (window.slad.at(-1) !== t) window.slad.push(t); }, 5); }; });
+  const slad = () => S.evaluate(() => { clearInterval(window.sladBudzik); return window.slad.map(t => t.split(',').map(Number)); }), tekst = t => t.map(p => p.join(',')).join(' → ');
+  await ustaw('kulfonowo', 6, 12); await S.evaluate(() => window.nagraj()); await poloz(1, ...wychyl(0.65, 0.55));
+  for (let i = 0; i < 12 && (await K()).x < 9; i++) { await przesun(1, ...(i % 2 ? wychyl(0.62, 0.58) : wychyl(0.55, 0.65))); await czekaj(120); }
+  await czekajNa(s => s.x >= 9); let t = await slad(); ok(t.length >= 4 && t.every(p => p[1] === 12), 'palec na skos → idzie jedną prostą w prawo (' + tekst(t) + ')');
+  await S.evaluate(() => window.nagraj()); await przesun(1, ...wychyl(0.2, 0.9)); await czekajNa(s => s.y >= 14); await podnies(1); await czekajNa(s => !s.idzie); t = await slad();
+  ok(t.at(-1)[1] >= 14 && t.slice(1).every((p, i) => Math.abs(p[0] - t[i][0]) + Math.abs(p[1] - t[i][1]) === 1), 'palec wyraźnie w dół → skręca w dół, żaden krok nie idzie po przekątnej (' + tekst(t) + ')');
   s = await K(); await czekaj(400); p = await K(); ok(p.x === s.x && p.y === s.y, 'palec oderwany → stoi (' + opis(p) + ')');
-  // przy ścianie domu: w górę się nie da, więc sunie w prawo; mija drzwi (3,5) i nie wchodzi do środka
-  await ustaw('kulfonowo', 2, 6); await poloz(1, ...wychyl(0.6, -0.6)); s = await czekajNa(s => s.y <= 3 || s.mapa !== 'kulfonowo'); await podnies(1);
-  ok(s && s.mapa === 'kulfonowo', 'na ukos przy ścianie domu → sunie wzdłuż niej, nie wchodzi w drzwi (' + opis(s || await K()) + ')');
   await czekajNa(s => !s.idzie); await ustaw('kulfonowo', 3, 7); await poloz(1, ...wychyl(0, -0.9)); s = await czekajNa(s => s.mapa === 'dom_gracza'); await podnies(1); ok(!!s, 'prosto w drzwi → wchodzi do domu');
   await czekajNa(s => !s.zajety);
 
@@ -119,7 +120,7 @@ async function telefon(nazwa, viewport, konto, iphone) {
 }
 
 console.log('KULFONY 2 – test telefonu');
-const TELEFONY = [['iphone-poziomo', { width: 852, height: 393 }, 'franek', true], ['android-pionowo', { width: 390, height: 763 }, 'tymek', false]];
+const TELEFONY = [['iphone-poziomo', { width: 852, height: 393 }, 'franek', true], ['android-pionowo', { width: 390, height: 763 }, 'tymek', false], ['tablet-poziomo', { width: 1024, height: 768 }, 'franek', false]];
 await Promise.all(TELEFONY.map(t => telefon(...t)));
 await przegladarka.close(); serwer.close();
 console.log(bledy ? `\nTEST TELEFONU: ${bledy} BŁĘDÓW` : '\nTEST TELEFONU: OK');

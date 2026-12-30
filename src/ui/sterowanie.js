@@ -29,9 +29,7 @@ export const Sterowanie = {
   klik: null,            // { x, y } – świeże wciśnięcie przycisku myszy, którego gra jeszcze nie obsłużyła
   wez(k) { if (this.wcisniete.has(k)) { this.wcisniete.delete(k); return true; } return false; },
   kierunek() { return this.trzymane[this.trzymane.length - 1] || null; },
-  // drugi kierunek, gdy gałka jest wychylona na ukos (klawiatura, pad i myszka mają tylko cztery kierunki)
-  galka: null,           // { kier, ukos } – dokąd wychylona jest gałka na telefonie
-  ukos(kier) { return this.galka && this.galka.kier === kier ? this.galka.ukos : null; },
+  galka: null,           // kierunek, w który wychylona jest gałka na telefonie
   wezKierunki() { for (const k of KIERUNKI) this.wcisniete.delete(k); },
   wezKlik() { const k = this.klik; this.klik = null; return k; },
   wyczysc() { this.wcisniete.clear(); this.klik = null; },
@@ -58,18 +56,17 @@ export const Sterowanie = {
   },
 
   // GAŁKA (kółko na telefonie). Palec może się ślizgać bez odrywania – także poza kółko – a postać
-  // skręca od razu za nim. Główny kierunek trafia do „trzymanych” jak strzałka z klawiatury, więc gałka
-  // działa też w menu; drugi kierunek (na ukos) gra bierze z ukos().
+  // skręca od razu za nim. Kierunek trafia do „trzymanych” jak strzałka z klawiatury, więc gałka działa też w menu.
   podlaczGalke(kolo) {
     const kulka = kolo.querySelector('.galka-kulka');
     let palec = null, budzik = 0;
-    const powtarzaj = ms => { budzik = setTimeout(() => { if (!this.galka) return; this.wcisniete.add(this.galka.kier); powtarzaj(150); }, ms); };   // przytrzymana gałka przewija długie listy
+    const powtarzaj = ms => { budzik = setTimeout(() => { if (!this.galka) return; this.wcisniete.add(this.galka); powtarzaj(150); }, ms); };   // przytrzymana gałka przewija długie listy
     const ustaw = nowy => {
       const stary = this.galka; this.galka = nowy;
-      if ((stary && stary.kier) === (nowy && nowy.kier)) return;
+      if (stary === nowy) return;
       clearTimeout(budzik);
-      if (nowy) { this.wcisnij(nowy.kier); powtarzaj(420); }
-      if (stary) this.pusc(stary.kier);
+      if (nowy) { this.wcisnij(nowy); powtarzaj(420); }
+      if (stary) this.pusc(stary);
     };
     const ruch = e => {
       const r = kolo.getBoundingClientRect(), R = r.width / 2;

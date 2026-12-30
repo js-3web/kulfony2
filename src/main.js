@@ -28,7 +28,6 @@ import { ZMIANY } from './dane/zmiany.js';
 import { noweZmiany } from './logika/zmiany.js';
 import { przeszukaj } from './logika/schowki.js';
 import { kierunekMyszy, kierunekKliku } from './logika/myszka.js';
-import { krokNaUkos } from './logika/galka.js';
 import { uzyjLiny } from './logika/lina.js';
 import { trzyma } from './logika/trzymane.js';
 import { kontoSupabase, kontoLokalne } from './siec/konto.js';
@@ -95,7 +94,7 @@ function wczytajMape() {
   for (const n of m.npc) delete n.kierTeraz;
   odwiedz(G, G.mapa);   // MAPA ŚWIATA – zapamiętaj nowe miejsce
   scena.ustawMape(G.mapa, m.npc, G.flagi);
-  R.fx = G.x; R.fy = G.y; R.idzie = false; R.ukos = null;
+  R.fx = G.x; R.fy = G.y; R.idzie = false;
   const k = prowadzacy(G);
   R.kulfon = k ? { x: G.x, y: G.y, fx: G.x, fy: G.y, kier: G.kier, idzie: false } : null;
   scena.ustawKulfona(kulfonZaGraczem(G)); scena.skokKamery(G.x, G.y);
@@ -275,7 +274,7 @@ function skrypt(fn) {
 
 // ---------------------------------------------------------------- chodzenie
 function sprobujIsc(kier) {
-  G.kier = kier; R.ukos = null;
+  G.kier = kier;
   const p = przejscie(G.mapa, G.x, G.y, kier);
   if (p) {
     if (p.wymaga && !G.flagi[p.wymaga] && !Online.bog) { skrypt(async () => { if (p.skrypt) await SKRYPTY[p.skrypt](G, port); else for (const t of p.bez) await Okna.mow(t); }); return; }
@@ -286,20 +285,9 @@ function sprobujIsc(kier) {
   const [dx, dy] = KIER[kier], nx = G.x + dx, ny = G.y + dy;
   const m = MAPY[G.mapa], wMapie = nx >= 0 && ny >= 0 && nx < m.w && ny < m.h;
   if (!(Online.bog ? wMapie : moznaWejsc(G.mapa, nx, ny, G))) { if (!R.bum) { Dzwiek.efekt('bum'); R.bum = 0.25; } return; }
-  zrobKrok(nx, ny);
-}
-function zrobKrok(nx, ny) {
   if (R.kulfon) { R.kulfon.kier = kierunekDo(R.kulfon.x, R.kulfon.y, G.x, G.y) || R.kulfon.kier; R.kulfon.x = G.x; R.kulfon.y = G.y; R.kulfon.idzie = true; }
   G.x = nx; G.y = ny; R.idzie = true;
   Online.krok(nx, ny);
-}
-// Gałka na telefonie wychylona na ukos: krok po przekątnej, a gdy się nie da – wzdłuż przeszkody.
-function sprobujUkos(kier, ukos) {
-  if (Online.bog) return sprobujIsc(kier);   // tata chodzi przez ściany – tam wystarczą cztery kierunki
-  const k = krokNaUkos(G, kier, ukos);
-  if (!k.ukos) return sprobujIsc(k.kier);
-  G.kier = kier; R.ukos = ukos;
-  zrobKrok(G.x + KIER[kier][0] + KIER[ukos][0], G.y + KIER[kier][1] + KIER[ukos][1]);
 }
 const kierunekDo = (x, y, tx, ty) => tx > x ? 'right' : tx < x ? 'left' : ty > y ? 'down' : ty < y ? 'up' : null;
 
@@ -378,7 +366,7 @@ function aktualizujGre(dt) {
   if (R.idzie) {
     const k = R.kulfon; if (k) k.idzie = !przesun(k, k.x, k.y, dt) && k.idzie;
     if (przesun(R, G.x, G.y, dt)) {
-      R.idzie = false; R.ukos = null; if (k) { k.fx = k.x; k.fy = k.y; k.idzie = false; }
+      R.idzie = false; if (k) { k.fx = k.x; k.fy = k.y; k.idzie = false; }
       if (!Online.bog && slizgaSie(G)) sprobujIsc(G.kier);   // lód: jedziemy dalej bez zatrzymania
       else poKroku();
     }
@@ -389,7 +377,7 @@ function aktualizujGre(dt) {
   if (zajety || Okna.otwarte() || R.idzie) return;
   if (zadania.length) return skrypt(async () => { while (zadania.length) await zadania.shift()(); });
   if (klikObok()) return interakcja();
-  const kier = Sterowanie.kierunek() || zMyszki(), ukos = Sterowanie.ukos(kier);
+  const kier = Sterowanie.kierunek() || zMyszki();
   Sterowanie.wezKierunki();   // w świecie liczy się to, co trzymamy; stare wciśnięcia nie mogą potem przesunąć wyboru w menu
   if (Sterowanie.wez('start')) return skrypt(menuStart);
   if (Sterowanie.wez('leczenie') && umiejetnosc(G)) return skrypt(() => uzyjUmiejetnosci(G, port));   // L – MILUCH / CHRUMAS
@@ -408,7 +396,7 @@ function aktualizujGre(dt) {
   }
   if (Sterowanie.wez('a')) { Sterowanie.wyczysc(); return interakcja(); }
   Sterowanie.wez('b');
-  if (ukos) sprobujUkos(kier, ukos); else if (kier) sprobujIsc(kier);
+  if (kier) sprobujIsc(kier);
 }
 
 // Trzymany przycisk myszy → kierunek kroku. Klawiatura i pad mają pierwszeństwo.
@@ -445,7 +433,7 @@ function pilnujWyscigu() {
 
 function stanDoRysowania() {
   const podglad = Online.tryb === 'podglad';
-  const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, ukos: R.ukos, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: nosiPeleryne(G) } };
+  const s = { gracz: { fx: R.fx, fy: R.fy, kier: G.kier, idzie: R.idzie, widoczny: !podglad, paleta: paletaGracza(), peleryna: nosiPeleryne(G) } };
   if (R.kulfon && !podglad && !MAPY[G.mapa].morze) s.kulfon = { fx: R.kulfon.fx, fy: R.kulfon.fy, kier: R.kulfon.kier, idzie: R.kulfon.idzie, widoczny: !(R.kulfon.x === G.x && R.kulfon.y === G.y && !R.idzie) };
   for (const n of MAPY[G.mapa].npc) s['npc:' + n.id] = { fx: n.x, fy: n.y + (n.dy || 0), kier: n.kierTeraz || n.kier, ...(n.skrypt === 'sobowtor' ? { paleta: paletaGracza() } : {}), widoczny: npcWidoczny(n, G) };
   for (const [id, a] of Object.entries(R.aktorzy || {})) s['aktor:' + id] = a;

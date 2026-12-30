@@ -10,9 +10,12 @@
 //   zmiany – [ikona, TYTUŁ, jedno krótkie zdanie dla dzieci]
 // =====================================================================
 export const ZMIANY = [
+  { wersja: '2.25.1', data: '30.12.2026', zmiany: [
+    ['🧭', 'PROSTO DO CELU', 'Na telefonie i tablecie kółko prowadzi postać tylko w liniach prostych: w górę, w dół, w lewo i w prawo.']
+  ] },
   { wersja: '2.25.0', data: '25.12.2026', zmiany: [
     ['📱', 'PEŁNY EKRAN NA TELEFONIE', 'Gra zajmuje cały telefon, poziomo i pionowo. Na iPhonie stuknij PEŁNY EKRAN i dodaj grę do ekranu głównego.'],
-    ['🕹️', 'KÓŁKO ZAMIAST STRZAŁEK', 'Połóż palec na kółku i przesuwaj go bez odrywania. Twoja postać skręca od razu, a do tego chodzi NA UKOS!']
+    ['🕹️', 'KÓŁKO ZAMIAST STRZAŁEK', 'Połóż palec na kółku i przesuwaj go bez odrywania. Twoja postać skręca od razu za nim!']
   ] },
   { wersja: '2.24.0', data: '25.12.2026', zmiany: [
     ['🎻', 'NOWE BRZMIENIE MUZYKI', 'Te same melodie, ale teraz grają je flet, gitara, harfa, róg, smyczki i bębny!'],
